@@ -66,8 +66,9 @@ hardware encoder → Moonlight
   about 2 ms instead of up to 16.7 ms for the next repaint.
 - **Sunshine** is started with `capture = kwin` and only the private screen's
   socket. With a forced method Sunshine enables no other source, so it has no
-  path to the real monitors. `adapter_name` is the private screen's GPU:
-  a DMA-BUF made on one GPU cannot be imported by another GPU's encoder.
+  path to the real monitors. `adapter_name` is the private screen's GPU
+  (the same one the screen is pinned to): a DMA-BUF made on one GPU cannot be
+  imported by another GPU's encoder.
 - **The title bar** is removed with crop metadata that the private screen
   applies (no copy). Fullscreen and borderless games have none.
 - **Sound:** only the game's sound is sent (Preferences → Audio → **Send only
@@ -243,9 +244,16 @@ the new window, needs a real game and a person
   about a second later, so the picture stays 1:1; meanwhile it is scaled with
   its aspect ratio kept. This needs `kscreen-doctor`; without it the picture
   stays scaled.
-- **Hybrid graphics.** The private screen renders on libdrm's first GPU, and
-  Sunshine encodes there. On a machine whose first GPU is an integrated one the
-  encoder is the integrated GPU's.
+- **Hybrid graphics.** With KWin 6.8 or newer the private screen renders on the
+  boot GPU (the one driving the monitors, `boot_vga`), or libdrm's first GPU when
+  none is marked, and Sunshine encodes there. The screen is pinned to it with
+  `KWIN_DRM_DEVICES` (an inherited `KWIN_RENDER_NODES` is dropped). KWin 6.7
+  ignores that variable and draws on libdrm's first GPU, so with it Sunshine
+  encodes on the first GPU, as before. KWin 6.8 picks a GPU itself, and on a
+  Renoir iGPU + RX 9060 XT machine the stream had sound and no picture (the
+  encoder on the iGPU could not import the dGPU's frames; a private screen pinned
+  to the iGPU reached Sunshine empty, black with VA-API and green with Vulkan).
+  On the boot dGPU the game streamed again.
 - **X11** (and Big WindowMaker on Wayland) copies each frame through the CPU
   (`ximagesrc`, 60 fps). It stops when the window can no longer be kept
   off-screen, because an X server returns whatever covers a window that has

@@ -233,17 +233,27 @@ def compositor_argv(socket: str, width: int, height: int, *, which: Callable[[st
     return [session_bus, "--", *argv] if session_bus else argv
 
 
-def compositor_env(base: Mapping[str, str], config_home: str = "") -> dict[str, str]:
+def compositor_env(base: Mapping[str, str], config_home: str = "", render_node: str = "") -> dict[str, str]:
     """No path back to the desktop: no display, no session bus, normal permission checks.
 
     With ``config_home`` the private screen keeps its settings there: KWin
     otherwise saves its output layout into the desktop's own
     ``kwinoutputconfig.json`` (two compositors writing one file) and the next
     private screen comes back with an earlier game's size.
+
+    With ``render_node`` the private screen draws on that GPU, the one
+    Sunshine is told to encode on (``adapter_name``). KWin 6.8 picks a GPU of
+    its own otherwise (the dedicated one on an AMD iGPU + dGPU machine) and
+    Sunshine cannot import its frames: sound, no picture.
     """
-    env = {key: value for key, value in base.items() if key not in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "KWIN_WAYLAND_NO_PERMISSION_CHECKS")}
+    # KWIN_RENDER_NODES from the desktop could limit KWin to another GPU than the pinned one
+    # (KWin 6.8 then falls back to a software device, or does not start).
+    drop = ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "KWIN_WAYLAND_NO_PERMISSION_CHECKS", "KWIN_DRM_DEVICES", "KWIN_RENDER_NODES")
+    env = {key: value for key, value in base.items() if key not in drop}
     if config_home:
         env["XDG_CONFIG_HOME"] = config_home
+    if _RENDER_NODE_RE.fullmatch(render_node):
+        env["KWIN_DRM_DEVICES"] = render_node
     return env
 
 
@@ -272,16 +282,57 @@ class _DrmDevice(ctypes.Structure):
 _DRM_NODE_RENDER = 2
 
 
-def isolated_render_node(*, load: Callable[[], object | None] | None = None) -> str | None:
-    """The render node KWin's virtual backend picks: libdrm's first device.
+_DRM_SYSFS = Path("/sys/class/drm")
+# The first KWin whose virtual backend reads KWIN_DRM_DEVICES (6.7 opens libdrm's first device).
+KWIN_PINS_VIRTUAL_GPU: tuple[int, int] = (6, 8)
 
-    Sunshine must encode on that same GPU (``adapter_name``): a DMA-BUF from
-    one GPU cannot be imported by the other's encoder (seen for real: an
-    AMD iGPU + dGPU machine got a black stream).
+
+def kwin_version(*, which: Callable[[str], str | None] = shutil.which, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, int] | None:
+    """KWin's major and minor version (``kwin_wayland --version``: "kwin 6.8.2"), or None."""
+    kwin = which("kwin_wayland")
+    if not kwin:
+        return None
+    try:
+        out = run([kwin, "--version"], capture_output=True, text=True, timeout=5, check=False).stdout or ""
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.search(r"\bkwin\s+(\d+)\.(\d+)", out)
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def kwin_pins_gpu() -> bool:
+    """Whether this KWin draws the private screen on the GPU in KWIN_DRM_DEVICES."""
+    version = kwin_version()
+    return version is not None and version >= KWIN_PINS_VIRTUAL_GPU
+
+
+def _boot_vga(render_node: str) -> bool:
+    """Whether the firmware started on this GPU: the one driving the monitors."""
+    try:
+        return (_DRM_SYSFS / Path(render_node).name / "device" / "boot_vga").read_text(encoding="ascii").strip() == "1"
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def isolated_render_node(*, load: Callable[[], object | None] | None = None, prefer_boot: bool = True) -> str | None:
+    """The private screen's GPU: the boot GPU, else libdrm's first device.
+
+    ``prefer_boot`` only where the pin works (KWin 6.8 or newer, ``kwin_version``):
+    KWin 6.7 ignores KWIN_DRM_DEVICES and always draws on libdrm's first device,
+    so Sunshine must encode there.
+
+    The screen is pinned to it (``compositor_env``) and Sunshine encodes on it
+    (``adapter_name``): a DMA-BUF from one GPU cannot be imported by the
+    other's encoder (seen for real: an AMD iGPU + dGPU machine got a black
+    stream). KWin 6.7 drew on libdrm's first device; KWin 6.8 picks the boot
+    GPU, and on that machine (Renoir iGPU + RX 9060 XT) a private screen
+    pinned to the iGPU reached Sunshine empty (black with VA-API, green with
+    Vulkan) while the boot dGPU streamed the game.
     """
     lib = load() if load is not None else _load_libdrm()
     if lib is None:
         return None
+    nodes: list[str] = []
     try:
         count = lib.drmGetDevices2(0, None, 0)  # type: ignore[attr-defined]
         if count <= 0:
@@ -293,12 +344,14 @@ def isolated_render_node(*, load: Callable[[], object | None] | None = None) -> 
                 device = devices[index].contents
                 if device.available_nodes & (1 << _DRM_NODE_RENDER):
                     path = device.nodes[_DRM_NODE_RENDER].decode("utf-8", "replace")
-                    return path if _RENDER_NODE_RE.fullmatch(path) else None
+                    if _RENDER_NODE_RE.fullmatch(path):
+                        nodes.append(path)
         finally:
             lib.drmFreeDevices(devices, found)  # type: ignore[attr-defined]
     except (OSError, ValueError, AttributeError):
         return None
-    return None
+    boot = next((node for node in nodes if _boot_vga(node)), None) if prefer_boot else None
+    return boot or (nodes[0] if nodes else None)
 
 
 def _load_libdrm():
@@ -640,6 +693,8 @@ class CaptureSession:
         self._node = node
         self._family, self._root = self._game_family()
         width, height = screen_size(self.spec)
+        # Chosen before the screen exists: it draws on the GPU Sunshine encodes on.
+        self.render_node = isolated_render_node(prefer_boot=kwin_pins_gpu()) or ""
         self._start_compositor(width, height)
         self._use_fast_refresh(width, height)
         self.screen = (width, height)
@@ -649,7 +704,6 @@ class CaptureSession:
             if token:
                 save_restore_token(self.spec.identity, token)
         self._activate_game()
-        self.render_node = isolated_render_node() or ""
         self._write_running()
         _log.info("Game Window: sharing %s window on private screen %s (%dx%d, GPU %s)", self.spec.backend, self.socket, width, height, self.render_node or "default")
         self.emit({"state": "ready", "socket": self.socket, "render_node": self.render_node, "width": width, "height": height})
@@ -738,7 +792,7 @@ class CaptureSession:
             os.chmod(log, 0o600)
             self.compositor = subprocess.Popen(
                 compositor_argv(self.socket, width, height),
-                env=compositor_env(os.environ, self._config_home()),
+                env=compositor_env(os.environ, self._config_home(), self.render_node),
                 stdin=subprocess.DEVNULL,
                 stdout=handle,
                 stderr=subprocess.STDOUT,

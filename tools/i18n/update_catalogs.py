@@ -35,6 +35,7 @@ RUNTIME_LOCALE = ROOT / "usr/share/locale"
 METADATA_TEMPLATES = ROOT / "build-aux/i18n"
 DESKTOP_NAME = "br.com.biglinux.remoteplay.desktop"
 METAINFO_NAME = "br.com.biglinux.remoteplay.metainfo.xml"
+METAINFO_ITS = METADATA_TEMPLATES / "metainfo.its"
 # Generated, translated metadata: (template, xgettext/msgfmt mode, destination).
 METADATA = (
     (METADATA_TEMPLATES / f"{DESKTOP_NAME}.in", "desktop", ROOT / "usr/share/applications" / DESKTOP_NAME),
@@ -160,7 +161,9 @@ def _extract_metadata(temporary: Path) -> list[Path]:
             staged = temporary / "metadata" / destination.name
             staged.parent.mkdir(exist_ok=True)
             staged.write_bytes(template.read_bytes())
-            _run("xgettext", "--from-code=UTF-8", f"--output={output}", destination.name, cwd=staged.parent)
+            # The project's rules, not the installed ones: gettext 1.0's own metainfo.its
+            # ignores translate="no" (build-aux/i18n/metainfo.its).
+            _run("xgettext", "--from-code=UTF-8", f"--its={METAINFO_ITS}", f"--output={output}", destination.name, cwd=staged.parent)
             # Point the references at the template people edit.
             text = output.read_text(encoding="utf-8").replace(f"#: {destination.name}:", f"#: {template.relative_to(ROOT)}:")
             output.write_text(text, encoding="utf-8")

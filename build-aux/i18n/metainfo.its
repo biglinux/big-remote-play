@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+  AppStream extraction rules for the metainfo template, given to xgettext (its
+  option) by tools/i18n/update_catalogs.py so every gettext version extracts the
+  same messages. gettext 1.0 ships its own metainfo.its without the rule for
+  translate="no" (the AppStream copy has it), and extracted the product name and
+  the untranslated release notes.
+
+  Based on AppStream's metainfo.its (Matthias Klumpp, Takao Fujiwara), FSFAP.
+-->
+<its:rules xmlns:its="http://www.w3.org/2005/11/its" version="2.0">
+  <its:translateRule selector="/component" translate="no"/>
+  <its:translateRule selector="/component/name |
+                               /component/summary |
+                               /component/description |
+                               /component/developer_name |
+                               /component/developer/name |
+                               /component/name_variant_suffix |
+                               /component/keywords/keyword |
+                               /component/screenshots/screenshot/caption |
+                               /component/releases/release/description"
+                     translate="yes"/>
+  <its:withinTextRule withinText="yes" selector="//description//em | //description//code"/>
+  <!-- Anything marked translate="no" stays as written; inside a description only the
+       whole description can be excluded. -->
+  <its:translateRule selector="//*[@translate = 'no'][not(ancestor::description)]" translate="no"/>
+</its:rules>
