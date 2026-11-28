@@ -141,12 +141,31 @@ class FakeDrm:
         self.freed = True
 
 
-def test_encoder_gpu_is_the_private_screen_gpu():
+def test_encoder_gpu_is_the_private_screen_gpu(tmp_path, monkeypatch):
+    monkeypatch.setattr(wc, "_DRM_SYSFS", tmp_path)  # no boot GPU known: libdrm's first
     drm = FakeDrm(["/dev/dri/renderD129", "/dev/dri/renderD128"])
     assert wc.isolated_render_node(load=lambda: drm) == "/dev/dri/renderD129"
     assert drm.freed
     assert wc.isolated_render_node(load=lambda: FakeDrm(["/tmp/evil"])) is None
     assert wc.isolated_render_node(load=lambda: None) is None
+
+
+def test_private_screen_prefers_the_boot_gpu(tmp_path, monkeypatch):
+    """iGPU + dGPU under KWin 6.8: the iGPU's private screen reached Sunshine empty."""
+    for node, boot in (("renderD129", "0"), ("renderD128", "1")):
+        (tmp_path / node / "device").mkdir(parents=True)
+        (tmp_path / node / "device" / "boot_vga").write_text(boot + "\n")
+    monkeypatch.setattr(wc, "_DRM_SYSFS", tmp_path)
+    assert wc.isolated_render_node(load=lambda: FakeDrm(["/dev/dri/renderD129", "/dev/dri/renderD128"])) == "/dev/dri/renderD128"
+    assert wc.isolated_render_node(load=lambda: FakeDrm(["/tmp/evil", "/dev/dri/renderD129"])) == "/dev/dri/renderD129"
+
+
+def test_private_screen_draws_on_the_encoder_gpu():
+    """KWin 6.8 otherwise picks the dGPU and Sunshine, on the iGPU, gets no picture."""
+    base = {"KWIN_DRM_DEVICES": "/dev/dri/card0", "LANG": "C"}
+    assert wc.compositor_env(base, render_node="/dev/dri/renderD129")["KWIN_DRM_DEVICES"] == "/dev/dri/renderD129"
+    assert "KWIN_DRM_DEVICES" not in wc.compositor_env(base)  # never the desktop's choice
+    assert "KWIN_DRM_DEVICES" not in wc.compositor_env(base, render_node="/dev/dri/renderD129:/dev/dri/card0")
 
 
 # ── consent tokens ──────────────────────────────────────────────────────────
