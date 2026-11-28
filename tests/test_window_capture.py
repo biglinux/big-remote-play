@@ -158,13 +158,32 @@ def test_private_screen_prefers_the_boot_gpu(tmp_path, monkeypatch):
     monkeypatch.setattr(wc, "_DRM_SYSFS", tmp_path)
     assert wc.isolated_render_node(load=lambda: FakeDrm(["/dev/dri/renderD129", "/dev/dri/renderD128"])) == "/dev/dri/renderD128"
     assert wc.isolated_render_node(load=lambda: FakeDrm(["/tmp/evil", "/dev/dri/renderD129"])) == "/dev/dri/renderD129"
+    # KWin 6.7 ignores the pin and draws on libdrm's first device: Sunshine must encode there
+    assert wc.isolated_render_node(load=lambda: FakeDrm(["/dev/dri/renderD129", "/dev/dri/renderD128"]), prefer_boot=False) == "/dev/dri/renderD129"
+
+
+def test_kwin_version_decides_whether_the_pin_works():
+    def ran(stdout):
+        return lambda argv, **kw: wc.subprocess.CompletedProcess(argv, 0, stdout, "")
+
+    assert wc.kwin_version(which=lambda n: "/usr/bin/kwin_wayland", run=ran("kwin 6.8.2\n")) == (6, 8)
+    assert wc.kwin_version(which=lambda n: "/usr/bin/kwin_wayland", run=ran("kwin 6.7.5\n")) == (6, 7)
+    assert wc.kwin_version(which=lambda n: "/usr/bin/kwin_wayland", run=ran("something else")) is None
+    assert wc.kwin_version(which=lambda n: None, run=ran("kwin 6.8.2")) is None
+
+    def broken(argv, **kw):
+        raise OSError("no exec")
+
+    assert wc.kwin_version(which=lambda n: "/usr/bin/kwin_wayland", run=broken) is None
+    assert (6, 8) >= wc.KWIN_PINS_VIRTUAL_GPU > (6, 7)
 
 
 def test_private_screen_draws_on_the_encoder_gpu():
     """KWin 6.8 otherwise picks the dGPU and Sunshine, on the iGPU, gets no picture."""
-    base = {"KWIN_DRM_DEVICES": "/dev/dri/card0", "LANG": "C"}
+    base = {"KWIN_DRM_DEVICES": "/dev/dri/card0", "KWIN_RENDER_NODES": "/dev/dri/renderD129", "LANG": "C"}
     assert wc.compositor_env(base, render_node="/dev/dri/renderD129")["KWIN_DRM_DEVICES"] == "/dev/dri/renderD129"
     assert "KWIN_DRM_DEVICES" not in wc.compositor_env(base)  # never the desktop's choice
+    assert "KWIN_RENDER_NODES" not in wc.compositor_env(base, render_node="/dev/dri/renderD128")  # no limit to another GPU
     assert "KWIN_DRM_DEVICES" not in wc.compositor_env(base, render_node="/dev/dri/renderD129:/dev/dri/card0")
 
 

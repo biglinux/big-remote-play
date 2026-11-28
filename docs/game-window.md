@@ -244,10 +244,12 @@ the new window, needs a real game and a person
   about a second later, so the picture stays 1:1; meanwhile it is scaled with
   its aspect ratio kept. This needs `kscreen-doctor`; without it the picture
   stays scaled.
-- **Hybrid graphics.** The private screen renders on the boot GPU (the one
-  driving the monitors, `boot_vga`), or libdrm's first GPU when none is marked,
-  and Sunshine encodes there. The screen is pinned to it with `KWIN_DRM_DEVICES`:
-  KWin 6.7 drew on libdrm's first GPU, KWin 6.8 picks one itself, and on a
+- **Hybrid graphics.** With KWin 6.8 or newer the private screen renders on the
+  boot GPU (the one driving the monitors, `boot_vga`), or libdrm's first GPU when
+  none is marked, and Sunshine encodes there. The screen is pinned to it with
+  `KWIN_DRM_DEVICES` (an inherited `KWIN_RENDER_NODES` is dropped). KWin 6.7
+  ignores that variable and draws on libdrm's first GPU, so with it Sunshine
+  encodes on the first GPU, as before. KWin 6.8 picks a GPU itself, and on a
   Renoir iGPU + RX 9060 XT machine the stream had sound and no picture (the
   encoder on the iGPU could not import the dGPU's frames; a private screen pinned
   to the iGPU reached Sunshine empty, black with VA-API and green with Vulkan).
