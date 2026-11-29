@@ -194,6 +194,8 @@ Technical details, the test plan and measured results: [touch controls](docs/tou
 
 ## What's new
 
+- **A closed game no longer ends Game Window** — quitting the shared game from the other device (or a crash) used to stop sharing with **The game window closed**, so that device could not connect again. Now the picture stays black (nothing else on this computer is shown), sharing goes on, and Share says **The game was closed**. When the device connects again — or is still connected — Big Remote Play opens the same game again through Steam, Heroic, Lutris, its menu entry or its own program, and its window is shared again by itself; **Open the game again** does it by hand. With **Send only the game's sound**, the reopened game's sound is sent too. Checked on a real Big WindowMaker desktop with Streets of Rage 4 through Steam and Moonlight ([details](docs/game-window.md#when-the-game-is-closed)).
+
 This release brings a calmer, native look and turns the phone into a controller. The phone part was checked on a real phone (Android, Redmi Note 11 Pro 5G) streaming a Wayland desktop (wlmaker, three monitors) with Shadow of the Tomb Raider through Steam; the full test plan, with what is still pending, is in [touch controls](docs/touch/08-validacao-android.md).
 
 - **A calmer, native look** — the window now follows AshyWall's design: the menu at the top of the sidebar, places grouped under **Streaming** and **Secure connection**, each task's state as quiet text, services as ordinary rows, and plain native cards without gradients. Every page, setting and flow is the same ([design notes](docs/redesign/02-decisoes.md)).
@@ -294,7 +296,7 @@ The Python wheel alone is not a complete desktop installation: icons, styles, tr
 
 ## Game Window: share the game, not your desktop
 
-Sunshine can only capture whole screens, so Game Window gives it a private one. A headless KWin screen holds nothing but a mirror of the chosen game; the desktop, panels, notifications and every window placed over the game simply do not exist there. If the game closes or crashes, sharing stops at once — it never falls back to the desktop.
+Sunshine can only capture whole screens, so Game Window gives it a private one. A headless KWin screen holds nothing but a mirror of the chosen game; the desktop, panels, notifications and every window placed over the game simply do not exist there. If the game closes or crashes, its picture stops at once — it never falls back to the desktop — and sharing waits for the game: it opens again by itself when a device connects, so the other person can keep playing.
 
 ```mermaid
 flowchart LR

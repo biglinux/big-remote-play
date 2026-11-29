@@ -32,6 +32,7 @@ APP_ID = "br.com.biglinux.remoteplay"
 KWIN_UUID_RE = re.compile(r"^\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}$")
 _DBUS_UNIQUE_RE = re.compile(r"^:[0-9]+\.[0-9]+$")
 _STEAM_APP_ID_RE = re.compile(r"^[1-9][0-9]{0,9}$")
+_HEROIC_APP_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 # Steam gives every game window (Proton included) the class "steam_app_<AppID>".
 _STEAM_CLASS_RE = re.compile(r"^steam_app_([1-9][0-9]{0,9})$")
 
@@ -126,6 +127,7 @@ class Launch:
     gamescope: bool = False
     executable: str = ""
     in_game_folder: bool = False
+    heroic_app: str = ""  # Heroic's appName, to open the same game again
 
 
 @dataclass(frozen=True)
@@ -332,6 +334,7 @@ def classify_launch(chain: Sequence[ProcessInfo], descendants: Sequence[ProcessI
                 break
         if steam_id:
             break
+    heroic_app = next((info.env["HEROIC_APP_NAME"] for info in everyone if _HEROIC_APP_RE.fullmatch(info.env.get("HEROIC_APP_NAME", ""))), "")
     gamescope = own.name.lower().startswith("gamescope") or any(name.startswith("gamescope") for name in names[1:]) or any("GAMESCOPE_WAYLAND_DISPLAY" in info.env for info in chain)
     # For a Gamescope window, the game is the Wine/native program below it.
     game = own
@@ -352,7 +355,9 @@ def classify_launch(chain: Sequence[ProcessInfo], descendants: Sequence[ProcessI
         launcher = ""
     executable = _base(game.argv0) if wine and _base(game.argv0).lower().endswith(".exe") else (game.name if wine and game.name.lower().endswith(".exe") else _base(game.exe) or game.name)
     folder = any(marker in path for info in (game, own) for path in (info.exe, info.cmdline) for marker in _GAME_FOLDERS)
-    return Launch(launcher=launcher, steam_app_id=steam_id, proton=proton, wine=wine, gamescope=gamescope, executable=executable, in_game_folder=folder)
+    return Launch(
+        launcher=launcher, steam_app_id=steam_id, proton=proton, wine=wine, gamescope=gamescope, executable=executable, in_game_folder=folder, heroic_app=heroic_app if launcher == "heroic" else ""
+    )
 
 
 # ── classification ────────────────────────────────────────────────────────
