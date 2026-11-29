@@ -53,6 +53,8 @@ _SOURCE_ICONS = {
 }
 # The list follows games opening and closing while it is on screen.
 _GAME_WINDOW_REFRESH_SECONDS = 8
+# A closed Game Window game is started again at most this often (launchers can be slow).
+_GAME_REOPEN_SECONDS = 45.0
 
 
 def display_controllers(lspci_output: str) -> str:
@@ -1060,6 +1062,21 @@ class HostView(Gtk.Box):
         self.end_for_everyone_row.connect("activated", lambda _row: self._confirm_end_for_everyone())
         pin_group.add(self.end_for_everyone_row)
 
+        # Game Window: the shared game was closed (from the other device, or it
+        # crashed). Sharing goes on with an empty screen until the game is back.
+        self.game_closed_row = Adw.ActionRow(title=_("The game was closed"), use_markup=False)
+        self.game_closed_row.set_title_lines(0)
+        self.game_closed_row.set_subtitle_lines(0)
+        set_row_icon(self.game_closed_row, "brp-input-gaming-symbolic")
+        self.game_closed_row.set_visible(False)
+        pin_group.add(self.game_closed_row)
+        self.game_reopen_row = Adw.ButtonRow(title=_("Open the game again"))
+        self.game_reopen_row.add_css_class("suggested-action")
+        self.game_reopen_row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Start the shared game on this computer now")])
+        self.game_reopen_row.connect("activated", lambda _row: self.reopen_game())
+        self.game_reopen_row.set_visible(False)
+        pin_group.add(self.game_reopen_row)
+
         from .network_common import RowGroup, Worker
 
         self._pair_busy_worker = Worker()
@@ -1818,11 +1835,29 @@ class HostView(Gtk.Box):
         phase = str(state.get("state") or "")
         if phase == session.get("phase"):
             return
-        session["phase"] = phase
+        previous, session["phase"] = session.get("phase"), phase
+        if phase == "waiting":
+            self._show_game_closed(True)
+            if getattr(self, "_playing_count", 0) > 0:
+                # Someone is still (or again) connected: Moonlight usually
+                # reconnects within the 15 s the helper looks for a new window,
+                # so that connection is not a new one later. Open the game now.
+                self.reopen_game()
+            return
+        if previous == "waiting":
+            self._show_game_closed(False)
+            self.show_toast(_("{game} is shared again").format(game=session.get("name") or _("Game Window")))
         if phase == "reacquiring":
             _log.info("Game Window: waiting for the game's new window")
             self.overview_status_label.set_label(_("Reconnecting to the game window…"))
             return
+        game_pid = state.get("game_pid")
+        audio = self.audio_session
+        if isinstance(game_pid, int) and audio is not None and audio.follow_game(game_pid):
+            # The game was opened again: its sound comes from the new process.
+            _log.info("Game Window: the game's sound now follows its new process")
+            if self.audio_watcher is not None:
+                self.audio_watcher.request()
         handle = str(state.get("handle") or "")
         spec = session.get("spec")
         if spec is not None and handle and handle != spec.handle:
@@ -1833,6 +1868,58 @@ class HostView(Gtk.Box):
             except (TypeError, ValueError):
                 pass
         self.overview_status_label.set_label(_("Active - Waiting for Connections"))
+
+    def _show_game_closed(self, closed: bool) -> None:
+        """Game Window: say that the game was closed, and how it comes back."""
+        session = self._game_window_session
+        closed = closed and session is not None and self.is_hosting
+        recipe = session.get("relaunch") if closed and session is not None else None
+        self.game_closed_row.set_visible(closed)
+        self.game_reopen_row.set_visible(closed and recipe is not None)
+        if closed:
+            _log.info("Game Window: the game was closed; sharing goes on with an empty screen")
+            self.game_closed_row.set_subtitle(
+                _("Sharing goes on and shows nothing else. The game opens again by itself when a device connects.")
+                if recipe is not None
+                else _("Sharing goes on and shows nothing else. Open the game on this computer and it is shared again.")
+            )
+            self.overview_status_label.set_label(_("Waiting for the game to open again…"))
+        elif self.is_hosting:
+            self.overview_status_label.set_label(_("Active - Waiting for Connections"))
+        self._sync_attention_group()
+
+    def reopen_game(self) -> None:
+        """Start the closed game again; the capture shows its next window by itself."""
+        session = self._game_window_session
+        if self._closed or session is None or not self.is_hosting or session.get("phase") != "waiting":
+            return
+        name = session.get("name") or _("Game Window")
+        recipe = session.get("relaunch")
+        if recipe is None:
+            self.show_toast(_("Sharing goes on and shows nothing else. Open the game on this computer and it is shared again."))
+            return
+        # One start at a time: a launcher that takes a while is not started twice.
+        now = time.monotonic()
+        if now - session.get("reopened_at", -_GAME_REOPEN_SECONDS) < _GAME_REOPEN_SECONDS:
+            return
+        session["reopened_at"] = now
+        from big_remote_play.host import game_relaunch
+
+        def work() -> None:
+            started = game_relaunch.launch(recipe)
+            GLib.idle_add(self._game_reopened, session, name, started)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _game_reopened(self, session: dict, name: str, started: bool) -> bool:
+        if self._closed or session is not self._game_window_session:
+            return False  # sharing stopped or restarted meanwhile
+        if started:
+            self.show_toast(_("Launching {game}…").format(game=name))
+        else:
+            session.pop("reopened_at", None)
+            self.show_toast(_("Could not open {game}. Open it on this computer to share it again.").format(game=name))
+        return False
 
     def _create_app_diagnostics_group(self) -> Adw.PreferencesGroup:
         """Log switch, log cleanup and the config path, beside the other
@@ -2088,6 +2175,7 @@ class HostView(Gtk.Box):
         if not hasattr(self, "cursor_row"):
             return  # still being built
         rows = (
+            self.game_closed_row,
             self.pair_busy_row,
             self.sunshine_password_row,
             self.firewall_block_row,
@@ -3449,7 +3537,15 @@ class HostView(Gtk.Box):
         previous, self._playing_count = getattr(self, "_playing_count", 0), count
         if count != previous:
             self._render_stream_audio()
+        # A device that leaves and comes back between two readings keeps the
+        # count the same, but its session starts again: that is a new start.
+        starts = {(info.device_name or "", float(info.started_at or 0.0)) for info in infos if info.connected}
+        known, self._playing_starts = getattr(self, "_playing_starts", set()), starts
         session = self._game_window_session
+        if session is not None and session.get("phase") == "waiting" and self.is_hosting and starts - known:
+            # The game was closed and someone connects to play: open it again.
+            self.reopen_game()
+            return
         spec = session.get("spec") if session else None
         if count <= previous or spec is None or not self.is_hosting:
             return
@@ -3873,6 +3969,10 @@ class HostView(Gtk.Box):
 
     def sync_ui_state(self) -> None:
         self.perf_monitor.set_visible(self.is_hosting)
+        session = self._game_window_session
+        game_closed = self.is_hosting and session is not None and session.get("phase") == "waiting"
+        if not game_closed and hasattr(self, "game_closed_row") and self.game_closed_row.get_visible():
+            self._show_game_closed(False)
         self._sync_attention_group()
         self.paired_devices_overview_group.set_visible(self.is_hosting)
         self.connected_devices_group.set_visible(self.is_hosting)
@@ -3902,7 +4002,7 @@ class HostView(Gtk.Box):
                     [_("Stop sharing"), _("Stop sharing the game from this PC")],
                 )
             if hasattr(self, "overview_status_label"):
-                self.overview_status_label.set_label(_("Sharing. Other devices can connect now."))
+                self.overview_status_label.set_label(_("Waiting for the game to open again…") if game_closed else _("Sharing. Other devices can connect now."))
             if hasattr(self, "overview_state_label"):
                 self._set_state_pill(pgettext("sharing state", "Sharing"), "online")
             if hasattr(self, "guest_pair_button"):
@@ -4583,7 +4683,7 @@ class HostView(Gtk.Box):
             item = self._selected_game_window()
             if item is None:
                 raise ValueError(_("Choose the game window to share."))
-            game_window = {"spec": self._game_window_spec(item), "name": item.name}
+            game_window = {"spec": self._game_window_spec(item), "name": item.name, "item": item}
             if self.audio_game_only_row.get_active():
                 # A window without a PID (X11 without _NET_WM_PID) is matched
                 # by its names; skipping it would send every program's sound.
@@ -4677,6 +4777,10 @@ class HostView(Gtk.Box):
             game_window = cfg.get("game_window")
             if game_window:
                 GLib.idle_add(self._show_capture_starting)
+                # While the game still runs: how to open it again if it is closed.
+                from big_remote_play.host import game_relaunch
+
+                game_window["relaunch"] = game_relaunch.resolve(game_window["item"])
                 try:
                     started, self._capture_process = window_capture.start_helper(game_window["spec"])
                 except window_capture.CaptureError as error:
@@ -4708,7 +4812,13 @@ class HostView(Gtk.Box):
                 self._rollback_start()
             GLib.idle_add(
                 self._on_hosting_started,
-                {"success": success, "msg": msg, "game_window": game_window["name"] if game_window else None, "game_window_spec": game_window["spec"] if game_window else None},
+                {
+                    "success": success,
+                    "msg": msg,
+                    "game_window": game_window["name"] if game_window else None,
+                    "game_window_spec": game_window["spec"] if game_window else None,
+                    "game_window_relaunch": game_window.get("relaunch") if game_window else None,
+                },
             )
         except Exception as e:
             self._rollback_start()
@@ -4748,7 +4858,7 @@ class HostView(Gtk.Box):
         self.is_hosting = True
         self._hosting_started_at = time.time()
         name = result.get("game_window")
-        self._game_window_session = {"name": name, "spec": result.get("game_window_spec")} if name is not None else None
+        self._game_window_session = {"name": name, "spec": result.get("game_window_spec"), "relaunch": result.get("game_window_relaunch")} if name is not None else None
         if self._game_window_session is not None:
             self._watch_capture()
         self._start_audio_watch()

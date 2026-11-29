@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-11-21 11:52+0000\n"
+"POT-Creation-Date: 2026-11-29 13:38+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Icelandic\n"
@@ -23,7 +23,7 @@ msgid_plural "+ {count} more networks"
 msgstr[0] "+ {count} net í viðbót"
 msgstr[1] "+ {count} net í viðbót"
 
-#: src/big_remote_play/ui/host_view.py:665
+#: src/big_remote_play/ui/host_view.py:667
 msgid ""
 "0 follows the other computer’s request. This limits video, not total network "
 "traffic."
@@ -78,7 +78,7 @@ msgstr "1. Settu upp Tailscale-appið"
 msgid "1080p · 60 FPS · 20 Mbps"
 msgstr "1080p · 60 FPS · 20 Mbps"
 
-#: src/big_remote_play/ui/host_view.py:748
+#: src/big_remote_play/ui/host_view.py:750
 msgid "1280 × 720 — slow connections"
 msgstr "1280 × 720 — hægar tengingar"
 
@@ -86,7 +86,7 @@ msgstr "1280 × 720 — hægar tengingar"
 msgid "1440p · 60 FPS · 40 Mbps"
 msgstr "1440p · 60 FPS · 40 Mbps"
 
-#: src/big_remote_play/ui/host_view.py:746
+#: src/big_remote_play/ui/host_view.py:748
 msgid "1920 × 1080 — best for TVs"
 msgstr "1920 × 1080 — best fyrir sjónvörp"
 
@@ -240,7 +240,7 @@ msgstr ""
 "Kóði úr 16 bókstöfum og tölustöfum sem eigandi netsins sendir. Dæmi: "
 "{example}"
 
-#: src/big_remote_play/ui/host_view.py:2721
+#: src/big_remote_play/ui/host_view.py:2797
 msgid "A computer wants to connect"
 msgstr "Tölva vill tengjast"
 
@@ -264,15 +264,15 @@ msgstr ""
 msgid "A credential cannot contain spaces or line breaks."
 msgstr "Aðgangsauðkenni má ekki innihalda bil eða línuskil."
 
-#: src/big_remote_play/ui/host_view.py:3506
+#: src/big_remote_play/ui/host_view.py:3590
 msgid "A device connected"
 msgstr "Tæki tengdist"
 
-#: src/big_remote_play/ui/host_view.py:4307
+#: src/big_remote_play/ui/host_view.py:4395
 msgid "A device is playing, but Sunshine is not recording sound yet."
 msgstr "Tæki er að spila, en Sunshine er ekki enn farið að taka upp hljóð."
 
-#: src/big_remote_play/ui/host_view.py:3514
+#: src/big_remote_play/ui/host_view.py:3598
 msgid "A device started playing on this computer."
 msgstr "Tæki byrjaði að spila á þessari tölvu."
 
@@ -313,7 +313,7 @@ msgstr "Nýtt tæki getur ekki notað netið fyrr en það hefur verið samþykk
 msgid "A new private ZeroTier network. Needs a ZeroTier API token."
 msgstr "Nýtt einkanet í ZeroTier. Krefst API-tóka frá ZeroTier."
 
-#: src/big_remote_play/ui/host_view.py:4087
+#: src/big_remote_play/ui/host_view.py:4175
 msgid "A program is missing"
 msgstr "Forrit vantar"
 
@@ -326,7 +326,7 @@ msgstr ""
 "Nauðsynlegt forrit vantar: Python-eininguna {module}. Settu upp pakkann sem "
 "veitir hana eða settu Big Remote Play upp aftur."
 
-#: src/big_remote_play/ui/host_view.py:738
+#: src/big_remote_play/ui/host_view.py:740
 msgid ""
 "A screen larger than the other device is scaled down, which blurs small "
 "text. For TVs and car screens, 1920 × 1080 is sharpest. The chosen screen "
@@ -344,7 +344,7 @@ msgstr "Ekki tókst að koma á öruggri tengingu."
 msgid "A small VPS is enough. Debian, Ubuntu and Arch are fine."
 msgstr "Lítill VPS dugar. Debian, Ubuntu og Arch henta vel."
 
-#: src/big_remote_play/ui/host_view.py:1043
+#: src/big_remote_play/ui/host_view.py:1045
 msgid "A stream is open on this computer"
 msgstr "Streymi er opið í þessari tölvu"
 
@@ -503,8 +503,9 @@ msgid "Active - No devices"
 msgstr "Virkt - Engin tæki"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 864
-#: src/big_remote_play/ui/host_view.py:1835
-#: src/big_remote_play/ui/host_view.py:3889
+#: src/big_remote_play/ui/host_view.py:1858
+#: src/big_remote_play/ui/host_view.py:1876
+#: src/big_remote_play/ui/host_view.py:3977
 msgid "Active - Waiting for Connections"
 msgstr "Virkt - Bíður eftir tengingum"
 
@@ -655,8 +656,8 @@ msgstr[1] "Bæta við {count} leikjum"
 msgid "Adding this computer…"
 msgstr "Bæti þessari tölvu við…"
 
-#: src/big_remote_play/ui/host_view.py:131
-#: src/big_remote_play/ui/host_view.py:4131
+#: src/big_remote_play/ui/host_view.py:133
+#: src/big_remote_play/ui/host_view.py:4219
 msgid "Address for Moonlight"
 msgstr "Vistfang fyrir Moonlight"
 
@@ -677,7 +678,7 @@ msgstr "Vistfang: {address}"
 msgid "Addresses like 192.168.x.x only work inside a home network."
 msgstr "Vistföng eins og 192.168.x.x virka aðeins innan heimanets."
 
-#: src/big_remote_play/ui/host_view.py:775
+#: src/big_remote_play/ui/host_view.py:777
 msgid ""
 "Adds error-correction data (FEC). Uses more bandwidth and does not fix a "
 "slow connection."
@@ -695,7 +696,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 79
-#: src/big_remote_play/ui/host_view.py:1404
+#: src/big_remote_play/ui/host_view.py:1421
 #: src/big_remote_play/ui/sunshine_preferences.py:168
 msgid "Advanced"
 msgstr "Ítarlegur"
@@ -716,7 +717,7 @@ msgstr "Ítarlegt"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 174
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 255
-#: src/big_remote_play/ui/host_view.py:869
+#: src/big_remote_play/ui/host_view.py:871
 msgid "Advanced Settings"
 msgstr "Ítarlegar stillingar"
 
@@ -744,12 +745,12 @@ msgstr "Ítarlegir valkostir"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 174
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 255
-#: src/big_remote_play/ui/host_view.py:1405
+#: src/big_remote_play/ui/host_view.py:1422
 #: src/big_remote_play/ui/sunshine_preferences.py:153
 msgid "Advanced server settings"
 msgstr "Ítarlegar stillingar miðlara"
 
-#: src/big_remote_play/ui/host_view.py:1406
+#: src/big_remote_play/ui/host_view.py:1423
 msgid "Advanced settings in your browser (Sunshine)"
 msgstr "Ítarlegar stillingar í vafra (Sunshine)"
 
@@ -760,7 +761,7 @@ msgstr ""
 "Fyrir lengra komna. Erfiðara getur verið að stilla HTTPS-vottorð með IP-"
 "vistfangi."
 
-#: src/big_remote_play/ui/host_view.py:3656
+#: src/big_remote_play/ui/host_view.py:3740
 msgid ""
 "Advanced: IP addresses for manual connection when automatic discovery fails."
 msgstr ""
@@ -791,7 +792,7 @@ msgstr ""
 msgid "All set!"
 msgstr "Allt tilbúið!"
 
-#: src/big_remote_play/ui/host_view.py:4362
+#: src/big_remote_play/ui/host_view.py:4450
 msgid "All sound this computer plays (Full Desktop, or the option is off)"
 msgstr ""
 "Allt hljóð sem þessi tölva spilar (Allt skjáborðið, eða slökkt er á "
@@ -806,7 +807,7 @@ msgstr ""
 "sér stillingar Sunshine og Moonlight."
 
 #: src/big_remote_play/host/health_checks.py:432
-#: src/big_remote_play/ui/host_view.py:3746
+#: src/big_remote_play/ui/host_view.py:3830
 #: src/big_remote_play/ui/network_common.py:181
 #: src/big_remote_play/ui/network_common.py:205
 #: src/big_remote_play/ui/provider_page.py:192
@@ -817,7 +818,7 @@ msgstr ""
 msgid "Allow"
 msgstr "Leyfa"
 
-#: src/big_remote_play/ui/host_view.py:758
+#: src/big_remote_play/ui/host_view.py:760
 msgid ""
 "Allow HEVC/AV1 when supported. The other computer chooses a compatible codec."
 msgstr ""
@@ -840,7 +841,7 @@ msgstr ""
 msgid "Allow Slow HEVC Encoding"
 msgstr "Leyfa hæga HEVC-kóðun"
 
-#: src/big_remote_play/ui/host_view.py:3743
+#: src/big_remote_play/ui/host_view.py:3827
 msgid "Allow Sunshine through the firewall?"
 msgstr "Hleypa Sunshine í gegnum eldvegginn?"
 
@@ -850,12 +851,12 @@ msgstr "Hleypa Sunshine í gegnum eldvegginn?"
 msgid "Allow fallback to software encoding"
 msgstr "Leyfa að gripið sé til hugbúnaðarkóðunar"
 
-#: src/big_remote_play/ui/host_view.py:1093
+#: src/big_remote_play/ui/host_view.py:1110
 #: src/big_remote_play/ui/support_center.py:65
 msgid "Allow in firewall"
 msgstr "Leyfa í eldvegg"
 
-#: src/big_remote_play/ui/host_view.py:896
+#: src/big_remote_play/ui/host_view.py:898
 msgid "Allow internet access to administration"
 msgstr "Leyfa stjórnun yfir internetið"
 
@@ -900,7 +901,7 @@ msgstr ""
 "Leyfðu tengi 80 og 443 (TCP) í eldvegg miðlarans og í stjórnborði VPS-"
 "þjónustuaðilans."
 
-#: src/big_remote_play/ui/host_view.py:4129
+#: src/big_remote_play/ui/host_view.py:4217
 msgid "Allow them in Share → Advanced, or the router's forward stops here."
 msgstr ""
 "Leyfðu þau í Deila → Ítarlegt, annars stöðvast framsending beinisins hér."
@@ -909,13 +910,13 @@ msgstr ""
 msgid "Allow web connections in the firewall"
 msgstr "Leyfa veftengingar í eldveggnum"
 
-#: src/big_remote_play/ui/host_view.py:1399
+#: src/big_remote_play/ui/host_view.py:1416
 msgid "Allow, pause or remove devices that can connect"
 msgstr "Leyfa, gera hlé á eða fjarlægja tæki sem geta tengst"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 398
-#: src/big_remote_play/ui/host_view.py:3630
+#: src/big_remote_play/ui/host_view.py:3714
 #: src/big_remote_play/ui/sunshine_preferences.py:688
 msgid "Allowed"
 msgstr "Leyfilegt"
@@ -974,11 +975,11 @@ msgstr "Einnig Apple TV, þar sem fjarstýringin hreyfir bendilinn og smellir."
 msgid "Also play sound on the game PC"
 msgstr "Spila hljóð einnig á leikjatölvunni"
 
-#: src/big_remote_play/ui/host_view.py:800
+#: src/big_remote_play/ui/host_view.py:802
 msgid "Also play sound on this computer"
 msgstr "Spila hljóð einnig á þessari tölvu"
 
-#: src/big_remote_play/ui/host_view.py:890
+#: src/big_remote_play/ui/host_view.py:892
 msgid "Also use IPv6"
 msgstr "Nota líka IPv6"
 
@@ -1017,7 +1018,7 @@ msgstr "Hreyfimynd"
 msgid "Another computer"
 msgstr "Önnur tölva"
 
-#: src/big_remote_play/ui/host_view.py:2059
+#: src/big_remote_play/ui/host_view.py:2134
 msgid ""
 "Another device is playing now, and Moonlight pairs only when nobody is "
 "playing: the new device shows “The computer is currently in a game”. End the "
@@ -1037,7 +1038,7 @@ msgstr ""
 "Önnur uppsetning er í gangi. Þessi síða heldur sjálf áfram þegar henni "
 "lýkur; Tæknilegar upplýsingar sýna framvinduna."
 
-#: src/big_remote_play/ui/host_view.py:4122
+#: src/big_remote_play/ui/host_view.py:4210
 msgid "Another network sits in front of the router"
 msgstr "Annað net er fyrir framan beininn"
 
@@ -1088,16 +1089,16 @@ msgid "Apple Encoder"
 msgstr "Apple Kóðari"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 150
-#: src/big_remote_play/ui/host_view.py:604
+#: src/big_remote_play/ui/host_view.py:606
 msgid "Application Details"
 msgstr "Upplýsingar um forritið"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 155
-#: src/big_remote_play/ui/host_view.py:609
+#: src/big_remote_play/ui/host_view.py:611
 msgid "Application Name"
 msgstr "Forritsheiti"
 
-#: src/big_remote_play/ui/host_view.py:1844
+#: src/big_remote_play/ui/host_view.py:1919
 msgid "Application diagnostics"
 msgstr "Greining forrits"
 
@@ -1109,7 +1110,7 @@ msgstr "Forritsvalmynd"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 785
 #: src/big_remote_play/ui/guest_view.py:2220
-#: src/big_remote_play/ui/host_view.py:638
+#: src/big_remote_play/ui/host_view.py:640
 #: src/big_remote_play/ui/sunshine_preferences.py:381
 msgid "Apply"
 msgstr "Virkja"
@@ -1131,8 +1132,8 @@ msgstr "Beita á keyrandi netþjón"
 msgid "Applying settings…"
 msgstr "Beita stillingum…"
 
-#: src/big_remote_play/ui/host_view.py:1189
-#: src/big_remote_play/ui/host_view.py:1190
+#: src/big_remote_play/ui/host_view.py:1206
+#: src/big_remote_play/ui/host_view.py:1207
 #: src/big_remote_play/ui/network_devices.py:285
 #: src/big_remote_play/ui/network_devices.py:336
 #: src/big_remote_play/ui/network_devices.py:442
@@ -1208,7 +1209,7 @@ msgstr ""
 msgid "Approve the sign-in"
 msgstr "Samþykktu innskráninguna"
 
-#: src/big_remote_play/ui/host_view.py:1194
+#: src/big_remote_play/ui/host_view.py:1211
 msgid "Approve this device"
 msgstr "Samþykkja þetta tæki"
 
@@ -1271,7 +1272,7 @@ msgstr "Láttu beininn þinn senda veftengingar til þessarar tölvu:"
 msgid "Asking for permission…"
 msgstr "Biður um heimild…"
 
-#: src/big_remote_play/ui/host_view.py:4006
+#: src/big_remote_play/ui/host_view.py:4094
 msgid "Asking the router to open the game ports…"
 msgstr "Bið beininn um að opna leikjatengin…"
 
@@ -1301,12 +1302,12 @@ msgstr ""
 #: src/big_remote_play/ui/guest_view.py:436
 #: src/big_remote_play/ui/guest_view.py:566
 #: src/big_remote_play/ui/guest_view.py:593
-#: src/big_remote_play/ui/host_view.py:782
+#: src/big_remote_play/ui/host_view.py:784
 msgid "Audio"
 msgstr "Hljóð"
 
-#: src/big_remote_play/ui/host_view.py:3694
-#: src/big_remote_play/ui/host_view.py:3727
+#: src/big_remote_play/ui/host_view.py:3778
+#: src/big_remote_play/ui/host_view.py:3811
 msgid ""
 "Audio changes apply the next time you start sharing. The current output is "
 "unchanged."
@@ -1365,13 +1366,13 @@ msgstr "Sjálfgreining (Mælt með)"
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 772
 #: src/big_remote_play/ui/guest_view.py:272
 #: src/big_remote_play/ui/guest_view.py:2357
-#: src/big_remote_play/ui/host_view.py:419
-#: src/big_remote_play/ui/host_view.py:537
-#: src/big_remote_play/ui/host_view.py:714
-#: src/big_remote_play/ui/host_view.py:1376
-#: src/big_remote_play/ui/host_view.py:1977
-#: src/big_remote_play/ui/host_view.py:2282
-#: src/big_remote_play/ui/host_view.py:3082
+#: src/big_remote_play/ui/host_view.py:421
+#: src/big_remote_play/ui/host_view.py:539
+#: src/big_remote_play/ui/host_view.py:716
+#: src/big_remote_play/ui/host_view.py:1393
+#: src/big_remote_play/ui/host_view.py:2052
+#: src/big_remote_play/ui/host_view.py:2358
+#: src/big_remote_play/ui/host_view.py:3158
 #: src/big_remote_play/ui/main_window.py:800
 #: src/big_remote_play/ui/sunshine_preferences.py:617
 #: src/big_remote_play/ui/sunshine_preferences.py:675
@@ -1388,8 +1389,8 @@ msgstr "Sjálfvirkt"
 msgid "Automatic (Recommended)"
 msgstr "Sjálfvirkt (Mælt með)"
 
-#: src/big_remote_play/ui/host_view.py:631
-#: src/big_remote_play/ui/host_view.py:2048
+#: src/big_remote_play/ui/host_view.py:633
+#: src/big_remote_play/ui/host_view.py:2123
 msgid "Automatic capture and encoding"
 msgstr "Sjálfvirk upptaka og kóðun"
 
@@ -1397,7 +1398,7 @@ msgstr "Sjálfvirk upptaka og kóðun"
 msgid "Automatic mode chooses the best format supported by both computers."
 msgstr "Sjálfvirk stilling velur besta snið sem báðar tölvurnar styðja."
 
-#: src/big_remote_play/ui/host_view.py:1328
+#: src/big_remote_play/ui/host_view.py:1345
 msgid ""
 "Automatic options below are chosen by Sunshine when sharing starts, not "
 "measurements of an active stream."
@@ -1405,20 +1406,20 @@ msgstr ""
 "Sunshine velur sjálfvirku valkostina hér að neðan þegar deiling hefst; þeir "
 "eru ekki mælingar á virku streymi."
 
-#: src/big_remote_play/ui/host_view.py:1340
+#: src/big_remote_play/ui/host_view.py:1357
 msgid ""
 "Automatic quality, screen, graphics card, capture method and video limit."
 msgstr "Sjálfvirk gæði, skjár, skjákort, upptökuaðferð og myndtakmörk."
 
-#: src/big_remote_play/ui/host_view.py:2376
+#: src/big_remote_play/ui/host_view.py:2452
 msgid "Automatic screen capture is used the next time sharing starts."
 msgstr "Sjálfvirk skjáupptaka verður notuð næst þegar deiling hefst."
 
-#: src/big_remote_play/ui/host_view.py:1326
+#: src/big_remote_play/ui/host_view.py:1343
 msgid "Automatic settings and video limit"
 msgstr "Sjálfvirkar stillingar og myndtakmörk"
 
-#: src/big_remote_play/ui/host_view.py:793
+#: src/big_remote_play/ui/host_view.py:795
 msgid ""
 "Automatic shares the output you are using now, including effects such as "
 "EasyEffects. Choose a device only to always share that one."
@@ -1426,7 +1427,7 @@ msgstr ""
 "Sjálfvirkt deilir úttakinu sem þú notar núna, ásamt hljóðbrellum á borð við "
 "EasyEffects. Veldu tæki aðeins ef þú vilt alltaf deila því."
 
-#: src/big_remote_play/ui/host_view.py:711
+#: src/big_remote_play/ui/host_view.py:713
 msgid ""
 "Automatic works across desktops. Select a specific method only for "
 "troubleshooting."
@@ -1439,7 +1440,7 @@ msgstr ""
 msgid "Automatic · {resolution} · {frame_rate} · {bitrate}"
 msgstr "Sjálfvirkt · {resolution} · {frame_rate} · {bitrate}"
 
-#: src/big_remote_play/ui/host_view.py:3711
+#: src/big_remote_play/ui/host_view.py:3795
 msgid "Automatic — use the current output"
 msgstr "Sjálfvirkt — nota núverandi úttak"
 
@@ -1449,7 +1450,7 @@ msgstr "Sjálfvirkt — nota núverandi úttak"
 msgid "Available at {address}"
 msgstr "Tiltækt á {address}"
 
-#: src/big_remote_play/ui/host_view.py:1247
+#: src/big_remote_play/ui/host_view.py:1264
 msgid "Available over the internet"
 msgstr "Aðgengilegt um internetið"
 
@@ -1529,7 +1530,7 @@ msgid "Balanced"
 msgstr "Jafnvægi"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 248
-#: src/big_remote_play/ui/host_view.py:767
+#: src/big_remote_play/ui/host_view.py:769
 msgid "Balanced (Default)"
 msgstr "Jafnvægi (sjálfgefið)"
 
@@ -1722,11 +1723,11 @@ msgstr "Big WM Virtual Keyboard fannst"
 msgid "Bind Address"
 msgstr "Bindivistfang"
 
-#: src/big_remote_play/ui/host_view.py:3630
+#: src/big_remote_play/ui/host_view.py:3714
 msgid "Blocked"
 msgstr "Lokað"
 
-#: src/big_remote_play/ui/host_view.py:3627
+#: src/big_remote_play/ui/host_view.py:3711
 msgid "Blocked until enabled again"
 msgstr "Lokað þar til það er virkjað aftur"
 
@@ -1762,11 +1763,11 @@ msgstr "Báðar tölvurnar verða að nota sama valkost."
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "Bæði tækin eru tengd við sama Wi-Fi-net eða sama beini."
 
-#: src/big_remote_play/ui/host_view.py:619
+#: src/big_remote_play/ui/host_view.py:621
 msgid "Browse files on this computer"
 msgstr "Skoða skrár á þessari tölvu"
 
-#: src/big_remote_play/ui/host_view.py:618
+#: src/big_remote_play/ui/host_view.py:620
 msgid "Browse this computer for an executable"
 msgstr "Leita að keyranlegri skrá á þessari tölvu"
 
@@ -1813,14 +1814,14 @@ msgstr "CPU Kóðun"
 msgid "Caddy already has a site with the same file name."
 msgstr "Caddy er þegar með vefsvæði með sama skráarheiti."
 
-#: src/big_remote_play/ui/host_view.py:855
+#: src/big_remote_play/ui/host_view.py:857
 msgid "Calls kept out of the stream"
 msgstr "Símtöl haldið utan streymisins"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 227
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 434
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 458
-#: src/big_remote_play/ui/host_view.py:3627
+#: src/big_remote_play/ui/host_view.py:3711
 msgid "Can connect without a new PIN"
 msgstr "Getur tengst án nýs PIN-númers"
 
@@ -1842,14 +1843,14 @@ msgstr "Getur tengst án nýs PIN-númers"
 #: src/big_remote_play/ui/guest_view.py:2219
 #: src/big_remote_play/ui/guest_view.py:2507
 #: src/big_remote_play/ui/headscale_wizard.py:1431
-#: src/big_remote_play/ui/host_view.py:2347
-#: src/big_remote_play/ui/host_view.py:2871
-#: src/big_remote_play/ui/host_view.py:3372
-#: src/big_remote_play/ui/host_view.py:3745
-#: src/big_remote_play/ui/host_view.py:5066
-#: src/big_remote_play/ui/host_view.py:5160
-#: src/big_remote_play/ui/host_view.py:5519
-#: src/big_remote_play/ui/host_view.py:5921
+#: src/big_remote_play/ui/host_view.py:2423
+#: src/big_remote_play/ui/host_view.py:2947
+#: src/big_remote_play/ui/host_view.py:3448
+#: src/big_remote_play/ui/host_view.py:3829
+#: src/big_remote_play/ui/host_view.py:5164
+#: src/big_remote_play/ui/host_view.py:5258
+#: src/big_remote_play/ui/host_view.py:5617
+#: src/big_remote_play/ui/host_view.py:6019
 #: src/big_remote_play/ui/network_common.py:370
 #: src/big_remote_play/ui/performance_monitor.py:595
 #: src/big_remote_play/ui/preferences.py:168
@@ -1872,12 +1873,12 @@ msgstr "Hætta við"
 msgid "Cancel the request"
 msgstr "Hætta við beiðnina"
 
-#: src/big_remote_play/ui/host_view.py:5413
+#: src/big_remote_play/ui/host_view.py:5511
 msgid "Cannot browse (no access or credentials)"
 msgstr "Ekki hægt að fletta (enginn aðgangur eða auðkenningarupplýsingar)"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 211
-#: src/big_remote_play/ui/host_view.py:710
+#: src/big_remote_play/ui/host_view.py:712
 msgid "Capture Method"
 msgstr "Upptökuaðferð"
 
@@ -1885,7 +1886,7 @@ msgstr "Upptökuaðferð"
 msgid "Capture, compression and stream limits"
 msgstr "Upptaka, samþjöppun og streymistakmörk"
 
-#: src/big_remote_play/ui/host_view.py:3104
+#: src/big_remote_play/ui/host_view.py:3180
 #, python-brace-format
 msgid "Capture: {value}"
 msgstr "Upptaka: {value}"
@@ -1896,7 +1897,7 @@ msgstr "Upptaka: {value}"
 msgid "Certificate"
 msgstr "Vottorð"
 
-#: src/big_remote_play/ui/host_view.py:1398
+#: src/big_remote_play/ui/host_view.py:1415
 msgid "Change Sunshine password"
 msgstr "Breyta lykilorði Sunshine"
 
@@ -1954,7 +1955,7 @@ msgid "Check for the other device"
 msgstr "Athuga hitt tækið"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1202
-#: src/big_remote_play/ui/host_view.py:5003
+#: src/big_remote_play/ui/host_view.py:5101
 msgid "Check logs for details."
 msgstr "Skoðaðu annálana til að fá nánari upplýsingar."
 
@@ -2017,7 +2018,7 @@ msgstr "Athuga örugga tengingu (HTTPS)"
 msgid "Check this computer"
 msgstr "Athuga þessa tölvu"
 
-#: src/big_remote_play/ui/host_view.py:1413
+#: src/big_remote_play/ui/host_view.py:1430
 msgid "Check this computer, or choose a problem to see what to try."
 msgstr ""
 "Athugaðu þessa tölvu, eða veldu vandamál til að sjá hvað hægt er að reyna."
@@ -2033,7 +2034,7 @@ msgid "Checked on this computer now."
 msgstr "Athugað á þessari tölvu núna."
 
 #: src/big_remote_play/host/health_checks.py:419
-#: src/big_remote_play/ui/host_view.py:4285
+#: src/big_remote_play/ui/host_view.py:4373
 msgid "Checked while sharing."
 msgstr "Athugað meðan deilt er."
 
@@ -2053,12 +2054,12 @@ msgstr "Athuga ZeroTier…"
 msgid "Checking nameservers…"
 msgstr "Athuga nafnaþjóna…"
 
-#: src/big_remote_play/ui/host_view.py:3300
+#: src/big_remote_play/ui/host_view.py:3376
 msgid "Checking the PIN with the other device… This can take a few seconds."
 msgstr ""
 "Athuga PIN-númerið með hinu tækinu… Þetta getur tekið nokkrar sekúndur."
 
-#: src/big_remote_play/ui/host_view.py:3396
+#: src/big_remote_play/ui/host_view.py:3472
 #, python-brace-format
 msgid "Checking the PIN with {name}…"
 msgstr "Athugar PIN-númerið með {name}…"
@@ -2095,11 +2096,11 @@ msgstr "Athuga þessa tölvu…"
 msgid "Checking what this network allows…"
 msgstr "Athuga hvað þetta net leyfir…"
 
-#: src/big_remote_play/ui/host_view.py:5090
+#: src/big_remote_play/ui/host_view.py:5188
 msgid "Checking which devices are already allowed."
 msgstr "Athuga hvaða tæki eru þegar leyfð."
 
-#: src/big_remote_play/ui/host_view.py:2946
+#: src/big_remote_play/ui/host_view.py:3022
 msgid "Checking with Sunshine…"
 msgstr "Athuga hjá Sunshine…"
 
@@ -2119,12 +2120,12 @@ msgstr "Athuga nettenginguna þína…"
 #: src/big_remote_play/ui/dependency_installer.py:140
 #: src/big_remote_play/ui/dependency_installer.py:200
 #: src/big_remote_play/ui/guest_view.py:588
-#: src/big_remote_play/ui/host_view.py:632
-#: src/big_remote_play/ui/host_view.py:1272
-#: src/big_remote_play/ui/host_view.py:1277
-#: src/big_remote_play/ui/host_view.py:1391
-#: src/big_remote_play/ui/host_view.py:4288
-#: src/big_remote_play/ui/host_view.py:4290
+#: src/big_remote_play/ui/host_view.py:634
+#: src/big_remote_play/ui/host_view.py:1289
+#: src/big_remote_play/ui/host_view.py:1294
+#: src/big_remote_play/ui/host_view.py:1408
+#: src/big_remote_play/ui/host_view.py:4376
+#: src/big_remote_play/ui/host_view.py:4378
 #: src/big_remote_play/ui/main_window.py:886
 #: src/big_remote_play/ui/main_window.py:1195
 #: src/big_remote_play/ui/provider_page.py:547
@@ -2156,14 +2157,14 @@ msgstr "Veldu tölvu"
 msgid "Choose a file created by “Create a backup”."
 msgstr "Veldu skrá sem búin var til með „Búa til öryggisafrit“."
 
-#: src/big_remote_play/ui/host_view.py:2180
-#: src/big_remote_play/ui/host_view.py:2832
+#: src/big_remote_play/ui/host_view.py:2256
+#: src/big_remote_play/ui/host_view.py:2908
 msgid "Choose a password for sharing"
 msgstr "Veldu lykilorð fyrir deilingu"
 
-#: src/big_remote_play/ui/host_view.py:1005
-#: src/big_remote_play/ui/host_view.py:1738
-#: src/big_remote_play/ui/host_view.py:3936
+#: src/big_remote_play/ui/host_view.py:1007
+#: src/big_remote_play/ui/host_view.py:1755
+#: src/big_remote_play/ui/host_view.py:4024
 msgid "Choose a source, then start sharing."
 msgstr "Veldu uppruna og byrjaðu að deila."
 
@@ -2177,13 +2178,13 @@ msgstr "Veldu annan skjá í Hverju á að deila, eða Sjálfvirkt."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 138
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 143
-#: src/big_remote_play/ui/host_view.py:591
-#: src/big_remote_play/ui/host_view.py:596
+#: src/big_remote_play/ui/host_view.py:593
+#: src/big_remote_play/ui/host_view.py:598
 msgid "Choose game from list"
 msgstr "Veldu leik úr lista"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 203
-#: src/big_remote_play/ui/host_view.py:701
+#: src/big_remote_play/ui/host_view.py:703
 msgid "Choose hardware for video encoding"
 msgstr "Veldu vélbúnað fyrir vídeókóðun"
 
@@ -2203,7 +2204,7 @@ msgstr ""
 "Veldu aðeins þær heimildir sem þú þarft, t.d. tæki og vottunarlykla. "
 "Tailscale leyfir OAuth-biðlurum ekki að senda boð eða deila stakri tölvu."
 
-#: src/big_remote_play/ui/host_view.py:2182
+#: src/big_remote_play/ui/host_view.py:2258
 msgid "Choose password"
 msgstr "Velja lykilorð"
 
@@ -2220,12 +2221,12 @@ msgstr "Veldu umlykjandi hljóð aðeins ef hátalarar þessarar tölvu styðja 
 msgid "Choose the computer to play on"
 msgstr "Veldu tölvuna sem á að spila á"
 
-#: src/big_remote_play/ui/host_view.py:1717
+#: src/big_remote_play/ui/host_view.py:1734
 msgid "Choose the game to share"
 msgstr "Veldu leikinn sem á að deila"
 
-#: src/big_remote_play/ui/host_view.py:1736
-#: src/big_remote_play/ui/host_view.py:4585
+#: src/big_remote_play/ui/host_view.py:1753
+#: src/big_remote_play/ui/host_view.py:4673
 msgid "Choose the game window to share."
 msgstr "Veldu leikjagluggann sem á að deila."
 
@@ -2244,7 +2245,7 @@ msgstr ""
 "Veldu hvað gerist til að sjá hvað hægt er að reyna, miðað við núverandi "
 "stöðu þessarar tölvu."
 
-#: src/big_remote_play/ui/host_view.py:1860
+#: src/big_remote_play/ui/host_view.py:1935
 msgid "Clear"
 msgstr "Hreinsa"
 
@@ -2260,7 +2261,7 @@ msgid "Clear Everything"
 msgstr "Hreinsa allt"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/preferences.py, line: 97
-#: src/big_remote_play/ui/host_view.py:1859
+#: src/big_remote_play/ui/host_view.py:1934
 msgid "Clear Logs"
 msgstr "Hreinsa annála"
 
@@ -2295,8 +2296,8 @@ msgstr ""
 #: src/big_remote_play/ui/guest_view.py:2107
 #: src/big_remote_play/ui/guest_view.py:2122
 #: src/big_remote_play/ui/guided_setup.py:343
-#: src/big_remote_play/ui/host_view.py:3170
-#: src/big_remote_play/ui/host_view.py:5008
+#: src/big_remote_play/ui/host_view.py:3246
+#: src/big_remote_play/ui/host_view.py:5106
 #: src/big_remote_play/ui/touch_controls.py:144 usr/bin/big-remote-play:66
 msgid "Close"
 msgstr "Loka"
@@ -2305,7 +2306,7 @@ msgstr "Loka"
 msgid "Close the game on the game PC when streaming ends"
 msgstr "Loka leiknum á leikjatölvunni þegar streymi lýkur"
 
-#: src/big_remote_play/ui/host_view.py:1058
+#: src/big_remote_play/ui/host_view.py:1060
 msgid "Close the stream on every device so a new device can pair"
 msgstr "Loka streyminu á öllum tækjum svo hægt sé að para nýtt tæki"
 
@@ -2359,7 +2360,7 @@ msgstr "Kóði sem birtist á hinu tækinu"
 msgid "Codec, HDR, data limit and connection warnings"
 msgstr "Myndlykill, HDR, gagnatakmörk og tengingarviðvaranir"
 
-#: src/big_remote_play/ui/host_view.py:1405
+#: src/big_remote_play/ui/host_view.py:1422
 msgid "Codecs, network, capture and recovery tools"
 msgstr "Merkjamál, net, upptaka og endurheimtarverkfæri"
 
@@ -2385,7 +2386,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py:1194
 #: src/big_remote_play/ui/headscale_wizard.py:1199
 #: src/big_remote_play/ui/headscale_wizard.py:1204
-#: src/big_remote_play/ui/host_view.py:613
+#: src/big_remote_play/ui/host_view.py:615
 #: src/big_remote_play/ui/network_devices.py:806
 #: src/big_remote_play/ui/network_devices.py:837
 #: src/big_remote_play/ui/network_devices.py:865
@@ -2413,15 +2414,15 @@ msgstr "Ljúktu innskráningunni í vafranum."
 msgid "Components"
 msgstr "Íhlutir"
 
-#: src/big_remote_play/ui/host_view.py:1930
+#: src/big_remote_play/ui/host_view.py:2005
 msgid "Compression"
 msgstr "Samþjöppun"
 
-#: src/big_remote_play/ui/host_view.py:3105
+#: src/big_remote_play/ui/host_view.py:3181
 msgid "Compression: H.264 only"
 msgstr "Samþjöppun: aðeins H.264"
 
-#: src/big_remote_play/ui/host_view.py:3105
+#: src/big_remote_play/ui/host_view.py:3181
 msgid "Compression: HEVC/AV1 when supported"
 msgstr "Samþjöppun: HEVC/AV1 þegar stuðningur er fyrir hendi"
 
@@ -2461,7 +2462,7 @@ msgstr "Stillingaskrár"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 226
-#: src/big_remote_play/ui/host_view.py:1867
+#: src/big_remote_play/ui/host_view.py:1942
 msgid "Configuration Directory"
 msgstr "Stillingamappa"
 
@@ -2488,13 +2489,13 @@ msgstr ""
 "gildi."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 288
-#: src/big_remote_play/ui/host_view.py:906
-#: src/big_remote_play/ui/host_view.py:1912
+#: src/big_remote_play/ui/host_view.py:908
+#: src/big_remote_play/ui/host_view.py:1987
 msgid "Configure"
 msgstr "Stilla"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 284
-#: src/big_remote_play/ui/host_view.py:902
+#: src/big_remote_play/ui/host_view.py:904
 msgid "Configure Firewall (IPv6)"
 msgstr "Stilla eldvegg (IPv6)"
 
@@ -2502,12 +2503,12 @@ msgstr "Stilla eldvegg (IPv6)"
 msgid "Configure and start the server"
 msgstr "Stilla og ræsa miðlarann"
 
-#: src/big_remote_play/ui/host_view.py:1915
+#: src/big_remote_play/ui/host_view.py:1990
 msgid "Configure image and capture"
 msgstr "Stilla mynd og upptöku"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 151
-#: src/big_remote_play/ui/host_view.py:605
+#: src/big_remote_play/ui/host_view.py:607
 msgid "Configure name and command"
 msgstr "Stilla heiti og skipun"
 
@@ -2515,12 +2516,12 @@ msgstr "Stilla heiti og skipun"
 msgid "Configured"
 msgstr "Stillt"
 
-#: src/big_remote_play/ui/host_view.py:642
-#: src/big_remote_play/ui/host_view.py:1906
+#: src/big_remote_play/ui/host_view.py:644
+#: src/big_remote_play/ui/host_view.py:1981
 msgid "Configured for the next sharing session"
 msgstr "Stillt fyrir næstu deililotu"
 
-#: src/big_remote_play/ui/host_view.py:3754
+#: src/big_remote_play/ui/host_view.py:3838
 msgid "Configuring the firewall… Your password may be requested."
 msgstr "Stilli eldvegg… (hugsanlega verður beðið um lykilorð)"
 
@@ -2529,11 +2530,11 @@ msgid "Configuring…"
 msgstr "Stilli…"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 643
-#: src/big_remote_play/ui/host_view.py:5501
+#: src/big_remote_play/ui/host_view.py:5599
 msgid "Confirm New Password"
 msgstr "Staðfesta nýtt lykilorð"
 
-#: src/big_remote_play/ui/host_view.py:2853
+#: src/big_remote_play/ui/host_view.py:2929
 msgid "Confirm password"
 msgstr "Staðfesta lykilorð"
 
@@ -2599,7 +2600,7 @@ msgstr "Tengstu úr annarri tölvu með Moonlight og paraðu hana með PIN-núme
 msgid "Connect sections"
 msgstr "Hlutar í Tengjast"
 
-#: src/big_remote_play/ui/host_view.py:193
+#: src/big_remote_play/ui/host_view.py:195
 msgid ""
 "Connect the controller to the other computer before starting, and keep "
 "Moonlight's window in front: Moonlight only sends controllers it recognises, "
@@ -2667,7 +2668,7 @@ msgstr "Tengjast {name}"
 msgid "Connect to {name} again"
 msgstr "Tengjast {name} aftur"
 
-#: src/big_remote_play/ui/host_view.py:887
+#: src/big_remote_play/ui/host_view.py:889
 msgid "Connect without a VPN"
 msgstr "Tengjast án VPN"
 
@@ -2702,7 +2703,7 @@ msgstr "Tengt tæki"
 msgid "Connected devices: {count}"
 msgstr "Tengd tæki: {count}"
 
-#: src/big_remote_play/ui/host_view.py:3425
+#: src/big_remote_play/ui/host_view.py:3501
 msgid "Connected now"
 msgstr "Tengd núna"
 
@@ -2757,7 +2758,7 @@ msgstr "Skrá yfir tengingar"
 msgid "Connection checks"
 msgstr "Tengingarprófanir"
 
-#: src/big_remote_play/ui/host_view.py:143
+#: src/big_remote_play/ui/host_view.py:145
 msgid "Connection details"
 msgstr "Tengingarupplýsingar"
 
@@ -2779,7 +2780,7 @@ msgid "Connection history"
 msgstr "Tengingaferill"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 381
-#: src/big_remote_play/ui/host_view.py:3655
+#: src/big_remote_play/ui/host_view.py:3739
 msgid "Connection information"
 msgstr "Upplýsingar um tenginguna"
 
@@ -2825,7 +2826,7 @@ msgid "Connection works"
 msgstr "Tengingin virkar"
 
 #. TRANSLATORS: desktop notification line; {method} is Local network, Internet, Tailscale, ZeroTier or Headscale.
-#: src/big_remote_play/ui/host_view.py:3510
+#: src/big_remote_play/ui/host_view.py:3594
 #, python-brace-format
 msgid "Connection: {method}"
 msgstr "Tenging: {method}"
@@ -2886,7 +2887,7 @@ msgstr "Hnappar og pinnar leikjastýringar"
 msgid "Controller receiving touch"
 msgstr "Fjarstýringin tekur við snertingum"
 
-#: src/big_remote_play/ui/host_view.py:1378
+#: src/big_remote_play/ui/host_view.py:1395
 msgid "Controller type"
 msgstr "Gerð fjarstýringar"
 
@@ -2899,11 +2900,11 @@ msgstr "Leikjastýringar"
 msgid "Controllers are never paused."
 msgstr "Leikjafjarstýringar eru aldrei settar í bið."
 
-#: src/big_remote_play/ui/host_view.py:168
+#: src/big_remote_play/ui/host_view.py:170
 msgid "Controllers are turned off"
 msgstr "Slökkt er á leikjastýringum"
 
-#: src/big_remote_play/ui/host_view.py:1106
+#: src/big_remote_play/ui/host_view.py:1123
 msgid "Controllers of the other computer cannot work"
 msgstr "Leikjastýringar hinnar tölvunnar geta ekki virkað"
 
@@ -2926,12 +2927,12 @@ msgid "Copied"
 msgstr "Afritað"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 911
-#: src/big_remote_play/ui/host_view.py:3843
-#: src/big_remote_play/ui/host_view.py:5266
+#: src/big_remote_play/ui/host_view.py:3927
+#: src/big_remote_play/ui/host_view.py:5364
 msgid "Copied!"
 msgstr "Afritað!"
 
-#: src/big_remote_play/ui/host_view.py:140
+#: src/big_remote_play/ui/host_view.py:142
 msgid ""
 "Copies this computer's name and private address, to send to the other person"
 msgstr ""
@@ -2941,7 +2942,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
-#: src/big_remote_play/ui/host_view.py:5213
+#: src/big_remote_play/ui/host_view.py:5311
 #: src/big_remote_play/ui/network_common.py:269
 #: src/big_remote_play/ui/network_common.py:286
 msgid "Copy"
@@ -2956,7 +2957,7 @@ msgstr "Afrita IP"
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
-#: src/big_remote_play/ui/host_view.py:1872
+#: src/big_remote_play/ui/host_view.py:1947
 msgid "Copy Path"
 msgstr "Afrita slóð"
 
@@ -2965,12 +2966,12 @@ msgstr "Afrita slóð"
 msgid "Copy address"
 msgstr "Afrita vistfang"
 
-#: src/big_remote_play/ui/host_view.py:1219
-#: src/big_remote_play/ui/host_view.py:1222
+#: src/big_remote_play/ui/host_view.py:1236
+#: src/big_remote_play/ui/host_view.py:1239
 msgid "Copy code"
 msgstr "Afrita kóða"
 
-#: src/big_remote_play/ui/host_view.py:139
+#: src/big_remote_play/ui/host_view.py:141
 msgid "Copy connection information"
 msgstr "Afrita tengingarupplýsingar"
 
@@ -2978,7 +2979,7 @@ msgstr "Afrita tengingarupplýsingar"
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
-#: src/big_remote_play/ui/host_view.py:5214
+#: src/big_remote_play/ui/host_view.py:5312
 msgid "Copy logs"
 msgstr "Afrita annála"
 
@@ -2996,7 +2997,7 @@ msgstr "Afrita vistfang {name}: {address}"
 msgid "Copy the private address of {name}"
 msgstr "Afrita einkavistfang {name}"
 
-#: src/big_remote_play/ui/host_view.py:3815
+#: src/big_remote_play/ui/host_view.py:3899
 #, python-brace-format
 msgid "Copy the {field} value to the clipboard"
 msgstr "Afrita gildið {field} á klippispjald"
@@ -3013,11 +3014,11 @@ msgstr ""
 "Afritaðu þessa tvo nafnaþjóna Cloudflare til fyrirtækisins þar sem þú "
 "skráðir lénið þitt."
 
-#: src/big_remote_play/ui/host_view.py:1222
+#: src/big_remote_play/ui/host_view.py:1239
 msgid "Copy this PC's discovery code to the clipboard"
 msgstr "Afrita uppgötvunarkóða þessarar tölvu"
 
-#: src/big_remote_play/ui/host_view.py:3814
+#: src/big_remote_play/ui/host_view.py:3898
 #, python-brace-format
 msgid "Copy {field}"
 msgstr "Afrita {field}"
@@ -3027,7 +3028,7 @@ msgstr "Afrita {field}"
 msgid "Copy {name} to the clipboard"
 msgstr "Afrita {name} á klippispjald"
 
-#: src/big_remote_play/ui/host_view.py:722
+#: src/big_remote_play/ui/host_view.py:724
 msgid "Correct colors of HDR screens"
 msgstr "Leiðrétta liti HDR-skjáa"
 
@@ -3054,14 +3055,21 @@ msgstr "Ekki tókst að aftengja"
 msgid "Could not load devices"
 msgstr "Ekki tókst að hlaða inn tækjum"
 
-#: src/big_remote_play/ui/host_view.py:4352
+#: src/big_remote_play/ui/host_view.py:4440
 msgid "Could not open the sound"
 msgstr "Ekki tókst að opna hljóðið"
 
-#: src/big_remote_play/ui/host_view.py:4350
+#: src/big_remote_play/ui/host_view.py:4438
 #, python-brace-format
 msgid "Could not open the sound: {error}"
 msgstr "Ekki tókst að opna hljóðið: {error}"
+
+#: src/big_remote_play/ui/host_view.py:1909
+#, python-brace-format
+msgid "Could not open {game}. Open it on this computer to share it again."
+msgstr ""
+"Ekki tókst að opna {game}. Opnaðu hann á þessari tölvu til að deila honum "
+"aftur."
 
 #: src/big_remote_play/ui/guest_view.py:2103
 msgid ""
@@ -3079,7 +3087,7 @@ msgstr ""
 msgid "Could not read server configuration."
 msgstr "Ekki tókst að lesa stillingar netþjóns."
 
-#: src/big_remote_play/ui/host_view.py:1586
+#: src/big_remote_play/ui/host_view.py:1603
 msgid "Could not read the open windows"
 msgstr "Ekki tókst að lesa opna glugga"
 
@@ -3100,11 +3108,11 @@ msgstr "Ekki tókst að vista breytinguna."
 msgid "Could not save the connection settings. Check file permissions."
 msgstr "Ekki tókst að vista tengingarstillingar. Athugaðu skráarheimildir."
 
-#: src/big_remote_play/ui/host_view.py:4694
+#: src/big_remote_play/ui/host_view.py:4786
 msgid "Could not save the server configuration."
 msgstr "Ekki tókst að vista stillingar þjónsins."
 
-#: src/big_remote_play/ui/host_view.py:4640
+#: src/big_remote_play/ui/host_view.py:4728
 msgid "Could not update the game library. Existing games were preserved."
 msgstr "Ekki tókst að uppfæra leikjasafnið. Fyrri leikir voru varðveittir."
 
@@ -3118,7 +3126,7 @@ msgstr "Ekki tókst að nota skjáfjarstýringuna: {error}"
 msgid "Counted from the last time this computer's mouse or keyboard was used."
 msgstr "Talið frá því síðast var notuð mús eða lyklaborð þessarar tölvu."
 
-#: src/big_remote_play/ui/host_view.py:2873
+#: src/big_remote_play/ui/host_view.py:2949
 msgid "Create"
 msgstr "Búa til"
 
@@ -3190,7 +3198,7 @@ msgstr "Búðu til netið þitt og API-lykil"
 msgid "Create your private network"
 msgstr "Búðu til einkanetið þitt"
 
-#: src/big_remote_play/ui/host_view.py:2422
+#: src/big_remote_play/ui/host_view.py:2498
 msgid "Created and saved automatically the first time sharing starts."
 msgstr "Búið til og vistað sjálfkrafa í fyrsta sinn sem deiling hefst."
 
@@ -3241,16 +3249,16 @@ msgid "Credentials updated successfully"
 msgstr "Innskráningarupplýsingar uppfærðar"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 643
-#: src/big_remote_play/ui/host_view.py:5495
+#: src/big_remote_play/ui/host_view.py:5593
 msgid "Current Password"
 msgstr "Núverandi lykilorð"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 685
-#: src/big_remote_play/ui/host_view.py:5493
+#: src/big_remote_play/ui/host_view.py:5591
 msgid "Current Username"
 msgstr "Núverandi notandanafn"
 
-#: src/big_remote_play/ui/host_view.py:846
+#: src/big_remote_play/ui/host_view.py:848
 msgid "Current output"
 msgstr "Núverandi úttak"
 
@@ -3265,12 +3273,12 @@ msgstr "Núverandi staða"
 #: src/big_remote_play/ui/guest_view.py:277
 #: src/big_remote_play/ui/guest_view.py:286
 #: src/big_remote_play/ui/guest_view.py:311
-#: src/big_remote_play/ui/host_view.py:654
+#: src/big_remote_play/ui/host_view.py:656
 msgid "Custom"
 msgstr "Sérsniðið"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 133
-#: src/big_remote_play/ui/host_view.py:578
+#: src/big_remote_play/ui/host_view.py:580
 msgid "Custom App"
 msgstr "Sérsniðið forrit"
 
@@ -3312,7 +3320,7 @@ msgstr "Dökkt"
 msgid "Database"
 msgstr "Gagnagrunnur"
 
-#: src/big_remote_play/ui/host_view.py:851
+#: src/big_remote_play/ui/host_view.py:853
 msgid "Default microphone"
 msgstr "Sjálfgefinn hljóðnemi"
 
@@ -3361,12 +3369,12 @@ msgstr "Takmörk Desktop Low"
 msgid "Desktop mouse mode"
 msgstr "Skjáborðsmúsarhamur"
 
-#: src/big_remote_play/ui/host_view.py:2282
+#: src/big_remote_play/ui/host_view.py:2358
 msgid "Desktop screen capture (portal)"
 msgstr "Skjáupptaka skjáborðs (gátt)"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1418
-#: src/big_remote_play/ui/host_view.py:1847
+#: src/big_remote_play/ui/host_view.py:1922
 msgid "Detailed Logs"
 msgstr "Ítarlegir annálar"
 
@@ -3374,7 +3382,7 @@ msgstr "Ítarlegir annálar"
 msgid "Details"
 msgstr "Upplýsingar"
 
-#: src/big_remote_play/ui/host_view.py:4316
+#: src/big_remote_play/ui/host_view.py:4404
 msgid "Details and a sound test are in Preferences."
 msgstr ""
 "Nánari upplýsingar og hljóðprófun er að finna á síðunni Kjörstillingar."
@@ -3398,7 +3406,7 @@ msgid "Device at {address}"
 msgstr "Tæki á {address}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 652
-#: src/big_remote_play/ui/host_view.py:5125
+#: src/big_remote_play/ui/host_view.py:5223
 msgid "Device enabled"
 msgstr "Tæki virkjað"
 
@@ -3433,7 +3441,7 @@ msgstr ""
 msgid "Devices online now: {count}"
 msgstr "Tæki á netinu núna: {count}"
 
-#: src/big_remote_play/ui/host_view.py:5061
+#: src/big_remote_play/ui/host_view.py:5159
 msgid ""
 "Devices paired with Sunshine. Disable to block access without re-pairing; "
 "remove to revoke (a new PIN will be required)."
@@ -3442,7 +3450,7 @@ msgstr ""
 "endurpörunar; fjarlægðu það til að afturkalla aðgang (nýtt PIN verður "
 "nauðsynlegt)."
 
-#: src/big_remote_play/ui/host_view.py:3425
+#: src/big_remote_play/ui/host_view.py:3501
 msgid "Devices playing on this computer at this moment."
 msgstr "Tæki sem eru að spila á þessari tölvu núna."
 
@@ -3451,7 +3459,7 @@ msgid "Devices that played on this computer, kept only here."
 msgstr "Tæki sem hafa spilað á þessari tölvu. Aðeins geymt hér."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 652
-#: src/big_remote_play/ui/host_view.py:5191
+#: src/big_remote_play/ui/host_view.py:5289
 msgid "Devices updated"
 msgstr "Tæki uppfærð"
 
@@ -3518,7 +3526,7 @@ msgstr "Bein snerting"
 msgid "Disable"
 msgstr "Gera óvirkt"
 
-#: src/big_remote_play/ui/host_view.py:3597
+#: src/big_remote_play/ui/host_view.py:3681
 msgid "Disable or remove devices that should no longer connect."
 msgstr "Slökktu á eða fjarlægðu tæki sem eiga ekki lengur að tengjast."
 
@@ -3576,7 +3584,7 @@ msgid "Do you already have a domain?"
 msgstr "Áttu nú þegar lén?"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1442
-#: src/big_remote_play/ui/host_view.py:5920
+#: src/big_remote_play/ui/host_view.py:6018
 msgid "Do you want to restore default settings?"
 msgstr "Viltu endurheimta sjálfgefnar stillingar?"
 
@@ -3599,7 +3607,7 @@ msgstr "Lénið er tilbúið"
 msgid "Domain or subdomain"
 msgstr "Lén eða undirlén"
 
-#: src/big_remote_play/ui/host_view.py:887
+#: src/big_remote_play/ui/host_view.py:889
 msgid "Domain, router ports and security precautions."
 msgstr "Lén, tengi beinis og öryggisráðstafanir."
 
@@ -3682,7 +3690,7 @@ msgstr "Breyta þessu vistaða neti"
 msgid "Edit – {name}"
 msgstr "Breyta – {name}"
 
-#: src/big_remote_play/ui/host_view.py:757
+#: src/big_remote_play/ui/host_view.py:759
 msgid "Efficient video compression"
 msgstr "Skilvirk myndþjöppun"
 
@@ -3744,11 +3752,11 @@ msgid "Enable YUV 4:4:4"
 msgstr "Virkja YUV 4:4:4"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 273
-#: src/big_remote_play/ui/host_view.py:891
+#: src/big_remote_play/ui/host_view.py:893
 msgid "Enable simultaneous IPv4 and IPv6 support on server"
 msgstr "Virkja stuðning fyrir IPv4 og IPv6 samtímis á þjóninum"
 
-#: src/big_remote_play/ui/host_view.py:1847
+#: src/big_remote_play/ui/host_view.py:1922
 msgid "Enable verbose logging for debugging"
 msgstr "Virkja ítarlega skráningu fyrir villuleit"
 
@@ -3762,11 +3770,11 @@ msgstr ""
 "Ef þessi valkostur er virkjaður getur það komið í veg fyrir að rammar tapist "
 "á netinu við senuskipti, en myndgæði geta minnkað við hreyfingu."
 
-#: src/big_remote_play/ui/host_view.py:1928
+#: src/big_remote_play/ui/host_view.py:2003
 msgid "Encoding"
 msgstr "Kóðun"
 
-#: src/big_remote_play/ui/host_view.py:3106
+#: src/big_remote_play/ui/host_view.py:3182
 #, python-brace-format
 msgid "Encoding priority: {value}"
 msgstr "Forgangur kóðunar: {value}"
@@ -3776,8 +3784,8 @@ msgstr "Forgangur kóðunar: {value}"
 msgid "End Game"
 msgstr "Ljúka leik"
 
-#: src/big_remote_play/ui/host_view.py:1054
-#: src/big_remote_play/ui/host_view.py:2966
+#: src/big_remote_play/ui/host_view.py:1056
+#: src/big_remote_play/ui/host_view.py:3042
 msgid "End for everyone"
 msgstr "Stöðva fyrir alla"
 
@@ -3789,11 +3797,11 @@ msgstr ""
 "Ljúka keyrandi leik mjúklega eða vísa netvistfanginu út með valdi? Ef "
 "leiknum er lokið helst tækið parað."
 
-#: src/big_remote_play/ui/host_view.py:2962
+#: src/big_remote_play/ui/host_view.py:3038
 msgid "End the stream for everyone?"
 msgstr "Stöðva streymið fyrir alla?"
 
-#: src/big_remote_play/ui/host_view.py:319
+#: src/big_remote_play/ui/host_view.py:321
 msgid "Ending the stream and restoring this computer's settings…"
 msgstr "Stöðva streymið og endurheimta stillingar þessarar tölvu…"
 
@@ -3802,10 +3810,10 @@ msgstr "Stöðva streymið og endurheimta stillingar þessarar tölvu…"
 msgid "Enter ID"
 msgstr "Sláðu inn auðkenni"
 
-#: src/big_remote_play/ui/host_view.py:1077
-#: src/big_remote_play/ui/host_view.py:2172
-#: src/big_remote_play/ui/host_view.py:2177
-#: src/big_remote_play/ui/host_view.py:2187
+#: src/big_remote_play/ui/host_view.py:1094
+#: src/big_remote_play/ui/host_view.py:2248
+#: src/big_remote_play/ui/host_view.py:2253
+#: src/big_remote_play/ui/host_view.py:2263
 msgid "Enter Sunshine password"
 msgstr "Sláðu inn lykilorð Sunshine"
 
@@ -3843,7 +3851,7 @@ msgstr "Sláðu inn nákvæmlega fjóra tölustafi."
 msgid "Enter frames per second (e.g. 75):"
 msgstr "Sláðu inn ramma á sekúndu (t.d. 75):"
 
-#: src/big_remote_play/ui/host_view.py:2171
+#: src/big_remote_play/ui/host_view.py:2247
 msgid ""
 "Enter it now, so a device is approved the moment you type its code. "
 "Otherwise Moonlight on the device may give up while you type it."
@@ -3875,14 +3883,14 @@ msgstr "Sláðu inn auðkennið á þessari síðu og veldu „Tengjast“."
 msgid "Enter the code here"
 msgstr "Sláðu kóðann inn hér"
 
-#: src/big_remote_play/ui/host_view.py:2176
+#: src/big_remote_play/ui/host_view.py:2252
 msgid ""
 "Enter the current Sunshine user and password, so devices can be approved."
 msgstr ""
 "Sláðu inn núverandi notanda og lykilorð Sunshine svo hægt sé að samþykkja "
 "tæki."
 
-#: src/big_remote_play/ui/host_view.py:1184
+#: src/big_remote_play/ui/host_view.py:1201
 msgid "Enter the four digits shown by Moonlight on the other computer."
 msgstr "Sláðu inn tölustafina fjóra sem Moonlight sýnir á hinni tölvunni."
 
@@ -3897,7 +3905,7 @@ msgid "Enter the server domain and auth key provided by the administrator."
 msgstr ""
 "Sláðu inn lén miðlarans og vottunarlykilinn sem stjórnandinn lét þig fá."
 
-#: src/big_remote_play/ui/host_view.py:2940
+#: src/big_remote_play/ui/host_view.py:3016
 msgid "Enter the user and the password."
 msgstr "Sláðu inn notandanafnið og lykilorðið."
 
@@ -3924,8 +3932,8 @@ msgstr "Færsla uppfærð"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1245
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 562
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 600
-#: src/big_remote_play/ui/host_view.py:3761
-#: src/big_remote_play/ui/host_view.py:4778
+#: src/big_remote_play/ui/host_view.py:3845
+#: src/big_remote_play/ui/host_view.py:4876
 msgid "Error"
 msgstr "Villa"
 
@@ -3934,7 +3942,7 @@ msgstr "Villa"
 msgid "Error Clearing"
 msgstr "Villa við hreinsun"
 
-#: src/big_remote_play/ui/host_view.py:3107
+#: src/big_remote_play/ui/host_view.py:3183
 #, python-brace-format
 msgid "Error correction: {value}%"
 msgstr "Villuleiðrétting: {value}%"
@@ -3944,13 +3952,13 @@ msgstr "Villuleiðrétting: {value}%"
 msgid "Error executing command: {error}"
 msgstr "Villa við að framkvæma skipun: {error}"
 
-#: src/big_remote_play/ui/host_view.py:3785
+#: src/big_remote_play/ui/host_view.py:3869
 #, python-brace-format
 msgid "Error executing script: {error}"
 msgstr "Villa við að keyra skriftu: {error}"
 
-#: src/big_remote_play/ui/host_view.py:4819
-#: src/big_remote_play/ui/host_view.py:4851
+#: src/big_remote_play/ui/host_view.py:4917
+#: src/big_remote_play/ui/host_view.py:4949
 #, python-brace-format
 msgid "Error launching game: {error}"
 msgstr "Villa við að ræsa leikinn: {error}"
@@ -3975,7 +3983,7 @@ msgid ""
 msgstr ""
 "Öll ZeroTier-net á þessari tölvu aftengjast. Vistuð netaðild helst óbreytt."
 
-#: src/big_remote_play/ui/host_view.py:2963
+#: src/big_remote_play/ui/host_view.py:3039
 msgid ""
 "Every device playing now is disconnected. Then start pairing again on the "
 "new device and enter its code here. Devices already paired can reconnect "
@@ -4044,7 +4052,7 @@ msgid "Excellent"
 msgstr "Framúrskarandi"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py:3772
+#: src/big_remote_play/ui/host_view.py:3856
 msgid "Execution failed or cancelled."
 msgstr "Framkvæmd mistókst eða var aflýst."
 
@@ -4053,7 +4061,7 @@ msgstr "Framkvæmd mistókst eða var aflýst."
 msgid "Exit code {code}"
 msgstr "Lokakóði {code}"
 
-#: src/big_remote_play/ui/host_view.py:1404
+#: src/big_remote_play/ui/host_view.py:1421
 msgid "Expert Sunshine settings that are rarely needed."
 msgstr "Ítarlegar stillingar Sunshine sem sjaldan er þörf á."
 
@@ -4093,7 +4101,7 @@ msgid "Failed to connect. Verify if Moonlight is paired."
 msgstr "Tenging mistókst. Athugaðu hvort Moonlight sé parað."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1153
-#: src/big_remote_play/ui/host_view.py:5151
+#: src/big_remote_play/ui/host_view.py:5249
 msgid "Failed to update device"
 msgstr "Ekki tókst að uppfæra tæki"
 
@@ -4101,7 +4109,7 @@ msgstr "Ekki tókst að uppfæra tæki"
 msgid "Fast decoding"
 msgstr "Hröð afkóðun"
 
-#: src/big_remote_play/ui/host_view.py:764
+#: src/big_remote_play/ui/host_view.py:766
 msgid "Faster response, or better picture"
 msgstr "Hraðari svörun eða betri mynd"
 
@@ -4167,8 +4175,8 @@ msgid "Firewall"
 msgstr "Eldveggur"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py:3738
-#: src/big_remote_play/ui/host_view.py:3772
+#: src/big_remote_play/ui/host_view.py:3822
+#: src/big_remote_play/ui/host_view.py:3856
 msgid "Firewall Error"
 msgstr "Villa í eldvegg"
 
@@ -4191,7 +4199,7 @@ msgstr "Laga"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 302
-#: src/big_remote_play/ui/host_view.py:5010
+#: src/big_remote_play/ui/host_view.py:5108
 msgid "Fix Dependencies"
 msgstr "Laga ákvæði"
 
@@ -4218,7 +4226,7 @@ msgstr ""
 msgid "For PCs in different houses"
 msgstr "Fyrir tölvur á ólíkum heimilum"
 
-#: src/big_remote_play/ui/host_view.py:922
+#: src/big_remote_play/ui/host_view.py:924
 msgid "For a closer look when the checks above are not enough."
 msgstr "Til nánari skoðunar þegar athuganirnar hér að ofan duga ekki."
 
@@ -4238,7 +4246,7 @@ msgstr ""
 "Fyrir stjórnendur sem vilja reka eigið VPN. Þetta er aðskilið frá beinum "
 "leik yfir internetið með opinberu léni."
 
-#: src/big_remote_play/ui/host_view.py:879
+#: src/big_remote_play/ui/host_view.py:881
 msgid "For direct internet access only"
 msgstr "Aðeins fyrir beinan aðgang yfir internetið"
 
@@ -4246,7 +4254,7 @@ msgstr "Aðeins fyrir beinan aðgang yfir internetið"
 msgid "For example: 192.168.1.20 or gaming-pc.local"
 msgstr "Til dæmis: 192.168.1.20 eða leikjatolva.local"
 
-#: src/big_remote_play/ui/host_view.py:1485
+#: src/big_remote_play/ui/host_view.py:1502
 msgid "For games that are not listed, such as emulators."
 msgstr "Fyrir leiki sem eru ekki á listanum, t.d. hermiforrit."
 
@@ -4283,7 +4291,7 @@ msgstr "Eyðublað fyllt út fyrir {name}"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 90
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 96
-#: src/big_remote_play/ui/host_view.py:651
+#: src/big_remote_play/ui/host_view.py:653
 msgid "Frame Rate (FPS)"
 msgstr "Rammatíðni (FPS)"
 
@@ -4296,7 +4304,7 @@ msgid "Frame rate"
 msgstr "Rammatíðni"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 182
-#: src/big_remote_play/ui/host_view.py:652
+#: src/big_remote_play/ui/host_view.py:654
 msgid "Frames per second"
 msgstr "Rammar á sekúndu"
 
@@ -4305,8 +4313,8 @@ msgid "From Google Play or the App Store."
 msgstr "Úr Google Play eða App Store."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 133
-#: src/big_remote_play/ui/host_view.py:578
-#: src/big_remote_play/ui/host_view.py:3872
+#: src/big_remote_play/ui/host_view.py:580
+#: src/big_remote_play/ui/host_view.py:3956
 msgid "Full Desktop"
 msgstr "Allt skjáborðið"
 
@@ -4319,7 +4327,7 @@ msgid "Fullscreen"
 msgstr "Heilskjár"
 
 #: src/big_remote_play/ui/game_library_dialog.py:60
-#: src/big_remote_play/ui/host_view.py:1342
+#: src/big_remote_play/ui/host_view.py:1359
 msgid "Game Library"
 msgstr "Leikjasafn"
 
@@ -4342,7 +4350,7 @@ msgid "Game PC not found"
 msgstr "Leikjatölva fannst ekki"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 137
-#: src/big_remote_play/ui/host_view.py:590
+#: src/big_remote_play/ui/host_view.py:592
 msgid "Game Selection"
 msgstr "Val á leik"
 
@@ -4351,15 +4359,17 @@ msgstr "Val á leik"
 msgid "Game Streaming"
 msgstr "Leikjastreymi"
 
-#: src/big_remote_play/ui/host_view.py:578
-#: src/big_remote_play/ui/host_view.py:1471
-#: src/big_remote_play/ui/host_view.py:2049
-#: src/big_remote_play/ui/host_view.py:3864
+#: src/big_remote_play/ui/host_view.py:580
+#: src/big_remote_play/ui/host_view.py:1488
+#: src/big_remote_play/ui/host_view.py:1844
+#: src/big_remote_play/ui/host_view.py:1884
+#: src/big_remote_play/ui/host_view.py:2124
+#: src/big_remote_play/ui/host_view.py:3948
 #: src/big_remote_play/ui/touch_controls.py:77
 msgid "Game Window"
 msgstr "Leikjagluggi"
 
-#: src/big_remote_play/ui/host_view.py:1611
+#: src/big_remote_play/ui/host_view.py:1628
 msgid "Game Window is not available here"
 msgstr "Leikjagluggi er ekki tiltækur hér"
 
@@ -4379,16 +4389,16 @@ msgstr ""
 "Leikjagluggi er að deila: stillingarnar eru vistaðar og taka gildi næst "
 "þegar þú deilir."
 
-#: src/big_remote_play/ui/host_view.py:3864
+#: src/big_remote_play/ui/host_view.py:3948
 #, python-brace-format
 msgid "Game Window: {game}"
 msgstr "Leikjagluggi: {game}"
 
-#: src/big_remote_play/ui/host_view.py:4113
+#: src/big_remote_play/ui/host_view.py:4201
 msgid "Game ports open on the router"
 msgstr "Leikjatengi opin á beininum"
 
-#: src/big_remote_play/ui/host_view.py:854
+#: src/big_remote_play/ui/host_view.py:856
 msgid "Game sound sent"
 msgstr "Leikjahljóð sem er sent"
 
@@ -4405,7 +4415,7 @@ msgstr "Gamer"
 msgid "Games can see it"
 msgstr "Leikir sjá hana"
 
-#: src/big_remote_play/ui/host_view.py:1342
+#: src/big_remote_play/ui/host_view.py:1359
 msgid "Games the other device can start from Moonlight"
 msgstr "Leikir sem hitt tækið getur ræst úr Moonlight"
 
@@ -4471,11 +4481,11 @@ msgstr ""
 "stillt."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 202
-#: src/big_remote_play/ui/host_view.py:700
+#: src/big_remote_play/ui/host_view.py:702
 msgid "Graphics Card / Encoder"
 msgstr "Skjákort / kóðari"
 
-#: src/big_remote_play/ui/host_view.py:3103
+#: src/big_remote_play/ui/host_view.py:3179
 #, python-brace-format
 msgid "Graphics card: {value}"
 msgstr "Skjákort: {value}"
@@ -4516,23 +4526,23 @@ msgstr "Leiðsögn við uppsetningu miðlara"
 msgid "Guided setup"
 msgstr "Uppsetning með leiðsögn"
 
-#: src/big_remote_play/ui/host_view.py:1979
+#: src/big_remote_play/ui/host_view.py:2054
 msgid "H.264 only"
 msgstr "Aðeins H.264"
 
-#: src/big_remote_play/ui/host_view.py:1932
+#: src/big_remote_play/ui/host_view.py:2007
 msgid "HDR screen"
 msgstr "HDR-skjár"
 
-#: src/big_remote_play/ui/host_view.py:3056
+#: src/big_remote_play/ui/host_view.py:3132
 msgid "HDR screen: colors will look washed out on devices without HDR"
 msgstr "HDR-skjár: litir virðast upplitaðir á tækjum án HDR"
 
-#: src/big_remote_play/ui/host_view.py:3055
+#: src/big_remote_play/ui/host_view.py:3131
 msgid "HDR screen: shared in SDR"
 msgstr "HDR-skjár: deilt í SDR"
 
-#: src/big_remote_play/ui/host_view.py:1979
+#: src/big_remote_play/ui/host_view.py:2054
 msgid "HEVC or AV1 when supported"
 msgstr "HEVC eða AV1 þegar stuðningur er fyrir hendi"
 
@@ -4546,7 +4556,7 @@ msgid "HTTPS is not set up correctly for this address."
 msgstr "HTTPS er ekki rétt sett upp fyrir þetta vistfang."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 188
-#: src/big_remote_play/ui/host_view.py:672
+#: src/big_remote_play/ui/host_view.py:674
 msgid "Hardware and Capture"
 msgstr "Vélbúnaður og skjáupptaka"
 
@@ -4662,7 +4672,7 @@ msgstr ""
 msgid "Help"
 msgstr "Hjálp"
 
-#: src/big_remote_play/ui/host_view.py:1413
+#: src/big_remote_play/ui/host_view.py:1430
 msgid "Help and diagnostics"
 msgstr "Hjálp og greining"
 
@@ -4675,8 +4685,8 @@ msgstr "Hjálpaðu mér að fá lén"
 msgid "Hidden. Use Copy."
 msgstr "Falið. Notaðu „Afrita“."
 
-#: src/big_remote_play/ui/host_view.py:3806
-#: src/big_remote_play/ui/host_view.py:3833
+#: src/big_remote_play/ui/host_view.py:3890
+#: src/big_remote_play/ui/host_view.py:3917
 #, python-brace-format
 msgid "Hide {field}"
 msgstr "Fela {field}"
@@ -4686,7 +4696,7 @@ msgid "High"
 msgstr "Mikil"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 249
-#: src/big_remote_play/ui/host_view.py:768
+#: src/big_remote_play/ui/host_view.py:770
 msgid "High Quality (Best Image)"
 msgstr "Mikil gæði (besta mynd)"
 
@@ -4820,7 +4830,7 @@ msgstr ""
 msgid "How should your Headscale server be reached?"
 msgstr "Hvernig á að ná í Headscale-miðlarann þinn?"
 
-#: src/big_remote_play/ui/host_view.py:1317
+#: src/big_remote_play/ui/host_view.py:1334
 msgid "How this computer shares"
 msgstr "Hvernig þessi tölva deilir"
 
@@ -4865,7 +4875,7 @@ msgstr "Ég er ekki með kóða"
 msgid "I don't have a server yet"
 msgstr "Ég er ekki enn með miðlara"
 
-#: src/big_remote_play/ui/host_view.py:5491
+#: src/big_remote_play/ui/host_view.py:5589
 msgid "I forgot the current password"
 msgstr "Ég gleymdi núverandi lykilorði"
 
@@ -4892,7 +4902,7 @@ msgid "IP address to bind the service to"
 msgstr "IP-tala sem þjónustan á að binda við."
 
 #. TRANSLATORS: desktop notification line; {address} is an IP address such as 192.168.1.45.
-#: src/big_remote_play/ui/host_view.py:3513
+#: src/big_remote_play/ui/host_view.py:3597
 #, python-brace-format
 msgid "IP address: {address}"
 msgstr "IP-tala: {address}"
@@ -4921,8 +4931,8 @@ msgstr "IPv6-vistfang"
 msgid "IPv6 only"
 msgstr "Aðeins IPv6"
 
-#: src/big_remote_play/ui/host_view.py:685
-#: src/big_remote_play/ui/host_view.py:692
+#: src/big_remote_play/ui/host_view.py:687
+#: src/big_remote_play/ui/host_view.py:694
 msgid "Identify monitors"
 msgstr "Auðkenna skjái"
 
@@ -5022,11 +5032,11 @@ msgstr "Ef þú varst að setja upp lénið skaltu bíða aðeins og athuga aftu
 msgid "Image"
 msgstr "Mynd"
 
-#: src/big_remote_play/ui/host_view.py:1319
-#: src/big_remote_play/ui/host_view.py:1329
-#: src/big_remote_play/ui/host_view.py:1340
-#: src/big_remote_play/ui/host_view.py:1897
-#: src/big_remote_play/ui/host_view.py:1902
+#: src/big_remote_play/ui/host_view.py:1336
+#: src/big_remote_play/ui/host_view.py:1346
+#: src/big_remote_play/ui/host_view.py:1357
+#: src/big_remote_play/ui/host_view.py:1972
+#: src/big_remote_play/ui/host_view.py:1977
 msgid "Image and capture"
 msgstr "Mynd og upptaka"
 
@@ -5053,7 +5063,7 @@ msgid ""
 msgstr ""
 "Bætir texta og fín smáatriði en notar meiri bandbreidd og afkóðunarafl."
 
-#: src/big_remote_play/ui/host_view.py:1228
+#: src/big_remote_play/ui/host_view.py:1245
 msgid ""
 "In Big Remote Play on the other PC, choose Find by code. This is not the "
 "pairing code."
@@ -5145,7 +5155,7 @@ msgstr ""
 msgid "In the admin console, open Users and choose “Invite users”."
 msgstr "Í stjórnborðinu skaltu opna Users og velja „Invite users“."
 
-#: src/big_remote_play/ui/host_view.py:2305
+#: src/big_remote_play/ui/host_view.py:2381
 #, python-brace-format
 msgid ""
 "In this X11 session Sunshine uses KMS capture, which can leave the mouse "
@@ -5169,7 +5179,7 @@ msgid "In use now"
 msgstr "Í notkun núna"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 890
-#: src/big_remote_play/ui/host_view.py:3925
+#: src/big_remote_play/ui/host_view.py:4013
 msgid "Inactive"
 msgstr "Óvirkt"
 
@@ -5199,7 +5209,7 @@ msgid "Input"
 msgstr "Inntak"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 256
-#: src/big_remote_play/ui/host_view.py:869
+#: src/big_remote_play/ui/host_view.py:871
 msgid "Input, Network, and Access"
 msgstr "Inntak, Netkerfi og Aðgangur"
 
@@ -5247,7 +5257,7 @@ msgstr "Setja upp og halda áfram"
 msgid "Install it first, then join the network."
 msgstr "Settu það upp fyrst og tengstu svo netinu."
 
-#: src/big_remote_play/ui/host_view.py:4087
+#: src/big_remote_play/ui/host_view.py:4175
 msgid "Install the miniupnpc package, then start sharing again."
 msgstr "Settu upp pakkann miniupnpc og byrjaðu svo að deila aftur."
 
@@ -5255,7 +5265,7 @@ msgstr "Settu upp pakkann miniupnpc og byrjaðu svo að deila aftur."
 msgid "Install them above first."
 msgstr "Settu þau fyrst upp hér fyrir ofan."
 
-#: src/big_remote_play/ui/host_view.py:1613
+#: src/big_remote_play/ui/host_view.py:1630
 #, python-brace-format
 msgid "Install these packages, then open Big Remote Play again: {packages}"
 msgstr "Settu upp þessa pakka og opnaðu svo Big Remote Play aftur: {packages}"
@@ -5360,8 +5370,8 @@ msgstr "Ógilt vistfang"
 msgid "Invalid code"
 msgstr "Ógildur kóði"
 
-#: src/big_remote_play/ui/host_view.py:4829
-#: src/big_remote_play/ui/host_view.py:4842
+#: src/big_remote_play/ui/host_view.py:4927
+#: src/big_remote_play/ui/host_view.py:4940
 msgid "Invalid launch command"
 msgstr "Ógild ræsingarskipun"
 
@@ -5412,7 +5422,7 @@ msgstr ""
 msgid "It appears here once it joins."
 msgstr "Það birtist hér þegar það hefur tengst."
 
-#: src/big_remote_play/ui/host_view.py:1617
+#: src/big_remote_play/ui/host_view.py:1634
 msgid ""
 "It cannot see other apps' windows from inside the Flatpak sandbox. Use the "
 "native package."
@@ -5442,7 +5452,7 @@ msgid ""
 msgstr ""
 "Það er geymt dulritað í lyklakippu kerfisins og opnað með setunni þinni."
 
-#: src/big_remote_play/ui/host_view.py:2186
+#: src/big_remote_play/ui/host_view.py:2262
 msgid ""
 "It may be locked. Unlock it and try again, or enter Sunshine's password for "
 "this session."
@@ -5463,7 +5473,7 @@ msgstr ""
 "Hann gæti verið útrunninn: byrjaðu innskráninguna aftur á hinu tækinu og "
 "notaðu nýja kóðann."
 
-#: src/big_remote_play/ui/host_view.py:1618
+#: src/big_remote_play/ui/host_view.py:1635
 msgid ""
 "It needs KDE Plasma on Wayland, Big WindowMaker (X11 or Wayland), or another "
 "X11 desktop."
@@ -5471,7 +5481,7 @@ msgstr ""
 "Krefst KDE Plasma á Wayland, Big WindowMaker (X11 eða Wayland) eða annars "
 "X11-skjáborðs."
 
-#: src/big_remote_play/ui/host_view.py:1615
+#: src/big_remote_play/ui/host_view.py:1632
 #, python-brace-format
 msgid ""
 "It needs Sunshine {version} or newer, which can capture the private game "
@@ -5485,7 +5495,7 @@ msgstr ""
 msgid "It points to {found}, not {expected}."
 msgstr "Það vísar á {found}, ekki {expected}."
 
-#: src/big_remote_play/ui/host_view.py:182
+#: src/big_remote_play/ui/host_view.py:184
 #, python-brace-format
 msgid "It reached this computer as {controllers}."
 msgstr "Hún barst þessari tölvu sem {controllers}."
@@ -5584,12 +5594,12 @@ msgstr "Gengur í netið…"
 msgid "Joins the private network of a friend or a club."
 msgstr "Gengur í einkanet vinar eða klúbbs."
 
-#: src/big_remote_play/ui/host_view.py:2282
+#: src/big_remote_play/ui/host_view.py:2358
 msgid "KDE screen capture (KWin)"
 msgstr "KDE-skjáupptaka (KWin)"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 214
-#: src/big_remote_play/ui/host_view.py:714
+#: src/big_remote_play/ui/host_view.py:716
 msgid "KMS (Direct)"
 msgstr "KMS (Beint)"
 
@@ -5605,7 +5615,7 @@ msgstr "Halda inntaki leikjastýringar virku í bakgrunni"
 msgid "Keep history"
 msgstr "Geyma feril"
 
-#: src/big_remote_play/ui/host_view.py:897
+#: src/big_remote_play/ui/host_view.py:899
 msgid ""
 "Keep off for normal play. If enabled together with UPnP, Sunshine may also "
 "open the administration port on the router."
@@ -5613,7 +5623,7 @@ msgstr ""
 "Hafðu slökkt við venjulega notkun. Ef þetta er virkt ásamt UPnP getur "
 "Sunshine einnig opnað stjórnunartengið á beininum."
 
-#: src/big_remote_play/ui/host_view.py:1331
+#: src/big_remote_play/ui/host_view.py:1348
 msgid ""
 "Keep router port forwarding off when using a VPN. Changes apply when sharing "
 "starts again."
@@ -5637,15 +5647,15 @@ msgstr "Halda bendlinum inni í leikjaglugganum"
 msgid "Keep this screen active during streaming"
 msgstr "Halda þessum skjá virkum meðan streymt er"
 
-#: src/big_remote_play/ui/host_view.py:744
+#: src/big_remote_play/ui/host_view.py:746
 msgid "Keep this screen's resolution"
 msgstr "Halda upplausn þessa skjás"
 
-#: src/big_remote_play/ui/host_view.py:636
+#: src/big_remote_play/ui/host_view.py:638
 msgid "Keeps your screen choice and video bitrate ceiling."
 msgstr "Varðveitir skjávalið og efri mörk bitahraða myndbands."
 
-#: src/big_remote_play/ui/host_view.py:2860
+#: src/big_remote_play/ui/host_view.py:2936
 msgid ""
 "Kept in a file only your user can read, because no system keyring is "
 "available."
@@ -5653,11 +5663,11 @@ msgstr ""
 "Geymt í skrá sem aðeins notandinn þinn getur lesið, því engin lyklakippa er "
 "í kerfinu."
 
-#: src/big_remote_play/ui/host_view.py:2860
+#: src/big_remote_play/ui/host_view.py:2936
 msgid "Kept in the system keyring."
 msgstr "Geymt í lyklakippu kerfisins."
 
-#: src/big_remote_play/ui/host_view.py:2410
+#: src/big_remote_play/ui/host_view.py:2486
 msgid ""
 "Kept only until you close Big Remote Play: the system keyring did not save "
 "it."
@@ -5749,9 +5759,10 @@ msgstr "Töf {latency}, FPS {fps} (markmið), bandbreidd {bandwidth} (markmið)"
 msgid "Launcher"
 msgstr "Ræsiforrit"
 
-#: src/big_remote_play/ui/host_view.py:4815
-#: src/big_remote_play/ui/host_view.py:4834
-#: src/big_remote_play/ui/host_view.py:4847
+#: src/big_remote_play/ui/host_view.py:1906
+#: src/big_remote_play/ui/host_view.py:4913
+#: src/big_remote_play/ui/host_view.py:4932
+#: src/big_remote_play/ui/host_view.py:4945
 #, python-brace-format
 msgid "Launching {game}…"
 msgstr "Ræsir {game}…"
@@ -5809,7 +5820,7 @@ msgstr ""
 msgid "Less than a minute"
 msgstr "Innan við mínúta"
 
-#: src/big_remote_play/ui/host_view.py:1357
+#: src/big_remote_play/ui/host_view.py:1374
 msgid "Let Sunshine choose the screen capture again"
 msgstr "Láta Sunshine velja skjáupptökuna aftur"
 
@@ -5818,7 +5829,7 @@ msgid "Let's create a secure connection"
 msgstr "Búum til örugga tengingu"
 
 #: src/big_remote_play/ui/guided_setup.py:178
-#: src/big_remote_play/ui/host_view.py:2501
+#: src/big_remote_play/ui/host_view.py:2577
 #: src/big_remote_play/ui/main_window.py:1281
 #: src/big_remote_play/ui/touch_controls.py:280
 msgid "Let's get this computer ready"
@@ -5859,7 +5870,7 @@ msgstr ""
 msgid "Linux command"
 msgstr "Linux-skipun"
 
-#: src/big_remote_play/ui/host_view.py:1623
+#: src/big_remote_play/ui/host_view.py:1640
 msgid "Linux native"
 msgstr "Innbyggt í Linux"
 
@@ -5885,15 +5896,15 @@ msgstr "Hleð ferli…"
 msgid "Loading networks…"
 msgstr "Hleð netum…"
 
-#: src/big_remote_play/ui/host_view.py:5089
+#: src/big_remote_play/ui/host_view.py:5187
 msgid "Loading paired devices…"
 msgstr "Hleð pöruðum tækjum…"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 712
 #: src/big_remote_play/ui/game_library_dialog.py:106
-#: src/big_remote_play/ui/host_view.py:5053
-#: src/big_remote_play/ui/host_view.py:5240
+#: src/big_remote_play/ui/host_view.py:5151
+#: src/big_remote_play/ui/host_view.py:5338
 msgid "Loading…"
 msgstr "Hleð..."
 
@@ -5938,7 +5949,7 @@ msgstr "Innskráningarþjónn (skildu eftir autt fyrir tailscale.com)"
 msgid "Logs Cleared"
 msgstr "Annálar hreinsaðir"
 
-#: src/big_remote_play/ui/host_view.py:1480
+#: src/big_remote_play/ui/host_view.py:1497
 msgid "Look again for open games"
 msgstr "Leita aftur að opnum leikjum"
 
@@ -5966,7 +5977,7 @@ msgstr "Leita að tækjum…"
 msgid "Looking for new devices…"
 msgstr "Leita að nýjum tækjum…"
 
-#: src/big_remote_play/ui/host_view.py:1560
+#: src/big_remote_play/ui/host_view.py:1577
 msgid "Looking for open games…"
 msgstr "Leitar að opnum leikjum…"
 
@@ -5976,16 +5987,16 @@ msgid "Lost replies: {percent}%"
 msgstr "Týnd svör: {percent}%"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 247
-#: src/big_remote_play/ui/host_view.py:766
+#: src/big_remote_play/ui/host_view.py:768
 msgid "Low Latency (Fastest)"
 msgstr "Lítil töf (hraðast)"
 
-#: src/big_remote_play/ui/host_view.py:91
+#: src/big_remote_play/ui/host_view.py:93
 msgid "Low bandwidth"
 msgstr "Lítil bandbreidd"
 
 #. TRANSLATORS: drawn on Desktop Low's picture; {rate} is like "3 Mbit/s".
-#: src/big_remote_play/ui/host_view.py:91
+#: src/big_remote_play/ui/host_view.py:93
 #, python-brace-format
 msgid "Low bandwidth · {rate}"
 msgstr "Lítil bandbreidd · {rate}"
@@ -6018,7 +6029,7 @@ msgstr "Gerir hreyfingu bendils hentugri fyrir skjáborðsnotkun en leiki."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1215
-#: src/big_remote_play/ui/host_view.py:3601
+#: src/big_remote_play/ui/host_view.py:3685
 #: src/big_remote_play/ui/provider_page.py:1072
 msgid "Manage"
 msgstr "Stjórna"
@@ -6038,12 +6049,12 @@ msgid "Manage network"
 msgstr "Stjórna neti"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 246
-#: src/big_remote_play/ui/host_view.py:3596
-#: src/big_remote_play/ui/host_view.py:3605
+#: src/big_remote_play/ui/host_view.py:3680
+#: src/big_remote_play/ui/host_view.py:3689
 msgid "Manage paired devices"
 msgstr "Stjórna pöruðum tækjum"
 
-#: src/big_remote_play/ui/host_view.py:2048
+#: src/big_remote_play/ui/host_view.py:2123
 msgid "Manual capture and encoding"
 msgstr "Handvirk upptaka og kóðun"
 
@@ -6059,7 +6070,7 @@ msgid ""
 "playback."
 msgstr "Lagar streymið að raunupplausn skjásins sem er notaður til spilunar."
 
-#: src/big_remote_play/ui/host_view.py:664
+#: src/big_remote_play/ui/host_view.py:666
 msgid "Maximum video bitrate (Mbps)"
 msgstr "Hámarksbitahraði myndbands (Mbps)"
 
@@ -6083,11 +6094,11 @@ msgstr "Mælingar: {count}"
 msgid "Measuring…"
 msgstr "Mælir…"
 
-#: src/big_remote_play/ui/host_view.py:818
+#: src/big_remote_play/ui/host_view.py:820
 msgid "Microphone"
 msgstr "Hljóðnemi"
 
-#: src/big_remote_play/ui/host_view.py:852
+#: src/big_remote_play/ui/host_view.py:854
 msgid "Microphone sent to Sunshine"
 msgstr "Hljóðnemi sendur til Sunshine"
 
@@ -6126,18 +6137,18 @@ msgid "Mode 2"
 msgstr "Hamur 2"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 193
-#: src/big_remote_play/ui/host_view.py:443
-#: src/big_remote_play/ui/host_view.py:462
-#: src/big_remote_play/ui/host_view.py:476
-#: src/big_remote_play/ui/host_view.py:675
-#: src/big_remote_play/ui/host_view.py:3129
-#: src/big_remote_play/ui/host_view.py:3136
+#: src/big_remote_play/ui/host_view.py:445
+#: src/big_remote_play/ui/host_view.py:464
+#: src/big_remote_play/ui/host_view.py:478
+#: src/big_remote_play/ui/host_view.py:677
+#: src/big_remote_play/ui/host_view.py:3205
+#: src/big_remote_play/ui/host_view.py:3212
 #: src/big_remote_play/ui/sunshine_preferences.py:543
 msgid "Monitor / Display"
 msgstr "Skjár / Sýning"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 189
-#: src/big_remote_play/ui/host_view.py:672
+#: src/big_remote_play/ui/host_view.py:674
 msgid "Monitor, GPU, and Capture Method"
 msgstr "Skjár, GPU og upptökuaðferð"
 
@@ -6277,7 +6288,7 @@ msgstr "Meira útsett en einkanet með VPN"
 msgid "More options"
 msgstr "Fleiri valkostir"
 
-#: src/big_remote_play/ui/host_view.py:1317
+#: src/big_remote_play/ui/host_view.py:1334
 msgid "Most people can keep the automatic choices."
 msgstr "Flestir geta haldið sjálfvirku valkostunum."
 
@@ -6301,11 +6312,11 @@ msgstr "Verið er að nota músina og lyklaborðið á hýsiltölvunni"
 msgid "Mouse pointer"
 msgstr "Músarbendill"
 
-#: src/big_remote_play/ui/host_view.py:1365
+#: src/big_remote_play/ui/host_view.py:1382
 msgid "Mouse, direct touch or an on-screen controller for phones and tablets"
 msgstr "Mús, bein snerting eða skjáfjarstýring fyrir síma og spjaldtölvur"
 
-#: src/big_remote_play/ui/host_view.py:1352
+#: src/big_remote_play/ui/host_view.py:1369
 msgid "Mouse, keyboard and controllers"
 msgstr "Mús, lyklaborð og leikjastýringar"
 
@@ -6325,7 +6336,7 @@ msgstr "Færa bendilinn"
 msgid "Mute when Moonlight is not the active window"
 msgstr "Þagga þegar Moonlight er ekki virki glugginn"
 
-#: src/big_remote_play/ui/host_view.py:4343
+#: src/big_remote_play/ui/host_view.py:4431
 msgid "Muted"
 msgstr "Þaggað"
 
@@ -6400,7 +6411,7 @@ msgid "Needs a quick installation"
 msgstr "Þarf stutta uppsetningu"
 
 #: src/big_remote_play/ui/api_access_dialog.py:357
-#: src/big_remote_play/ui/host_view.py:1038
+#: src/big_remote_play/ui/host_view.py:1040
 #: src/big_remote_play/ui/network_common.py:137
 #: src/big_remote_play/ui/network_common.py:192
 #: src/big_remote_play/ui/provider_page.py:83
@@ -6437,7 +6448,7 @@ msgstr "Netauðkenni"
 msgid "Network ID (16 characters)"
 msgstr "Netauðkenni (16 stafir)"
 
-#: src/big_remote_play/ui/host_view.py:1330
+#: src/big_remote_play/ui/host_view.py:1347
 msgid "Network and access"
 msgstr "Net og aðgangur"
 
@@ -6489,12 +6500,12 @@ msgid "New Central"
 msgstr "New Central (ný útgáfa)"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 643
-#: src/big_remote_play/ui/host_view.py:5500
+#: src/big_remote_play/ui/host_view.py:5598
 msgid "New Password"
 msgstr "Nýtt lykilorð"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 641
-#: src/big_remote_play/ui/host_view.py:5498
+#: src/big_remote_play/ui/host_view.py:5596
 msgid "New Username"
 msgstr "Nýtt notandanafn"
 
@@ -6510,7 +6521,7 @@ msgstr "Ný tengingarbeiðni"
 msgid "New devices appear here while this page is open."
 msgstr "Ný tæki birtast hér á meðan þessi síða er opin."
 
-#: src/big_remote_play/ui/host_view.py:1045
+#: src/big_remote_play/ui/host_view.py:1047
 msgid ""
 "New devices can pair only when no stream is open: they show “The computer is "
 "currently in a game”. End the stream for everyone, then start pairing again "
@@ -6521,7 +6532,7 @@ msgstr ""
 "svo pörunina aftur á nýja tækinu. Tæki sem þegar eru pöruð geta tengst aftur "
 "strax á eftir."
 
-#: src/big_remote_play/ui/host_view.py:5542
+#: src/big_remote_play/ui/host_view.py:5640
 msgid "New passwords do not match."
 msgstr "Nýju lykilorðin passa ekki saman."
 
@@ -6538,7 +6549,7 @@ msgstr "Áfram"
 
 #: src/big_remote_play/ui/headscale_wizard.py:473
 #: src/big_remote_play/ui/headscale_wizard.py:1108
-#: src/big_remote_play/ui/host_view.py:4356
+#: src/big_remote_play/ui/host_view.py:4444
 msgid "No"
 msgstr "Nei"
 
@@ -6576,12 +6587,12 @@ msgid "No answer on port {port}. A firewall or the router may block it."
 msgstr ""
 "Ekkert svar á tengi {port}. Eldveggur eða beinirinn gæti verið að loka á það."
 
-#: src/big_remote_play/ui/host_view.py:4370
+#: src/big_remote_play/ui/host_view.py:4458
 msgid "No call app is playing into the shared sound"
 msgstr "Ekkert símtalaforrit spilar í deilda hljóðið"
 
-#: src/big_remote_play/ui/host_view.py:4339
-#: src/big_remote_play/ui/host_view.py:4341
+#: src/big_remote_play/ui/host_view.py:4427
+#: src/big_remote_play/ui/host_view.py:4429
 msgid "No client is receiving sound right now"
 msgstr "Enginn biðlari tekur við hljóði núna"
 
@@ -6613,7 +6624,7 @@ msgstr ""
 "Engin tölva sem deilir leikjum svaraði. Athugaðu hvort hin tölvan sé að "
 "deila og sé á þessu neti, eða bættu henni við eftir vistfangi hennar."
 
-#: src/big_remote_play/ui/host_view.py:3198
+#: src/big_remote_play/ui/host_view.py:3274
 msgid "No connected monitor could be identified."
 msgstr "Ekki tókst að auðkenna neinn tengdan skjá."
 
@@ -6625,7 +6636,7 @@ msgstr "Enginn tengingaferill enn."
 msgid "No connections yet"
 msgstr "Engar tengingar enn"
 
-#: src/big_remote_play/ui/host_view.py:192
+#: src/big_remote_play/ui/host_view.py:194
 msgid "No controller has arrived from the other computer"
 msgstr "Engin leikjastýring hefur borist frá hinni tölvunni"
 
@@ -6636,7 +6647,7 @@ msgstr "Engin leikjastýring hefur borist frá hinni tölvunni"
 msgid "No details reported."
 msgstr "Engar upplýsingar gefnar upp."
 
-#: src/big_remote_play/ui/host_view.py:2077
+#: src/big_remote_play/ui/host_view.py:2152
 msgid ""
 "No device is waiting for this code because a stream is open on this "
 "computer: the new device shows “The computer is currently in a game”. End "
@@ -6652,7 +6663,7 @@ msgstr ""
 msgid "No device is waiting yet…"
 msgstr "Ekkert tæki bíður enn…"
 
-#: src/big_remote_play/ui/host_view.py:3357
+#: src/big_remote_play/ui/host_view.py:3433
 msgid ""
 "No device is waiting. On the other device, open Moonlight, choose this "
 "computer and use the new PIN it shows."
@@ -6676,13 +6687,13 @@ msgstr "Engin leikjatölva hefur fundist enn"
 msgid "No game matches the search"
 msgstr "Enginn leikur passar við leitina"
 
-#: src/big_remote_play/ui/host_view.py:1652
-#: src/big_remote_play/ui/host_view.py:1719
+#: src/big_remote_play/ui/host_view.py:1669
+#: src/big_remote_play/ui/host_view.py:1736
 msgid "No game windows found"
 msgstr "Engir leikjagluggar fundust"
 
 #. TRANSLATORS: {platform} is Steam or Lutris.
-#: src/big_remote_play/ui/host_view.py:5617
+#: src/big_remote_play/ui/host_view.py:5715
 #, python-brace-format
 msgid "No games found in {platform}"
 msgstr "Engir leikir fundust í {platform}"
@@ -6715,11 +6726,11 @@ msgstr ""
 "Enginn svartími til að sýna: hitt tækið svarar ekki pingi. Þetta hefur ekki "
 "áhrif á leikinn."
 
-#: src/big_remote_play/ui/host_view.py:1978
+#: src/big_remote_play/ui/host_view.py:2053
 msgid "No limit"
 msgstr "Engin takmörk"
 
-#: src/big_remote_play/ui/host_view.py:5254
+#: src/big_remote_play/ui/host_view.py:5352
 msgid "No logs available (Sunshine not running or no credentials)."
 msgstr ""
 "Engir annálar tiltækir (Sunshine er ekki í gangi eða auðkenningarupplýsingar "
@@ -6733,7 +6744,7 @@ msgstr "Enginn netkóði?"
 msgid "No network found"
 msgstr "Ekkert net fannst"
 
-#: src/big_remote_play/ui/host_view.py:3550
+#: src/big_remote_play/ui/host_view.py:3634
 msgid "No one is playing yet"
 msgstr "Enginn er að spila enn"
 
@@ -6750,11 +6761,11 @@ msgstr "Ekkert annað tæki enn"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 973
-#: src/big_remote_play/ui/host_view.py:5110
+#: src/big_remote_play/ui/host_view.py:5208
 msgid "No paired devices"
 msgstr "Engin pöruð tæki"
 
-#: src/big_remote_play/ui/host_view.py:3617
+#: src/big_remote_play/ui/host_view.py:3701
 msgid "No paired devices yet"
 msgstr "Engin pöruð tæki enn"
 
@@ -6768,7 +6779,7 @@ msgstr "Enginn bendill, en pikk smellir samt"
 msgid "No previous networks"
 msgstr "Engin fyrri net"
 
-#: src/big_remote_play/ui/host_view.py:4088
+#: src/big_remote_play/ui/host_view.py:4176
 msgid "No router found"
 msgstr "Enginn beinir fannst"
 
@@ -6778,7 +6789,7 @@ msgid "No saved Tailscale or Headscale account was found on this computer."
 msgstr ""
 "Enginn vistaður Tailscale- eða Headscale-reikningur fannst á þessari tölvu."
 
-#: src/big_remote_play/ui/host_view.py:4348
+#: src/big_remote_play/ui/host_view.py:4436
 msgid "No session since Sunshine started"
 msgstr "Engin seta síðan Sunshine var ræst"
 
@@ -6786,11 +6797,11 @@ msgstr "Engin seta síðan Sunshine var ræst"
 msgid "No sound is arriving from the game PC."
 msgstr "Ekkert hljóð berst frá leikjatölvunni."
 
-#: src/big_remote_play/ui/host_view.py:4354
+#: src/big_remote_play/ui/host_view.py:4442
 msgid "No source named"
 msgstr "Enginn uppruni nefndur"
 
-#: src/big_remote_play/ui/host_view.py:2997
+#: src/big_remote_play/ui/host_view.py:3073
 msgid "No stream is open now. Start pairing again on the new device."
 msgstr "Ekkert streymi er opið lengur. Byrjaðu pörunina aftur á nýja tækinu."
 
@@ -6811,7 +6822,7 @@ msgstr ""
 "lesið geymir það. Tæki eru samþykkt með PIN-númerinu einu saman."
 
 #. TRANSLATORS: {user} is the Sunshine administrator user name, such as "sunshine".
-#: src/big_remote_play/ui/host_view.py:2413
+#: src/big_remote_play/ui/host_view.py:2489
 #, python-brace-format
 msgid ""
 "No system keyring is available, so it is saved in a file only your user can "
@@ -6821,7 +6832,7 @@ msgstr ""
 "þinn getur lesið, fyrir notandann „{user}“. Tæki eru samþykkt með PIN-"
 "númerinu einu."
 
-#: src/big_remote_play/ui/host_view.py:2420
+#: src/big_remote_play/ui/host_view.py:2496
 msgid ""
 "No system keyring is available. Enter the password once and it is saved in a "
 "file only your user can read."
@@ -6829,7 +6840,7 @@ msgstr ""
 "Engin lyklakippa er í kerfinu. Sláðu lykilorðið inn einu sinni og það er "
 "vistað í skrá sem aðeins notandinn þinn getur lesið."
 
-#: src/big_remote_play/ui/host_view.py:2047
+#: src/big_remote_play/ui/host_view.py:2122
 msgid "No video bitrate ceiling"
 msgstr "Engin efri mörk bitahraða myndbands"
 
@@ -6845,8 +6856,8 @@ msgid "Node ID"
 msgstr "Hnútsauðkenni"
 
 #: src/big_remote_play/ui/connection_guides.py:220
-#: src/big_remote_play/ui/host_view.py:4334
-#: src/big_remote_play/ui/host_view.py:4355
+#: src/big_remote_play/ui/host_view.py:4422
+#: src/big_remote_play/ui/host_view.py:4443
 msgid "None"
 msgstr "Ekkert"
 
@@ -6854,11 +6865,11 @@ msgstr "Ekkert"
 msgid "None detected (firewalld and ufw checked)"
 msgstr "Ekkert fannst (firewalld og ufw athuguð)"
 
-#: src/big_remote_play/ui/host_view.py:4376
+#: src/big_remote_play/ui/host_view.py:4464
 msgid "None: the sound is captured directly"
 msgstr "Ekkert: hljóðið er tekið beint upp"
 
-#: src/big_remote_play/ui/host_view.py:4368
+#: src/big_remote_play/ui/host_view.py:4456
 msgid "None: voice calls are sent (Voice calls is on)"
 msgstr "Engin: raddsímtöl eru send (Raddsímtöl: kveikt)"
 
@@ -6866,7 +6877,7 @@ msgstr "Engin: raddsímtöl eru send (Raddsímtöl: kveikt)"
 msgid "Not approved"
 msgstr "Ekki samþykkt"
 
-#: src/big_remote_play/ui/host_view.py:1713
+#: src/big_remote_play/ui/host_view.py:1730
 #: src/big_remote_play/ui/network_common.py:136
 #: src/big_remote_play/ui/provider_page.py:464
 msgid "Not available"
@@ -6907,7 +6918,7 @@ msgstr "Ekki í hugbúnaðarsöfnum þessa kerfis: $package"
 msgid "Not installed"
 msgstr "Ekki uppsett"
 
-#: src/big_remote_play/ui/host_view.py:2965
+#: src/big_remote_play/ui/host_view.py:3041
 #: src/big_remote_play/ui/pairing_prompt.py:62
 #: src/big_remote_play/ui/private_network_view.py:412
 msgid "Not now"
@@ -6922,12 +6933,12 @@ msgstr "Ekki tilbúið enn"
 msgid "Not receiving touch ({reason})"
 msgstr "Tekur ekki við snertingum ({reason})"
 
-#: src/big_remote_play/ui/host_view.py:1625
+#: src/big_remote_play/ui/host_view.py:1642
 msgid "Not recognized as a game"
 msgstr "Ekki þekkt sem leikur"
 
 #: src/big_remote_play/ui/connection_cards.py:49
-#: src/big_remote_play/ui/host_view.py:334
+#: src/big_remote_play/ui/host_view.py:336
 msgid "Not responding"
 msgstr "Svarar ekki"
 
@@ -6935,12 +6946,12 @@ msgstr "Svarar ekki"
 msgid "Not seen recently"
 msgstr "Hefur ekki sést nýlega"
 
-#: src/big_remote_play/ui/host_view.py:4388
+#: src/big_remote_play/ui/host_view.py:4476
 #, python-brace-format
 msgid "Not sent now: {programs}. The call plays only on this computer."
 msgstr "Ekki sent núna: {programs}. Símtalið heyrist aðeins í þessari tölvu."
 
-#: src/big_remote_play/ui/host_view.py:4392
+#: src/big_remote_play/ui/host_view.py:4480
 msgid ""
 "Not sent. Calls in Discord, Zoom, Teams and other call apps play only on "
 "this computer, so nobody hears their own voice come back. A call in a web "
@@ -6950,7 +6961,7 @@ msgstr ""
 "aðeins í þessari tölvu, svo enginn heyri sína eigin rödd koma til baka. "
 "Símtal í vafra er sent með hljóði vafrans."
 
-#: src/big_remote_play/ui/host_view.py:4399
+#: src/big_remote_play/ui/host_view.py:4487
 msgid ""
 "Not sent. The other computer does not hear this computer's microphone; voice "
 "chat apps keep using it normally."
@@ -6958,7 +6969,7 @@ msgstr ""
 "Ekki sendur. Hin tölvan heyrir ekki í hljóðnema þessarar tölvu; "
 "raddspjallforrit nota hann áfram eins og venjulega."
 
-#: src/big_remote_play/ui/host_view.py:4308
+#: src/big_remote_play/ui/host_view.py:4396
 msgid ""
 "Not sent: Sunshine could not open this computer's sound. Stop sharing and "
 "start again."
@@ -6966,14 +6977,14 @@ msgstr ""
 "Ekki sent: Sunshine gat ekki opnað hljóð þessarar tölvu. Stöðvaðu deilingu "
 "og byrjaðu aftur."
 
-#: src/big_remote_play/ui/host_view.py:4310
+#: src/big_remote_play/ui/host_view.py:4398
 msgid ""
 "Not sent: Sunshine is recording a microphone. Stop sharing and report it."
 msgstr ""
 "Ekki sent: Sunshine er að taka upp hljóðnema. Stöðvaðu deilingu og tilkynntu "
 "það."
 
-#: src/big_remote_play/ui/host_view.py:4309
+#: src/big_remote_play/ui/host_view.py:4397
 msgid ""
 "Not sent: Sunshine's recording is muted in this computer's sound settings. "
 "Press Test to turn it back on."
@@ -7063,7 +7074,7 @@ msgstr "Ekkert var virkjað. Skoðaðu tæknilegar upplýsingar."
 msgid "Notify when new pre-release versions of Sunshine are available"
 msgstr "Láta vita þegar nýjar forútgáfur af Sunshine eru tiltækar"
 
-#: src/big_remote_play/ui/host_view.py:4327
+#: src/big_remote_play/ui/host_view.py:4415
 #, python-brace-format
 msgid "Now: {output}"
 msgstr "Núna: {output}"
@@ -7082,7 +7093,7 @@ msgid "OAuth client secret"
 msgstr "Leyniorð OAuth-biðlara"
 
 #: src/big_remote_play/ui/guest_view.py:2132
-#: src/big_remote_play/ui/host_view.py:5029
+#: src/big_remote_play/ui/host_view.py:5127
 #: src/big_remote_play/ui/preferences.py:197
 #: src/big_remote_play/ui/preferences.py:210
 msgid "OK"
@@ -7115,7 +7126,7 @@ msgstr "Slökkt: fingurnir virka sem mús"
 msgid "Offline"
 msgstr "Ekki á netinu"
 
-#: src/big_remote_play/ui/host_view.py:1862
+#: src/big_remote_play/ui/host_view.py:1937
 #: src/big_remote_play/ui/preferences.py:209
 msgid "Old log files have been removed."
 msgstr "Gamlar annálaskrár hafa verið fjarlægðar."
@@ -7263,7 +7274,7 @@ msgstr "Á þessu neti"
 msgid "On your {provider} private network at {address}"
 msgstr "Á {provider}-einkanetinu þínu á {address}"
 
-#: src/big_remote_play/ui/host_view.py:4403
+#: src/big_remote_play/ui/host_view.py:4491
 msgid ""
 "On, but no microphone was found. Connect one or choose it as this computer's "
 "input."
@@ -7271,7 +7282,7 @@ msgstr ""
 "Kveikt, en enginn hljóðnemi fannst. Tengdu hljóðnema eða veldu hann sem "
 "inntak þessarar tölvu."
 
-#: src/big_remote_play/ui/host_view.py:4405
+#: src/big_remote_play/ui/host_view.py:4493
 msgid ""
 "On, but this computer's sound system could not add the microphone. Sound is "
 "still sent without it."
@@ -7294,7 +7305,7 @@ msgstr "Stýringar á skjá"
 msgid "On. It is turned off the next time sharing starts."
 msgstr "Kveikt. Slökkt verður á því næst þegar deiling hefst."
 
-#: src/big_remote_play/ui/host_view.py:4407
+#: src/big_remote_play/ui/host_view.py:4495
 msgid ""
 "On: the other computer hears this computer's microphone while it plays. Use "
 "headphones on this computer to avoid an echo."
@@ -7336,7 +7347,7 @@ msgstr "Einnota lykill"
 msgid "Online"
 msgstr "Á netinu"
 
-#: src/big_remote_play/ui/host_view.py:4141
+#: src/big_remote_play/ui/host_view.py:4229
 msgid ""
 "Only Sunshine's six game ports. The administration panel stays closed, and "
 "every new device still needs your PIN."
@@ -7359,7 +7370,7 @@ msgstr ""
 msgid "Only in fullscreen"
 msgstr "Aðeins í fullum skjá"
 
-#: src/big_remote_play/ui/host_view.py:1845
+#: src/big_remote_play/ui/host_view.py:1920
 msgid "Only needed when reporting a problem."
 msgstr "Aðeins þörf þegar vandamál er tilkynnt."
 
@@ -7417,7 +7428,7 @@ msgstr "Aðeins einn skjár er tengdur: Desktop sýnir hann nú þegar."
 msgid "Only secure https addresses are accepted."
 msgstr "Aðeins örugg https-vistföng eru samþykkt."
 
-#: src/big_remote_play/ui/host_view.py:1725
+#: src/big_remote_play/ui/host_view.py:1742
 msgid ""
 "Only the chosen game is sent. The desktop, other windows and notifications "
 "stay on this computer."
@@ -7425,7 +7436,7 @@ msgstr ""
 "Aðeins valinn leikur er sendur. Skjáborðið, aðrir gluggar og tilkynningar "
 "verða eftir á þessari tölvu."
 
-#: src/big_remote_play/ui/host_view.py:1976
+#: src/big_remote_play/ui/host_view.py:2051
 msgid "Only the game window"
 msgstr "Aðeins leikjaglugginn"
 
@@ -7445,7 +7456,7 @@ msgstr "Aðeins þessi tölva notar nýja nafnið."
 # line: 322
 # line: 347
 # line: 1295
-#: src/big_remote_play/ui/host_view.py:689
+#: src/big_remote_play/ui/host_view.py:691
 #: src/big_remote_play/ui/private_network_view.py:736
 #: src/big_remote_play/ui/remote_connection.py:452
 #: src/big_remote_play/ui/sunshine_preferences.py:339
@@ -7492,7 +7503,7 @@ msgstr ""
 "lyklaborð og fjarstýringar geti virkað."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 285
-#: src/big_remote_play/ui/host_view.py:903
+#: src/big_remote_play/ui/host_view.py:905
 msgid "Open TCP/UDP ports required for external connection"
 msgstr "Opna TCP/UDP-tengi sem þarf fyrir ytri tengingu"
 
@@ -7515,7 +7526,7 @@ msgstr "Opna stjórnborð"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 621
-#: src/big_remote_play/ui/host_view.py:5439
+#: src/big_remote_play/ui/host_view.py:5537
 msgid "Open folder"
 msgstr "Opna möppu"
 
@@ -7524,7 +7535,7 @@ msgstr "Opna möppu"
 msgid "Open guide"
 msgstr "Opna leiðbeiningar"
 
-#: src/big_remote_play/ui/host_view.py:3642
+#: src/big_remote_play/ui/host_view.py:3726
 msgid "Open management to view all paired devices."
 msgstr "Opnaðu stjórnun til að sjá öll pöruð tæki."
 
@@ -7532,11 +7543,11 @@ msgstr "Opnaðu stjórnun til að sjá öll pöruð tæki."
 msgid "Open on"
 msgstr "Opna á"
 
-#: src/big_remote_play/ui/host_view.py:3605
+#: src/big_remote_play/ui/host_view.py:3689
 msgid "Open paired device management"
 msgstr "Opna stjórnun paraðra tækja"
 
-#: src/big_remote_play/ui/host_view.py:5424
+#: src/big_remote_play/ui/host_view.py:5522
 msgid "Open parent folder"
 msgstr "Opna yfirmöppu"
 
@@ -7556,11 +7567,15 @@ msgstr ""
 msgid "Open the connection details to see what is wrong."
 msgstr "Opnaðu upplýsingar um tenginguna til að sjá hvað er að."
 
-#: src/big_remote_play/ui/host_view.py:872
+#: src/big_remote_play/ui/host_view.py:1073
+msgid "Open the game again"
+msgstr "Opna leikinn aftur"
+
+#: src/big_remote_play/ui/host_view.py:874
 msgid "Open the game ports on the router (without a VPN)"
 msgstr "Opna leikjatengin á beininum (án VPN)"
 
-#: src/big_remote_play/ui/host_view.py:1652
+#: src/big_remote_play/ui/host_view.py:1669
 msgid "Open the game you want to share, then select Refresh."
 msgstr "Opnaðu leikinn sem þú vilt deila og veldu svo Endurnýja."
 
@@ -7589,7 +7604,7 @@ msgstr "Opnaðu stillingasíðu beinisins"
 msgid "Open {name}"
 msgstr "Opna {name}"
 
-#: src/big_remote_play/ui/host_view.py:4805
+#: src/big_remote_play/ui/host_view.py:4903
 msgid "Opening Steam Big Picture…"
 msgstr "Opna Steam Big Picture…"
 
@@ -7606,7 +7621,7 @@ msgstr "Opnar opinbera vefsvæðið"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1913
-#: src/big_remote_play/ui/host_view.py:5191
+#: src/big_remote_play/ui/host_view.py:5289
 msgid "Operation failed"
 msgstr "Aðgerð mistókst"
 
@@ -7633,7 +7648,7 @@ msgstr ""
 "skjáborðsumhverfi), skráðu þig út og inn aftur. Big Remote Play færir þá "
 "lykilorðið sjálfkrafa í lyklakippuna."
 
-#: src/big_remote_play/ui/host_view.py:4137
+#: src/big_remote_play/ui/host_view.py:4225
 msgid "Or by name"
 msgstr "Eða með nafni"
 
@@ -7645,7 +7660,7 @@ msgstr "Eða veldu hvað þú vilt gera"
 msgid "Or on Debian and Ubuntu"
 msgstr "Eða á Debian og Ubuntu"
 
-#: src/big_remote_play/ui/host_view.py:1398
+#: src/big_remote_play/ui/host_view.py:1415
 msgid "Or reset it if it was forgotten"
 msgstr "Eða endurstilltu það ef það gleymdist"
 
@@ -7662,10 +7677,10 @@ msgid "Other address"
 msgstr "Annað vistfang"
 
 #: src/big_remote_play/ui/guest_view.py:948
-#: src/big_remote_play/ui/host_view.py:3321
-#: src/big_remote_play/ui/host_view.py:3349
-#: src/big_remote_play/ui/host_view.py:3351
-#: src/big_remote_play/ui/host_view.py:3379
+#: src/big_remote_play/ui/host_view.py:3397
+#: src/big_remote_play/ui/host_view.py:3425
+#: src/big_remote_play/ui/host_view.py:3427
+#: src/big_remote_play/ui/host_view.py:3455
 msgid "Other computer"
 msgstr "Hin tölvan"
 
@@ -7700,11 +7715,11 @@ msgstr ""
 "Ítarlegt getur bætt við reglum eingöngu fyrir streymistengin, eftir að þú "
 "staðfestir; stjórnunarviðmótið helst lokað."
 
-#: src/big_remote_play/ui/host_view.py:1252
+#: src/big_remote_play/ui/host_view.py:1269
 msgid "Over the internet without a VPN"
 msgstr "Yfir internetið án VPN"
 
-#: src/big_remote_play/ui/host_view.py:1310
+#: src/big_remote_play/ui/host_view.py:1327
 msgid "Overview"
 msgstr "Yfirlit"
 
@@ -7732,11 +7747,11 @@ msgstr "Pakkar: {packages}"
 msgid "Packet Size"
 msgstr "Pakkastærð"
 
-#: src/big_remote_play/ui/host_view.py:3383
+#: src/big_remote_play/ui/host_view.py:3459
 msgid "Pair"
 msgstr "Para"
 
-#: src/big_remote_play/ui/host_view.py:1159
+#: src/big_remote_play/ui/host_view.py:1176
 msgid "Pair a new device"
 msgstr "Para nýtt tæki"
 
@@ -7759,15 +7774,15 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 982
-#: src/big_remote_play/ui/host_view.py:1399
-#: src/big_remote_play/ui/host_view.py:3563
-#: src/big_remote_play/ui/host_view.py:5062
+#: src/big_remote_play/ui/host_view.py:1416
+#: src/big_remote_play/ui/host_view.py:3647
+#: src/big_remote_play/ui/host_view.py:5160
 msgid "Paired devices"
 msgstr "Pöruð tæki"
 
-#: src/big_remote_play/ui/host_view.py:3568
-#: src/big_remote_play/ui/host_view.py:3618
-#: src/big_remote_play/ui/host_view.py:3972
+#: src/big_remote_play/ui/host_view.py:3652
+#: src/big_remote_play/ui/host_view.py:3702
+#: src/big_remote_play/ui/host_view.py:4060
 msgid "Paired devices appear here."
 msgstr "Pöruð tæki birtast hér."
 
@@ -7776,7 +7791,7 @@ msgstr "Pöruð tæki birtast hér."
 msgid "Paired successfully!"
 msgstr "Pörun tókst!"
 
-#: src/big_remote_play/ui/host_view.py:3342
+#: src/big_remote_play/ui/host_view.py:3418
 msgid "Paired. The other device can play now."
 msgstr "Parað. Hitt tækið getur spilað núna."
 
@@ -7785,7 +7800,7 @@ msgstr "Parað. Hitt tækið getur spilað núna."
 msgid "Pairing Error"
 msgstr "Villa í pörun"
 
-#: src/big_remote_play/ui/host_view.py:1184
+#: src/big_remote_play/ui/host_view.py:1201
 msgid "Pairing PIN"
 msgstr "PIN-númer pörunar"
 
@@ -7794,8 +7809,8 @@ msgstr "PIN-númer pörunar"
 msgid "Pairing code: {code}"
 msgstr "Pörunarkóði: {code}"
 
-#: src/big_remote_play/ui/host_view.py:3308
-#: src/big_remote_play/ui/host_view.py:3413
+#: src/big_remote_play/ui/host_view.py:3384
+#: src/big_remote_play/ui/host_view.py:3489
 msgid ""
 "Pairing failed. Sunshine did not answer; check that sharing is on and try "
 "again."
@@ -7813,7 +7828,7 @@ msgstr "Senda áfram skrunatburði í hárri upplausn frá Moonlight-biðlurum"
 msgid "Password kept only for this session"
 msgstr "Lykilorð aðeins geymt fyrir þessa lotu"
 
-#: src/big_remote_play/ui/host_view.py:3262
+#: src/big_remote_play/ui/host_view.py:3338
 msgid ""
 "Password saved in a file only your user can read. Devices are approved with "
 "their PIN alone."
@@ -7829,8 +7844,8 @@ msgstr "Lykilorð vistað í einkaskrá"
 msgid "Password saved in the system keyring"
 msgstr "Lykilorð vistað í lyklakippu kerfisins"
 
-#: src/big_remote_play/ui/host_view.py:3251
-#: src/big_remote_play/ui/host_view.py:3264
+#: src/big_remote_play/ui/host_view.py:3327
+#: src/big_remote_play/ui/host_view.py:3340
 msgid "Password saved in the system keyring."
 msgstr "Lykilorð vistað í lyklakippu kerfisins."
 
@@ -7880,7 +7895,7 @@ msgstr "Leið"
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 686
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 750
 # File: big-remote-play/usr/share/big-remote-play/ui/preferences.py, line: 190
-#: src/big_remote_play/ui/host_view.py:1873
+#: src/big_remote_play/ui/host_view.py:1948
 #: src/big_remote_play/ui/preferences.py:215
 msgid "Path copied!"
 msgstr "Slóð afrituð!"
@@ -7925,11 +7940,11 @@ msgstr "Símar og spjaldtölvur."
 msgid "Pick the PC that is sharing the game."
 msgstr "Veldu tölvuna sem deilir leiknum."
 
-#: src/big_remote_play/ui/host_view.py:625
+#: src/big_remote_play/ui/host_view.py:627
 msgid "Picture"
 msgstr "Mynd"
 
-#: src/big_remote_play/ui/host_view.py:1338
+#: src/big_remote_play/ui/host_view.py:1355
 msgid "Picture and performance"
 msgstr "Mynd og afköst"
 
@@ -7975,7 +7990,7 @@ msgstr "Spilið saman, hvaðan sem er"
 msgid "Playback on this computer"
 msgstr "Spilun á þessari tölvu"
 
-#: src/big_remote_play/ui/host_view.py:4433
+#: src/big_remote_play/ui/host_view.py:4521
 msgid "Playing a short tone…"
 msgstr "Spilar stuttan tón…"
 
@@ -7988,7 +8003,7 @@ msgstr "Í spilun núna"
 msgid "Playing on {name}"
 msgstr "Spilað á {name}"
 
-#: src/big_remote_play/ui/host_view.py:832
+#: src/big_remote_play/ui/host_view.py:834
 msgid "Plays a short tone and checks that it reaches the shared sound."
 msgstr "Spilar stuttan tón og athugar hvort hann berist í deilda hljóðið."
 
@@ -8042,7 +8057,7 @@ msgstr "Tengi og IPv6"
 msgid "Port forwarding (advanced)"
 msgstr "Framsending tengja (ítarlegt)"
 
-#: src/big_remote_play/ui/host_view.py:714
+#: src/big_remote_play/ui/host_view.py:716
 msgid "Portal (screen picker)"
 msgstr "Gátt (skjával)"
 
@@ -8079,7 +8094,7 @@ msgstr "Kjósa CAVLC frekar en CABAC í H.264"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 273
 #: src/big_remote_play/ui/components.py:299
-#: src/big_remote_play/ui/host_view.py:1408
+#: src/big_remote_play/ui/host_view.py:1425
 msgid "Preferences"
 msgstr "Kjörstillingar"
 
@@ -8091,7 +8106,7 @@ msgstr ""
 "Í Kjörstillingar → Hljóð er Prófa, sem spilar tón og athugar hvort hann "
 "berist í deilda hljóðið."
 
-#: src/big_remote_play/ui/host_view.py:4768
+#: src/big_remote_play/ui/host_view.py:4866
 msgid ""
 "Preparing the game window. If your system asks, choose the same game and "
 "select Share."
@@ -8172,8 +8187,8 @@ msgstr ""
 msgid "Previous Networks"
 msgstr "Fyrri netkerfi"
 
-#: src/big_remote_play/ui/host_view.py:763
-#: src/big_remote_play/ui/host_view.py:1931
+#: src/big_remote_play/ui/host_view.py:765
+#: src/big_remote_play/ui/host_view.py:2006
 msgid "Priority"
 msgstr "Forgangur"
 
@@ -8183,13 +8198,13 @@ msgstr "Forgangur"
 msgid "Private Key"
 msgstr "Einkalykill"
 
-#: src/big_remote_play/ui/host_view.py:149
+#: src/big_remote_play/ui/host_view.py:151
 #: src/big_remote_play/ui/network_devices.py:232
 #: src/big_remote_play/ui/provider_page.py:1040
 msgid "Private address"
 msgstr "Einkavistfang"
 
-#: src/big_remote_play/ui/host_view.py:143
+#: src/big_remote_play/ui/host_view.py:145
 msgid "Private addresses, for someone helping you"
 msgstr "Einkavistföng, fyrir þann sem hjálpar þér"
 
@@ -8291,7 +8306,7 @@ msgid ""
 "Read from the network interfaces of this computer. Nothing is sent anywhere."
 msgstr "Lesið úr netviðmótum þessarar tölvu. Ekkert er sent neitt."
 
-#: src/big_remote_play/ui/host_view.py:842
+#: src/big_remote_play/ui/host_view.py:844
 msgid "Read from the sound server when opened."
 msgstr "Lesið úr hljóðþjóninum við opnun."
 
@@ -8303,7 +8318,7 @@ msgstr "Lesa í símanum"
 msgid "Read the device list again"
 msgstr "Lesa tækjalistann aftur"
 
-#: src/big_remote_play/ui/host_view.py:1082
+#: src/big_remote_play/ui/host_view.py:1099
 msgid "Read the saved password again after unlocking the system keyring"
 msgstr ""
 "Lesa vistaða lykilorðið aftur eftir að lyklakippa kerfisins hefur verið "
@@ -8331,7 +8346,7 @@ msgid "Reading…"
 msgstr "Les…"
 
 #. TRANSLATORS: state of the Moonlight app: installed and able to start a stream.
-#: src/big_remote_play/ui/host_view.py:121
+#: src/big_remote_play/ui/host_view.py:123
 #: src/big_remote_play/ui/provider_page.py:330
 #: src/big_remote_play/ui/service_status_card.py:70
 msgid "Ready"
@@ -8364,11 +8379,11 @@ msgstr "Tilbúin að spila?"
 msgid "Ready-made entry, chosen above"
 msgstr "Tilbúin færsla, valin hér að ofan"
 
-#: src/big_remote_play/ui/host_view.py:4306
+#: src/big_remote_play/ui/host_view.py:4394
 msgid "Ready. Sound is sent when a device starts playing."
 msgstr "Tilbúið. Hljóð er sent þegar tæki byrjar að spila."
 
-#: src/big_remote_play/ui/host_view.py:4158
+#: src/big_remote_play/ui/host_view.py:4246
 msgid "Ready. This computer is also reachable over your private network."
 msgstr "Tilbúið. Einnig er hægt að ná í þessa tölvu um einkanetið þitt."
 
@@ -8386,7 +8401,7 @@ msgstr "Rauntímavöktun"
 msgid "Realtime encoding priority"
 msgstr "Rauntíma kóðunarforgangur"
 
-#: src/big_remote_play/ui/host_view.py:636
+#: src/big_remote_play/ui/host_view.py:638
 msgid "Reapply automatic settings"
 msgstr "Nota sjálfvirkar stillingar aftur"
 
@@ -8458,18 +8473,18 @@ msgstr "Tengjast aftur"
 msgid "Reconnect using this saved network"
 msgstr "Tengjast aftur með þessu vistaða neti"
 
-#: src/big_remote_play/ui/host_view.py:1824
+#: src/big_remote_play/ui/host_view.py:1847
 msgid "Reconnecting to the game window…"
 msgstr "Tengist leikjaglugganum aftur…"
 
-#: src/big_remote_play/ui/host_view.py:847
+#: src/big_remote_play/ui/host_view.py:849
 msgid "Recorded source"
 msgstr "Upptökugjafi"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1348
-#: src/big_remote_play/ui/host_view.py:1480
-#: src/big_remote_play/ui/host_view.py:5205
+#: src/big_remote_play/ui/host_view.py:1497
+#: src/big_remote_play/ui/host_view.py:5303
 #: src/big_remote_play/ui/network_devices.py:171
 #: src/big_remote_play/ui/provider_page.py:348
 msgid "Refresh"
@@ -8479,7 +8494,7 @@ msgstr "Endurnýja"
 msgid "Refresh devices"
 msgstr "Endurnýja tæki"
 
-#: src/big_remote_play/ui/host_view.py:5206
+#: src/big_remote_play/ui/host_view.py:5304
 msgid "Refresh logs"
 msgstr "Endurnýja annála"
 
@@ -8512,7 +8527,7 @@ msgstr "Endurhlaða"
 msgid "Reload from Running Server"
 msgstr "Endurhlaða frá keyrandi netþjóni"
 
-#: src/big_remote_play/ui/host_view.py:2859
+#: src/big_remote_play/ui/host_view.py:2935
 msgid "Remember on this computer"
 msgstr "Muna á þessari tölvu"
 
@@ -8525,16 +8540,16 @@ msgid "Remote mouse, keyboard and controllers cannot work"
 msgstr "Fjarstýrð mús, lyklaborð og leikjastýringar geta ekki virkað"
 
 #: src/big_remote_play/ui/api_access_dialog.py:118
-#: src/big_remote_play/ui/host_view.py:5161
+#: src/big_remote_play/ui/host_view.py:5259
 #: src/big_remote_play/ui/provider_page.py:909
 #: src/big_remote_play/ui/provider_page.py:1259
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:280
 msgid "Remove"
 msgstr "Fjarlægja"
 
-#: src/big_remote_play/ui/host_view.py:5058
-#: src/big_remote_play/ui/host_view.py:5065
-#: src/big_remote_play/ui/host_view.py:5067
+#: src/big_remote_play/ui/host_view.py:5156
+#: src/big_remote_play/ui/host_view.py:5163
+#: src/big_remote_play/ui/host_view.py:5165
 msgid "Remove All"
 msgstr "Fjarlægja allt"
 
@@ -8546,9 +8561,9 @@ msgstr "Fjarlægja reikning af þessari tölvu"
 msgid "Remove credential"
 msgstr "Fjarlægja aðgangsauðkenni"
 
-#: src/big_remote_play/ui/host_view.py:5133
-#: src/big_remote_play/ui/host_view.py:5134
-#: src/big_remote_play/ui/host_view.py:5157
+#: src/big_remote_play/ui/host_view.py:5231
+#: src/big_remote_play/ui/host_view.py:5232
+#: src/big_remote_play/ui/host_view.py:5255
 #: src/big_remote_play/ui/network_devices.py:291
 #: src/big_remote_play/ui/network_devices.py:314
 #: src/big_remote_play/ui/network_devices.py:357
@@ -8567,7 +8582,7 @@ msgid "Remove logs, settings, servers and saved data"
 msgstr "Fjarlægja annála, stillingar, miðlara og vistuð gögn"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/preferences.py, line: 98
-#: src/big_remote_play/ui/host_view.py:1859
+#: src/big_remote_play/ui/host_view.py:1934
 msgid "Remove old log files"
 msgstr "Fjarlægja gamlar annálaskrár"
 
@@ -8614,7 +8629,7 @@ msgstr "Fjarlægja {name} af netinu"
 msgid "Remove {name}?"
 msgstr "Fjarlægja {name}?"
 
-#: src/big_remote_play/ui/host_view.py:5158
+#: src/big_remote_play/ui/host_view.py:5256
 #, python-brace-format
 msgid "Remove “{name}”? It will need to pair again with a new PIN."
 msgstr "Fjarlægja „{name}”? Það þarf þá að para aftur með nýju PIN."
@@ -8661,7 +8676,7 @@ msgstr "Biðja um aðgang"
 msgid "Request cancelled"
 msgstr "Hætt við beiðni"
 
-#: src/big_remote_play/ui/host_view.py:2807
+#: src/big_remote_play/ui/host_view.py:2883
 #, python-brace-format
 msgid "Request rejected. {name} was not allowed to connect."
 msgstr "Beiðni hafnað. {name} fékk ekki að tengjast."
@@ -8681,7 +8696,7 @@ msgstr "Umbeðið: {settings}"
 msgid "Requesting configuration"
 msgstr "Sæki stillingar"
 
-#: src/big_remote_play/ui/host_view.py:2134
+#: src/big_remote_play/ui/host_view.py:2210
 msgid ""
 "Requests appear here once Sunshine's password works (see Needs attention). "
 "You can still type the PIN shown on the other device."
@@ -8721,7 +8736,7 @@ msgstr "Endurstilla allar stillingar á sjálfgefin gildi"
 msgid "Reset connection settings"
 msgstr "Endurstilla tengingarstillingar"
 
-#: src/big_remote_play/ui/host_view.py:5492
+#: src/big_remote_play/ui/host_view.py:5590
 msgid "Reset directly; the server will restart"
 msgstr "Endurstilla beint; netþjónninn endurræsist"
 
@@ -8747,7 +8762,7 @@ msgstr "Endurstilla stillingar?"
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 127
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 83
-#: src/big_remote_play/ui/host_view.py:570
+#: src/big_remote_play/ui/host_view.py:572
 msgid "Reset to Defaults"
 msgstr "Endurstilla á sjálfgefin gildi"
 
@@ -8764,8 +8779,8 @@ msgstr "Upplausn"
 msgid "Restart"
 msgstr "Endurræsa"
 
-#: src/big_remote_play/ui/host_view.py:1136
-#: src/big_remote_play/ui/host_view.py:2348
+#: src/big_remote_play/ui/host_view.py:1153
+#: src/big_remote_play/ui/host_view.py:2424
 msgid "Restart sharing"
 msgstr "Endurræsa deilingu"
 
@@ -8778,7 +8793,7 @@ msgstr ""
 "ZeroTier upp aftur."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1443
-#: src/big_remote_play/ui/host_view.py:5922
+#: src/big_remote_play/ui/host_view.py:6020
 #: src/big_remote_play/ui/preferences.py:63
 #: src/big_remote_play/ui/preferences.py:169
 #: src/big_remote_play/ui/preferences.py:223
@@ -8786,7 +8801,7 @@ msgid "Restore"
 msgstr "Endurheimta"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1442
-#: src/big_remote_play/ui/host_view.py:5920
+#: src/big_remote_play/ui/host_view.py:6018
 #: src/big_remote_play/ui/preferences.py:62
 msgid "Restore Defaults"
 msgstr "Endurheimta sjálfgefin gildi"
@@ -8814,8 +8829,8 @@ msgstr ""
 msgid "Reuse connection details saved by Big Remote Play"
 msgstr "Endurnota tengingarupplýsingar sem Big Remote Play vistaði"
 
-#: src/big_remote_play/ui/host_view.py:3806
-#: src/big_remote_play/ui/host_view.py:3833
+#: src/big_remote_play/ui/host_view.py:3890
+#: src/big_remote_play/ui/host_view.py:3917
 #, python-brace-format
 msgid "Reveal {field}"
 msgstr "Sýna {field}"
@@ -8845,7 +8860,7 @@ msgstr "Hægri smellur"
 msgid "Route not measured"
 msgstr "Leið ekki mæld"
 
-#: src/big_remote_play/ui/host_view.py:4114
+#: src/big_remote_play/ui/host_view.py:4202
 msgid "Router"
 msgstr "Beinir"
 
@@ -8853,7 +8868,7 @@ msgstr "Beinir"
 msgid "Routes approved"
 msgstr "Leiðir samþykktar"
 
-#: src/big_remote_play/ui/host_view.py:856
+#: src/big_remote_play/ui/host_view.py:858
 msgid "Routing added by Big Remote Play"
 msgstr "Hljóðbeining sem Big Remote Play bætti við"
 
@@ -8884,7 +8899,7 @@ msgstr "Í gangi"
 msgid "SW Tune"
 msgstr "Hugbúnaðarstilling"
 
-#: src/big_remote_play/ui/host_view.py:745
+#: src/big_remote_play/ui/host_view.py:747
 msgid "Same as the first device that connects"
 msgstr "Sama og fyrsta tækið sem tengist"
 
@@ -8892,8 +8907,8 @@ msgstr "Sama og fyrsta tækið sem tengist"
 # line: 1077
 #: src/big_remote_play/host/health_checks.py:188
 #: src/big_remote_play/ui/api_access_dialog.py:112
-#: src/big_remote_play/ui/host_view.py:2873
-#: src/big_remote_play/ui/host_view.py:5521
+#: src/big_remote_play/ui/host_view.py:2949
+#: src/big_remote_play/ui/host_view.py:5619
 #: src/big_remote_play/ui/private_network_view.py:1025
 #: src/big_remote_play/ui/provider_page.py:824
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:339
@@ -8904,7 +8919,7 @@ msgstr "Vista"
 msgid "Save bandwidth"
 msgstr "Spara bandbreidd"
 
-#: src/big_remote_play/ui/host_view.py:1394
+#: src/big_remote_play/ui/host_view.py:1411
 msgid "Save in keyring"
 msgstr "Vista í lyklakippu"
 
@@ -8922,7 +8937,7 @@ msgid "Saved in the system keyring"
 msgstr "Vistað í lyklakippu kerfisins"
 
 #. TRANSLATORS: {user} is the Sunshine administrator user name, such as "sunshine".
-#: src/big_remote_play/ui/host_view.py:2416
+#: src/big_remote_play/ui/host_view.py:2492
 #, python-brace-format
 msgid ""
 "Saved in the system keyring for the user “{user}”. Devices are approved with "
@@ -8939,32 +8954,32 @@ msgstr "Skannaðu hann með myndavél hins tækisins."
 msgid "Scan it with the phone of the person you are inviting."
 msgstr "Skannaðu hann með síma þess sem þú býður."
 
-#: src/big_remote_play/ui/host_view.py:1927
+#: src/big_remote_play/ui/host_view.py:2002
 msgid "Screen"
 msgstr "Skjár"
 
-#: src/big_remote_play/ui/host_view.py:1353
+#: src/big_remote_play/ui/host_view.py:1370
 msgid "Screen capture for the mouse pointer"
 msgstr "Skjáupptaka fyrir músarbendilinn"
 
-#: src/big_remote_play/ui/host_view.py:1933
+#: src/big_remote_play/ui/host_view.py:2008
 msgid "Screen resolution"
 msgstr "Skjáupplausn"
 
-#: src/big_remote_play/ui/host_view.py:735
+#: src/big_remote_play/ui/host_view.py:737
 msgid "Screen resolution while sharing"
 msgstr "Skjáupplausn meðan deilt er"
 
-#: src/big_remote_play/ui/host_view.py:1327
+#: src/big_remote_play/ui/host_view.py:1344
 msgid "Screen, graphics card and encoding"
 msgstr "Skjár, skjákort og kóðun"
 
-#: src/big_remote_play/ui/host_view.py:1915
+#: src/big_remote_play/ui/host_view.py:1990
 msgid "Screen, graphics card, encoding and video limit"
 msgstr "Skjár, skjákort, kóðun og myndtakmörk"
 
-#: src/big_remote_play/ui/host_view.py:2050
-#: src/big_remote_play/ui/host_view.py:3102
+#: src/big_remote_play/ui/host_view.py:2125
+#: src/big_remote_play/ui/host_view.py:3178
 #, python-brace-format
 msgid "Screen: {value}"
 msgstr "Skjár: {value}"
@@ -8988,7 +9003,7 @@ msgid "Search again"
 msgstr "Leita aftur"
 
 #: src/big_remote_play/ui/guest_view.py:1589
-#: src/big_remote_play/ui/host_view.py:1227
+#: src/big_remote_play/ui/host_view.py:1244
 msgid "Search code"
 msgstr "Leitarkóði"
 
@@ -9026,7 +9041,7 @@ msgstr[0] "Leita… búið að athuga {asked} af {total} vistfangi"
 msgstr[1] "Leita… búið að athuga {asked} af {total} vistföngum"
 
 #. TRANSLATORS: sidebar heading above the Tailscale, ZeroTier and Headscale cards.
-#: src/big_remote_play/ui/host_view.py:118
+#: src/big_remote_play/ui/host_view.py:120
 #: src/big_remote_play/ui/main_window.py:403
 msgid "Secure connection"
 msgstr "Örugg tenging"
@@ -9036,7 +9051,7 @@ msgstr "Örugg tenging"
 msgid "Secure connection (HTTPS)"
 msgstr "Örugg tenging (HTTPS)"
 
-#: src/big_remote_play/ui/host_view.py:1389
+#: src/big_remote_play/ui/host_view.py:1406
 msgid "Security and access"
 msgstr "Öryggi og aðgangur"
 
@@ -9062,16 +9077,16 @@ msgid "Seen in the last few minutes"
 msgstr "Sást á síðustu mínútum"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 142
-#: src/big_remote_play/ui/host_view.py:595
+#: src/big_remote_play/ui/host_view.py:597
 msgid "Select Game"
 msgstr "Veldu leik"
 
-#: src/big_remote_play/ui/host_view.py:1586
+#: src/big_remote_play/ui/host_view.py:1603
 #: src/big_remote_play/ui/provider_page.py:520
 msgid "Select Refresh to try again."
 msgstr "Veldu Endurnýja til að reyna aftur."
 
-#: src/big_remote_play/ui/host_view.py:4596
+#: src/big_remote_play/ui/host_view.py:4684
 msgid ""
 "Select a game or complete the app name and command. To share the whole "
 "screen instead, choose Full Desktop."
@@ -9084,13 +9099,13 @@ msgid "Select a network service and try again."
 msgstr "Veldu netþjónustu og reyndu aftur."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 142
-#: src/big_remote_play/ui/host_view.py:5372
-#: src/big_remote_play/ui/host_view.py:5447
+#: src/big_remote_play/ui/host_view.py:5470
+#: src/big_remote_play/ui/host_view.py:5545
 msgid "Select executable"
 msgstr "Veldu keyrsluskrá"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 194
-#: src/big_remote_play/ui/host_view.py:676
+#: src/big_remote_play/ui/host_view.py:678
 msgid "Select the display to capture"
 msgstr "Veldu skjáinn sem á að taka upp"
 
@@ -9098,7 +9113,7 @@ msgstr "Veldu skjáinn sem á að taka upp"
 msgid "Select, on controllers without that button"
 msgstr "Select, á leikjastýringum án þess hnapps"
 
-#: src/big_remote_play/ui/host_view.py:5459
+#: src/big_remote_play/ui/host_view.py:5557
 #, python-brace-format
 msgid "Selected: {name}"
 msgstr "Valið: {name}"
@@ -9107,7 +9122,7 @@ msgstr "Valið: {name}"
 msgid "Send invitation"
 msgstr "Senda boð"
 
-#: src/big_remote_play/ui/host_view.py:808
+#: src/big_remote_play/ui/host_view.py:810
 msgid "Send only the game's sound"
 msgstr "Senda aðeins hljóð leiksins"
 
@@ -9115,7 +9130,7 @@ msgstr "Senda aðeins hljóð leiksins"
 msgid "Send system shortcuts to the remote computer"
 msgstr "Senda kerfisflýtilykla á fjartölvuna"
 
-#: src/big_remote_play/ui/host_view.py:1194
+#: src/big_remote_play/ui/host_view.py:1211
 msgid "Send the PIN shown on the other device to finish pairing"
 msgstr "Sendu PIN-númerið sem birtist á hinu tækinu til að ljúka pörun"
 
@@ -9135,14 +9150,14 @@ msgstr ""
 "Sendu viðkomandi þennan tengil. Aðeins viðkomandi getur notað hann og hægt "
 "er að afturkalla hann í stjórnborði Tailscale."
 
-#: src/big_remote_play/ui/host_view.py:4311
+#: src/big_remote_play/ui/host_view.py:4399
 msgid ""
 "Sending all of this computer's sound: the game's sound could not be "
 "separated."
 msgstr ""
 "Sendir allt hljóð þessarar tölvu: ekki tókst að aðskilja hljóð leiksins."
 
-#: src/big_remote_play/ui/host_view.py:4295
+#: src/big_remote_play/ui/host_view.py:4383
 msgid "Sending only the game's sound."
 msgstr "Sendir aðeins hljóð leiksins."
 
@@ -9150,7 +9165,7 @@ msgstr "Sendir aðeins hljóð leiksins."
 msgid "Sending the request to the network."
 msgstr "Sendi beiðnina til netsins."
 
-#: src/big_remote_play/ui/host_view.py:4301
+#: src/big_remote_play/ui/host_view.py:4389
 msgid "Sending the sound this computer plays."
 msgstr "Sendir hljóðið sem þessi tölva spilar."
 
@@ -9163,7 +9178,7 @@ msgstr "Sendir leikinn þinn til hinnar tölvunnar."
 msgid "Sends your game to the other computer."
 msgstr "Sendir leikinn þinn í hina tölvuna."
 
-#: src/big_remote_play/ui/host_view.py:4401
+#: src/big_remote_play/ui/host_view.py:4489
 #, python-brace-format
 msgid ""
 "Sent now: {microphone}. Use headphones on this computer, or the other person "
@@ -9176,7 +9191,7 @@ msgstr ""
 msgid "Sent to the game as they are"
 msgstr "Send óbreytt til leiksins"
 
-#: src/big_remote_play/ui/host_view.py:4386
+#: src/big_remote_play/ui/host_view.py:4474
 msgid ""
 "Sent: the other computer hears calls in Discord, Zoom, Teams and other call "
 "apps. Someone who is also in the call hears their own voice come back."
@@ -9195,7 +9210,7 @@ msgid "Server Domain (e.g. vpn.example.com)"
 msgstr "Lén miðlara (t.d. vpn.example.com)"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1415
-#: src/big_remote_play/ui/host_view.py:5007
+#: src/big_remote_play/ui/host_view.py:5105
 msgid "Server Failed to Start"
 msgstr "Ekki tókst að ræsa miðlarann"
 
@@ -9218,7 +9233,7 @@ msgstr "Vistfang miðlara"
 msgid "Server answers"
 msgstr "Miðlarinn svarar"
 
-#: src/big_remote_play/ui/host_view.py:1406
+#: src/big_remote_play/ui/host_view.py:1423
 msgid "Server control panel"
 msgstr "Stjórnborð þjóns"
 
@@ -9226,26 +9241,26 @@ msgstr "Stjórnborð þjóns"
 msgid "Server found"
 msgstr "Miðlari fannst"
 
-#: src/big_remote_play/ui/host_view.py:945
+#: src/big_remote_play/ui/host_view.py:947
 #: src/big_remote_play/ui/provider_page.py:1169
 #: src/big_remote_play/ui/provider_page.py:1227
 msgid "Server log"
 msgstr "Þjónsannáll"
 
-#: src/big_remote_play/ui/host_view.py:792
+#: src/big_remote_play/ui/host_view.py:794
 msgid "Server output"
 msgstr "Úttak þjóns"
 
-#: src/big_remote_play/ui/host_view.py:5472
+#: src/big_remote_play/ui/host_view.py:5570
 msgid "Server password"
 msgstr "Lykilorð þjóns"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1196
-#: src/big_remote_play/ui/host_view.py:4759
+#: src/big_remote_play/ui/host_view.py:4857
 msgid "Server started"
 msgstr "Miðlari ræstur"
 
-#: src/big_remote_play/ui/host_view.py:921
+#: src/big_remote_play/ui/host_view.py:923
 msgid "Server tools"
 msgstr "Verkfæri þjóns"
 
@@ -9272,7 +9287,7 @@ msgstr "Lotur"
 msgid "Set the server address"
 msgstr "Stilltu vistfang miðlarans"
 
-#: src/big_remote_play/ui/host_view.py:5482
+#: src/big_remote_play/ui/host_view.py:5580
 msgid ""
 "Set the username and password used to manage the Sunshine server. If you "
 "forgot the current password, switch on “I forgot the current password” to "
@@ -9331,7 +9346,7 @@ msgid "Setting up"
 msgstr "Í uppsetningu"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1451
-#: src/big_remote_play/ui/host_view.py:5937
+#: src/big_remote_play/ui/host_view.py:6035
 msgid "Settings Restored"
 msgstr "Stillingar endurheimtar"
 
@@ -9353,7 +9368,7 @@ msgstr "Uppsetningu ekki lokið"
 msgid "Several computers are waiting to pair."
 msgstr "Nokkrar tölvur bíða eftir pörun."
 
-#: src/big_remote_play/ui/host_view.py:3371
+#: src/big_remote_play/ui/host_view.py:3447
 msgid ""
 "Several computers are waiting to pair. Approve only the one that shows the "
 "code you entered."
@@ -9376,7 +9391,7 @@ msgstr "Deila"
 msgid "Share a game and approve devices with their PIN"
 msgstr "Deildu leik og samþykktu tæki með PIN-númeri þeirra"
 
-#: src/big_remote_play/ui/host_view.py:998
+#: src/big_remote_play/ui/host_view.py:1000
 msgid "Share from this PC"
 msgstr "Deila frá þessari tölvu"
 
@@ -9393,12 +9408,12 @@ msgstr "Deildu skjáborðinu eða einum leik úr þessari tölvu með Sunshine"
 msgid "Share this computer"
 msgstr "Deila þessari tölvu"
 
-#: src/big_remote_play/ui/host_view.py:1971
+#: src/big_remote_play/ui/host_view.py:2046
 msgid "Shared in SDR"
 msgstr "Deilt í SDR"
 
-#: src/big_remote_play/ui/host_view.py:337
-#: src/big_remote_play/ui/host_view.py:3907
+#: src/big_remote_play/ui/host_view.py:339
+#: src/big_remote_play/ui/host_view.py:3995
 msgctxt "sharing state"
 msgid "Sharing"
 msgstr "Deilir"
@@ -9407,8 +9422,25 @@ msgstr "Deilir"
 msgid "Sharing found"
 msgstr "Deiling fannst"
 
+#: src/big_remote_play/ui/host_view.py:1872
+#: src/big_remote_play/ui/host_view.py:1887
+msgid ""
+"Sharing goes on and shows nothing else. Open the game on this computer and "
+"it is shared again."
+msgstr ""
+"Deilingin heldur áfram og sýnir ekkert annað. Opnaðu leikinn á þessari tölvu "
+"og honum verður deilt aftur."
+
+#: src/big_remote_play/ui/host_view.py:1870
+msgid ""
+"Sharing goes on and shows nothing else. The game opens again by itself when "
+"a device connects."
+msgstr ""
+"Deilingin heldur áfram og sýnir ekkert annað. Leikurinn opnast sjálfkrafa "
+"aftur þegar tæki tengist."
+
 #: src/big_remote_play/host/health_checks.py:275
-#: src/big_remote_play/ui/host_view.py:5361
+#: src/big_remote_play/ui/host_view.py:5459
 msgid "Sharing is off"
 msgstr "Slökkt er á deilingu"
 
@@ -9431,7 +9463,7 @@ msgstr ""
 msgid "Sharing not found"
 msgstr "Deiling fannst ekki"
 
-#: src/big_remote_play/ui/host_view.py:1272
+#: src/big_remote_play/ui/host_view.py:1289
 msgid "Sharing now"
 msgstr "Deilir núna"
 
@@ -9439,7 +9471,7 @@ msgstr "Deilir núna"
 msgid "Sharing program is missing"
 msgstr "Deiliforritið vantar"
 
-#: src/big_remote_play/ui/host_view.py:2342
+#: src/big_remote_play/ui/host_view.py:2418
 #, python-brace-format
 msgid ""
 "Sharing restarts with {capture}; devices playing now reconnect by themselves "
@@ -9456,11 +9488,11 @@ msgid "Sharing sections"
 msgstr "Hlutar deilingar"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1287
-#: src/big_remote_play/ui/host_view.py:4959
+#: src/big_remote_play/ui/host_view.py:5057
 msgid "Sharing stopped"
 msgstr "Deilingu hætt"
 
-#: src/big_remote_play/ui/host_view.py:1771
+#: src/big_remote_play/ui/host_view.py:1788
 msgid ""
 "Sharing stopped so nothing else on this computer is shown. Open the game "
 "again to share it."
@@ -9468,20 +9500,20 @@ msgstr ""
 "Deilingu var hætt svo að ekkert annað frá þessari tölvu sjáist. Opnaðu "
 "leikinn aftur til að deila honum."
 
-#: src/big_remote_play/ui/host_view.py:1773
-#: src/big_remote_play/ui/host_view.py:1777
-#: src/big_remote_play/ui/host_view.py:1778
+#: src/big_remote_play/ui/host_view.py:1790
+#: src/big_remote_play/ui/host_view.py:1794
+#: src/big_remote_play/ui/host_view.py:1795
 msgid "Sharing stopped to protect your privacy"
 msgstr "Deilingu hætt til að vernda friðhelgi þína"
 
-#: src/big_remote_play/ui/host_view.py:565
-#: src/big_remote_play/ui/host_view.py:1727
+#: src/big_remote_play/ui/host_view.py:567
+#: src/big_remote_play/ui/host_view.py:1744
 msgid ""
 "Sharing the whole screen also shows notifications and other open windows."
 msgstr "Deiling alls skjásins sýnir einnig tilkynningar og aðra opna glugga."
 
-#: src/big_remote_play/ui/host_view.py:338
-#: src/big_remote_play/ui/host_view.py:3905
+#: src/big_remote_play/ui/host_view.py:340
+#: src/big_remote_play/ui/host_view.py:3993
 msgid "Sharing. Other devices can connect now."
 msgstr "Deilir. Önnur tæki geta tengst núna."
 
@@ -9497,11 +9529,11 @@ msgstr "Skarpari mynd"
 msgid "Shortcuts & Instructions"
 msgstr "Flýtilyklar og leiðbeiningar"
 
-#: src/big_remote_play/ui/host_view.py:686
+#: src/big_remote_play/ui/host_view.py:688
 msgid "Show a number on every connected screen"
 msgstr "Sýna númer á hverjum tengdum skjá"
 
-#: src/big_remote_play/ui/host_view.py:1485
+#: src/big_remote_play/ui/host_view.py:1502
 msgid "Show all open windows"
 msgstr "Sýna alla opna glugga"
 
@@ -9527,7 +9559,7 @@ msgstr ""
 msgid "Show or hide the keyboard"
 msgstr "Sýna eða fela lyklaborðið"
 
-#: src/big_remote_play/ui/host_view.py:3807
+#: src/big_remote_play/ui/host_view.py:3891
 #, python-brace-format
 msgid "Show or hide the {field} value"
 msgstr "Sýna eða fela gildið {field}"
@@ -9536,7 +9568,7 @@ msgstr "Sýna eða fela gildið {field}"
 msgid "Show performance statistics during streaming"
 msgstr "Sýna afkastatölfræði meðan streymt er"
 
-#: src/big_remote_play/ui/host_view.py:2340
+#: src/big_remote_play/ui/host_view.py:2416
 msgid "Show the mouse pointer"
 msgstr "Sýna músarbendilinn"
 
@@ -9557,7 +9589,7 @@ msgstr "Sýnir það sem þessi tölva veit. Athugaðu API-aðgang undir Ítarle
 msgid "Shows a warning when the network becomes unstable or too slow."
 msgstr "Sýnir viðvörun þegar netið verður óstöðugt eða of hægt."
 
-#: src/big_remote_play/ui/host_view.py:1097
+#: src/big_remote_play/ui/host_view.py:1114
 msgid "Shows the ports first; your password is requested"
 msgstr "Sýnir gáttirnar fyrst; beðið er um lykilorðið þitt"
 
@@ -9678,7 +9710,7 @@ msgid "Software"
 msgstr "Hugbúnaður"
 
 #. TRANSLATORS: video encoding on the processor instead of the graphics card.
-#: src/big_remote_play/ui/host_view.py:533
+#: src/big_remote_play/ui/host_view.py:535
 msgid "Software (CPU)"
 msgstr "Hugbúnaður (örgjörvi)"
 
@@ -9714,12 +9746,12 @@ msgstr "Eitthvað svarar þar, en það er ekki Headscale-miðlari."
 msgid "Somewhere else"
 msgstr "Annars staðar"
 
-#: src/big_remote_play/ui/host_view.py:1277
-#: src/big_remote_play/ui/host_view.py:1346
+#: src/big_remote_play/ui/host_view.py:1294
+#: src/big_remote_play/ui/host_view.py:1363
 msgid "Sound"
 msgstr "Hljóð"
 
-#: src/big_remote_play/ui/host_view.py:786
+#: src/big_remote_play/ui/host_view.py:788
 msgid "Sound for the other computer"
 msgstr "Hljóð fyrir hina tölvuna"
 
@@ -9731,7 +9763,7 @@ msgstr ""
 "Hljóð frá leikjatölvunni tapast á leiðinni. Tenging með snúru eða minna álag "
 "á tengingunni hjálpar."
 
-#: src/big_remote_play/ui/host_view.py:575
+#: src/big_remote_play/ui/host_view.py:577
 msgid "Source"
 msgstr "Uppruni"
 
@@ -9784,23 +9816,23 @@ msgstr "Ræsa þjónustu"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 634
 #: src/big_remote_play/host/health_checks.py:278
-#: src/big_remote_play/ui/host_view.py:960
-#: src/big_remote_play/ui/host_view.py:964
-#: src/big_remote_play/ui/host_view.py:967
-#: src/big_remote_play/ui/host_view.py:970
-#: src/big_remote_play/ui/host_view.py:3955
-#: src/big_remote_play/ui/host_view.py:3957
-#: src/big_remote_play/ui/host_view.py:3963
+#: src/big_remote_play/ui/host_view.py:962
+#: src/big_remote_play/ui/host_view.py:966
+#: src/big_remote_play/ui/host_view.py:969
+#: src/big_remote_play/ui/host_view.py:972
+#: src/big_remote_play/ui/host_view.py:4043
+#: src/big_remote_play/ui/host_view.py:4045
+#: src/big_remote_play/ui/host_view.py:4051
 #: src/big_remote_play/ui/support_center.py:65
 msgid "Start sharing"
 msgstr "Hefja deilingu"
 
-#: src/big_remote_play/ui/host_view.py:5361
+#: src/big_remote_play/ui/host_view.py:5459
 msgid "Start sharing first to browse this PC."
 msgstr "Byrjaðu fyrst að deila til að fletta þessari tölvu."
 
-#: src/big_remote_play/ui/host_view.py:2121
-#: src/big_remote_play/ui/host_view.py:3295
+#: src/big_remote_play/ui/host_view.py:2197
+#: src/big_remote_play/ui/host_view.py:3371
 msgid ""
 "Start sharing first. Then choose this computer in Moonlight on the other "
 "device."
@@ -9820,13 +9852,13 @@ msgid "Start sharing once: the password is created and saved by itself."
 msgstr ""
 "Hefðu deilingu einu sinni: lykilorðið er búið til og vistað sjálfkrafa."
 
-#: src/big_remote_play/ui/host_view.py:970
-#: src/big_remote_play/ui/host_view.py:3963
+#: src/big_remote_play/ui/host_view.py:972
+#: src/big_remote_play/ui/host_view.py:4051
 msgid "Start sharing the game from this PC"
 msgstr "Byrja að deila leiknum frá þessari tölvu"
 
-#: src/big_remote_play/ui/host_view.py:3567
-#: src/big_remote_play/ui/host_view.py:3971
+#: src/big_remote_play/ui/host_view.py:3651
+#: src/big_remote_play/ui/host_view.py:4059
 msgid "Start sharing to show paired devices"
 msgstr "Byrja að deila til að sýna pöruð tæki"
 
@@ -9834,6 +9866,10 @@ msgstr "Byrja að deila til að sýna pöruð tæki"
 #: src/big_remote_play/host/health_checks.py:421
 msgid "Start sharing, then press Check again."
 msgstr "Hefðu deilingu og ýttu síðan á „Athuga aftur“."
+
+#: src/big_remote_play/ui/host_view.py:1075
+msgid "Start the shared game on this computer now"
+msgstr "Ræsa deilda leikinn á þessari tölvu núna"
 
 #: src/big_remote_play/ui/remote_connection.py:544
 msgid "Start to connect"
@@ -9844,7 +9880,7 @@ msgstr "Byrja að tengjast"
 msgid "Start with the guided setup"
 msgstr "Byrjaðu á uppsetningu með leiðsögn"
 
-#: src/big_remote_play/ui/host_view.py:319
+#: src/big_remote_play/ui/host_view.py:321
 msgid "Starting Sunshine and preparing the picture and sound…"
 msgstr "Ræsi Sunshine og undirbý mynd og hljóð…"
 
@@ -9852,7 +9888,7 @@ msgstr "Ræsi Sunshine og undirbý mynd og hljóð…"
 msgid "Starting ZeroTier…"
 msgstr "Ræsi ZeroTier…"
 
-#: src/big_remote_play/ui/host_view.py:3846
+#: src/big_remote_play/ui/host_view.py:3930
 msgid "Starting game sharing…"
 msgstr "Hef deilingu leiks…"
 
@@ -9865,8 +9901,8 @@ msgstr ""
 "þessari tölvu."
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing starts.
-#: src/big_remote_play/ui/host_view.py:318
 #: src/big_remote_play/ui/host_view.py:320
+#: src/big_remote_play/ui/host_view.py:322
 #: src/big_remote_play/ui/input_priority.py:272
 #: src/big_remote_play/ui/private_network_view.py:788
 #: src/big_remote_play/ui/remote_connection.py:267
@@ -9888,7 +9924,7 @@ msgid "State unknown"
 msgstr "Staða óþekkt"
 
 #. TRANSLATORS: state of this computer over the secure connection: other devices can connect now.
-#: src/big_remote_play/ui/host_view.py:121
+#: src/big_remote_play/ui/host_view.py:123
 msgid "Status"
 msgstr "Staða"
 
@@ -9902,7 +9938,7 @@ msgstr "Staða óþekkt"
 msgid "Status: {status}"
 msgstr "Staða: {status}"
 
-#: src/big_remote_play/ui/host_view.py:853
+#: src/big_remote_play/ui/host_view.py:855
 msgid "Steam Remote Play"
 msgstr "Steam Remote Play"
 
@@ -9910,7 +9946,7 @@ msgstr "Steam Remote Play"
 msgid "Steam is not installed on this computer."
 msgstr "Steam er ekki uppsett á þessari tölvu."
 
-#: src/big_remote_play/ui/host_view.py:4360
+#: src/big_remote_play/ui/host_view.py:4448
 msgid "Steam is not recording sound"
 msgstr "Steam tekur ekki upp hljóð"
 
@@ -9969,7 +10005,7 @@ msgstr "Víðóma"
 msgid "Stereo · This computer only"
 msgstr "Víðóma · Aðeins þessi tölva"
 
-#: src/big_remote_play/ui/host_view.py:4105
+#: src/big_remote_play/ui/host_view.py:4193
 #, python-brace-format
 msgid ""
 "Still closed: {ports}. Another device may use them, or the router refuses "
@@ -9995,14 +10031,14 @@ msgstr "Kyrrmynd"
 msgid "Stop"
 msgstr "Stöðva"
 
-#: src/big_remote_play/ui/host_view.py:3846
-#: src/big_remote_play/ui/host_view.py:3894
-#: src/big_remote_play/ui/host_view.py:3896
-#: src/big_remote_play/ui/host_view.py:3902
+#: src/big_remote_play/ui/host_view.py:3930
+#: src/big_remote_play/ui/host_view.py:3982
+#: src/big_remote_play/ui/host_view.py:3984
+#: src/big_remote_play/ui/host_view.py:3990
 msgid "Stop sharing"
 msgstr "Stöðva deilingu"
 
-#: src/big_remote_play/ui/host_view.py:3902
+#: src/big_remote_play/ui/host_view.py:3990
 msgid "Stop sharing the game from this PC"
 msgstr "Hætta að deila leiknum frá þessari tölvu"
 
@@ -10013,8 +10049,8 @@ msgstr "Stöðva {name}?"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 513
 #. TRANSLATORS: short state next to Share, Connect or Connect your devices in the sidebar: nothing active.
-#: src/big_remote_play/ui/host_view.py:1017
-#: src/big_remote_play/ui/host_view.py:3938
+#: src/big_remote_play/ui/host_view.py:1019
+#: src/big_remote_play/ui/host_view.py:4026
 #: src/big_remote_play/ui/main_window.py:1601
 #: src/big_remote_play/ui/service_status_card.py:71
 #: src/big_remote_play/ui/service_status_card.py:90
@@ -10026,13 +10062,13 @@ msgstr "Stöðvað"
 msgid "Stopped looking for new devices"
 msgstr "Hætt að leita að nýjum tækjum"
 
-#: src/big_remote_play/ui/host_view.py:4881
+#: src/big_remote_play/ui/host_view.py:4979
 msgid "Stopping server…"
 msgstr "Stöðva miðlarann…"
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing stops.
-#: src/big_remote_play/ui/host_view.py:318
 #: src/big_remote_play/ui/host_view.py:320
+#: src/big_remote_play/ui/host_view.py:322
 #: src/big_remote_play/ui/remote_connection.py:267
 #: src/big_remote_play/ui/task_activity.py:88
 msgid "Stopping…"
@@ -10063,12 +10099,12 @@ msgstr "Sunshine, hýsill fyrir leikjastreymi"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 264
-#: src/big_remote_play/ui/host_view.py:5232
+#: src/big_remote_play/ui/host_view.py:5330
 msgid "Sunshine Logs"
 msgstr "Annálar Sunshine"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 113
-#: src/big_remote_play/ui/host_view.py:560
+#: src/big_remote_play/ui/host_view.py:562
 msgid "Sunshine Offline"
 msgstr "Sunshine ótengt"
 
@@ -10080,7 +10116,7 @@ msgstr "Keyrsluumhverfi Sunshine"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 264
-#: src/big_remote_play/ui/host_view.py:2850
+#: src/big_remote_play/ui/host_view.py:2926
 msgid "Sunshine User"
 msgstr "Notandi Sunshine"
 
@@ -10101,7 +10137,7 @@ msgstr ""
 msgid "Sunshine can create its virtual input devices."
 msgstr "Sunshine getur búið til sýndarinntakstæki sín."
 
-#: src/big_remote_play/ui/host_view.py:2246
+#: src/big_remote_play/ui/host_view.py:2322
 #, python-brace-format
 msgid ""
 "Sunshine cannot create their virtual controller: this user cannot open "
@@ -10127,7 +10163,7 @@ msgstr ""
 msgid "Sunshine captures the screen with {method}."
 msgstr "Sunshine tekur upp skjáinn með {method}."
 
-#: src/big_remote_play/ui/host_view.py:3100
+#: src/big_remote_play/ui/host_view.py:3176
 msgid ""
 "Sunshine chooses compatible capture and encoding at startup. You can still "
 "set a video bitrate ceiling."
@@ -10147,7 +10183,7 @@ msgstr ""
 "Sunshine velur skjákortið þegar deiling hefst. Án skjákorts notar myndbandið "
 "örgjörvann og myndin gæti orðið hægari."
 
-#: src/big_remote_play/ui/host_view.py:176
+#: src/big_remote_play/ui/host_view.py:178
 msgid "Sunshine could not create the controller"
 msgstr "Sunshine gat ekki búið til leikjastýringuna"
 
@@ -10162,28 +10198,28 @@ msgstr ""
 "{devices}. Notandinn þinn má ekki enn opna það: heimildin sem pakki Sunshine "
 "setur upp tekur aðeins gildi þegar tölvan ræsist."
 
-#: src/big_remote_play/ui/host_view.py:2917
+#: src/big_remote_play/ui/host_view.py:2993
 msgid ""
 "Sunshine did not accept the new password. Start sharing, then try again."
 msgstr ""
 "Sunshine samþykkti ekki nýja lykilorðið. Hefðu deilingu og reyndu svo aftur."
 
-#: src/big_remote_play/ui/host_view.py:2910
+#: src/big_remote_play/ui/host_view.py:2986
 msgid ""
 "Sunshine did not accept this user and password. Check them and try again."
 msgstr ""
 "Sunshine samþykkti ekki þetta notandanafn og lykilorð. Athugaðu þau og "
 "reyndu aftur."
 
-#: src/big_remote_play/ui/host_view.py:2919
+#: src/big_remote_play/ui/host_view.py:2995
 msgid "Sunshine did not answer. Start sharing first, then try again."
 msgstr "Sunshine svaraði ekki. Hefðu deilingu fyrst og reyndu svo aftur."
 
-#: src/big_remote_play/ui/host_view.py:2807
+#: src/big_remote_play/ui/host_view.py:2883
 msgid "Sunshine did not answer. The request ends by itself when it expires."
 msgstr "Sunshine svaraði ekki. Beiðninni lýkur sjálfkrafa þegar hún rennur út."
 
-#: src/big_remote_play/ui/host_view.py:2999
+#: src/big_remote_play/ui/host_view.py:3075
 msgid ""
 "Sunshine did not close it. Try again, or stop sharing and start it again."
 msgstr ""
@@ -10213,7 +10249,7 @@ msgstr "Sunshine gat ekki tilkynnt útgáfu sína"
 msgid "Sunshine failed to start (exit code {code}).\n"
 msgstr "Ekki tókst að ræsa Sunshine (lokakóði {code}).\n"
 
-#: src/big_remote_play/ui/host_view.py:5005
+#: src/big_remote_play/ui/host_view.py:5103
 #, python-brace-format
 msgid ""
 "Sunshine failed to start.\n"
@@ -10230,8 +10266,8 @@ msgstr ""
 "Ef vandinn stafar af ákvæðum (söfn vantar) skaltu prófa hnappinn „Laga "
 "ákvæði“."
 
-#: src/big_remote_play/ui/host_view.py:1130
-#: src/big_remote_play/ui/host_view.py:2330
+#: src/big_remote_play/ui/host_view.py:1147
+#: src/big_remote_play/ui/host_view.py:2406
 msgid ""
 "Sunshine found no way to capture or encode the screen. Restart sharing and "
 "answer the desktop's screen-sharing questions right away."
@@ -10265,7 +10301,7 @@ msgid "Sunshine is installed. Start sharing to let another device connect."
 msgstr ""
 "Sunshine er uppsett. Hefðu deilingu til að leyfa öðru tæki að tengjast."
 
-#: src/big_remote_play/ui/host_view.py:335
+#: src/big_remote_play/ui/host_view.py:337
 msgid ""
 "Sunshine is not answering yet. If the desktop asks which screen to share, "
 "choose one; otherwise Support → Server log shows why."
@@ -10281,7 +10317,7 @@ msgstr "Sunshine er ekki tiltækt."
 
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 115
-#: src/big_remote_play/ui/host_view.py:5043
+#: src/big_remote_play/ui/host_view.py:5141
 #: src/big_remote_play/ui/main_window.py:1520
 #: src/big_remote_play/ui/sunshine_preferences.py:436
 msgid "Sunshine is not running."
@@ -10315,13 +10351,13 @@ msgstr ""
 "Sunshine bíður eftir tækjum. Önnur tölva eða sími með Moonlight getur fundið "
 "þessa tölvu og tengst."
 
-#: src/big_remote_play/ui/host_view.py:850
+#: src/big_remote_play/ui/host_view.py:852
 msgid "Sunshine log"
 msgstr "Atvikaskrá Sunshine"
 
-#: src/big_remote_play/ui/host_view.py:1391
-#: src/big_remote_play/ui/host_view.py:2832
-#: src/big_remote_play/ui/host_view.py:2852
+#: src/big_remote_play/ui/host_view.py:1408
+#: src/big_remote_play/ui/host_view.py:2908
+#: src/big_remote_play/ui/host_view.py:2928
 msgid "Sunshine password"
 msgstr "Lykilorð Sunshine"
 
@@ -10330,11 +10366,11 @@ msgstr "Lykilorð Sunshine"
 msgid "Sunshine port settings"
 msgstr "Tengistillingar Sunshine"
 
-#: src/big_remote_play/ui/host_view.py:849
+#: src/big_remote_play/ui/host_view.py:851
 msgid "Sunshine recording level"
 msgstr "Upptökustyrkur Sunshine"
 
-#: src/big_remote_play/ui/host_view.py:848
+#: src/big_remote_play/ui/host_view.py:850
 msgid "Sunshine records now"
 msgstr "Sunshine tekur nú upp"
 
@@ -10350,11 +10386,11 @@ msgid "Sunshine rejected the credentials"
 msgstr "Sunshine hafnaði innskráningarupplýsingunum"
 
 #: src/big_remote_play/host/health_checks.py:151
-#: src/big_remote_play/ui/host_view.py:2175
+#: src/big_remote_play/ui/host_view.py:2251
 msgid "Sunshine rejected the saved password"
 msgstr "Sunshine hafnaði vistaða lykilorðinu"
 
-#: src/big_remote_play/ui/host_view.py:2408
+#: src/big_remote_play/ui/host_view.py:2484
 msgid ""
 "Sunshine rejected the saved password. Enter the current one to approve "
 "devices."
@@ -10366,7 +10402,7 @@ msgstr ""
 msgid "Sunshine reports no problem drawing the pointer."
 msgstr "Sunshine tilkynnir engin vandamál við að teikna bendilinn."
 
-#: src/big_remote_play/ui/host_view.py:2314
+#: src/big_remote_play/ui/host_view.py:2390
 #, python-brace-format
 msgid ""
 "Sunshine reports that it cannot capture the pointer with its automatic "
@@ -10393,7 +10429,7 @@ msgstr ""
 "Sunshine tilkynnir að það geti ekki tekið upp bendilinn. Í Moonlight biður "
 "Ctrl+Alt+Shift+N Sunshine um að teikna hann aftur."
 
-#: src/big_remote_play/ui/host_view.py:2320
+#: src/big_remote_play/ui/host_view.py:2396
 msgid ""
 "Sunshine reports that it cannot capture the pointer. Support → Common "
 "problems explains what to try."
@@ -10412,7 +10448,7 @@ msgstr ""
 "Sunshine deilir þessari tölvu. Settu það upp til að deila leikjum og "
 "skjáborðinu."
 
-#: src/big_remote_play/ui/host_view.py:881
+#: src/big_remote_play/ui/host_view.py:883
 msgid ""
 "Sunshine's administration panel is never opened, and every new device still "
 "needs your PIN. It does not work behind CGNAT or a second router; the result "
@@ -10445,7 +10481,7 @@ msgstr ""
 "Lykilorð Sunshine er aðeins í minni. Eftir að Big Remote Play lokast verður "
 "aftur beðið um það þegar tæki er samþykkt."
 
-#: src/big_remote_play/ui/host_view.py:2170
+#: src/big_remote_play/ui/host_view.py:2246
 msgid "Sunshine's password is needed to approve devices"
 msgstr "Lykilorð Sunshine þarf til að samþykkja tæki"
 
@@ -10458,8 +10494,8 @@ msgstr ""
 msgid "Sunshine's ports are reachable from the local and private networks."
 msgstr "Hægt er að ná í gáttir Sunshine frá staðarnetinu og einkanetunum."
 
-#: src/big_remote_play/ui/host_view.py:4299
-#: src/big_remote_play/ui/host_view.py:4303
+#: src/big_remote_play/ui/host_view.py:4387
+#: src/big_remote_play/ui/host_view.py:4391
 msgid ""
 "Sunshine's recording had been muted or turned down in this computer's sound "
 "settings; Big Remote Play turned it back up."
@@ -10475,7 +10511,7 @@ msgstr ""
 "Skjáupptaka Sunshine getur ekki teiknað bendilinn á þessari tölvu. Önnur "
 "upptökuaðferð getur það."
 
-#: src/big_remote_play/ui/host_view.py:169
+#: src/big_remote_play/ui/host_view.py:171
 msgid ""
 "Sunshine's settings do not accept controllers from the other computer. Turn "
 "on “Enable Gamepad Input” in Share → Support → Advanced server settings."
@@ -10484,7 +10520,7 @@ msgstr ""
 "Kveiktu á „Virkja inntak leikjastýringar“ undir Deila → Aðstoð → Ítarlegar "
 "stillingar miðlara."
 
-#: src/big_remote_play/ui/host_view.py:5705
+#: src/big_remote_play/ui/host_view.py:5803
 msgid ""
 "Sunshine's settings file could not be read, so it was left as it is. Check "
 "its permissions or contents."
@@ -10492,7 +10528,7 @@ msgstr ""
 "Ekki tókst að lesa stillingaskrá Sunshine og því var hún látin óbreytt. "
 "Athugaðu heimildir hennar eða innihald."
 
-#: src/big_remote_play/ui/host_view.py:2841
+#: src/big_remote_play/ui/host_view.py:2917
 msgid ""
 "Sunshine, the program that shares this computer, needs an administrator "
 "password. You do not need to remember it for normal use."
@@ -10502,7 +10538,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 332
-#: src/big_remote_play/ui/host_view.py:1448
+#: src/big_remote_play/ui/host_view.py:1465
 msgid "Support"
 msgstr "Aðstoð"
 
@@ -10560,16 +10596,16 @@ msgstr "Skipta yfir í {name}"
 msgid "Switching to {name}…"
 msgstr "Skipti yfir í {name}…"
 
-#: src/big_remote_play/ui/host_view.py:4312
-#: src/big_remote_play/ui/host_view.py:4335
+#: src/big_remote_play/ui/host_view.py:4400
+#: src/big_remote_play/ui/host_view.py:4423
 msgid "System audio unavailable"
 msgstr "Kerfishljóð ekki tiltækt"
 
-#: src/big_remote_play/ui/host_view.py:4331
+#: src/big_remote_play/ui/host_view.py:4419
 msgid "System audio unavailable: no output device was found."
 msgstr "Kerfishljóð ekki tiltækt: ekkert úttakstæki fannst."
 
-#: src/big_remote_play/ui/host_view.py:4457
+#: src/big_remote_play/ui/host_view.py:4545
 msgid "System audio unavailable: there is no output to test."
 msgstr "Kerfishljóð ekki tiltækt: ekkert úttak er til að prófa."
 
@@ -10631,7 +10667,7 @@ msgstr "Tailscale samþykkti ekki breytinguna. Reyndu aftur."
 msgid "Tailscale download page"
 msgstr "Niðurhalssíða Tailscale"
 
-#: src/big_remote_play/ui/host_view.py:2204
+#: src/big_remote_play/ui/host_view.py:2280
 msgid "Tailscale or Headscale"
 msgstr "Tailscale eða Headscale"
 
@@ -10663,7 +10699,7 @@ msgstr "Pikka með einum fingri"
 msgid "Tap with three fingers"
 msgstr "Pikka með þremur fingrum"
 
-#: src/big_remote_play/ui/host_view.py:842
+#: src/big_remote_play/ui/host_view.py:844
 msgid "Technical audio details"
 msgstr "Tæknilegar upplýsingar um hljóð"
 
@@ -10684,12 +10720,12 @@ msgstr "Tæknilegar upplýsingar. Ekki er þörf á þeim í daglegri notkun."
 msgid "Technical details: {detail}"
 msgstr "Tæknilegar upplýsingar: {detail}"
 
-#: src/big_remote_play/ui/host_view.py:835
+#: src/big_remote_play/ui/host_view.py:837
 msgid "Test"
 msgstr "Prófa"
 
-#: src/big_remote_play/ui/host_view.py:832
-#: src/big_remote_play/ui/host_view.py:836
+#: src/big_remote_play/ui/host_view.py:834
+#: src/big_remote_play/ui/host_view.py:838
 msgid "Test audio"
 msgstr "Prófa hljóð"
 
@@ -10845,7 +10881,7 @@ msgstr ""
 "samvinnuleiki — engir einkareknir vettvangar, engar takmarkanir, engin "
 "takmörk á hvaða leiki þú getur spilað."
 
-#: src/big_remote_play/ui/host_view.py:3738
+#: src/big_remote_play/ui/host_view.py:3822
 msgid "The Sunshine port is outside the supported range."
 msgstr "Tengi Sunshine er utan studds sviðs."
 
@@ -10888,7 +10924,7 @@ msgid ""
 msgstr ""
 "Stjórnandinn verður að deila hnútnum eða bjóða netfanginu þínu inn á netið."
 
-#: src/big_remote_play/ui/host_view.py:4598
+#: src/big_remote_play/ui/host_view.py:4686
 msgid "The app command is not valid. Check its quotation marks and try again."
 msgstr "Skipun forritsins er ógild. Athugaðu gæsalappirnar og reyndu aftur."
 
@@ -10927,7 +10963,7 @@ msgstr "Ekki tókst að keyra athuganirnar"
 msgid "The checks could not run."
 msgstr "Ekki tókst að keyra athuganirnar."
 
-#: src/big_remote_play/ui/host_view.py:3685
+#: src/big_remote_play/ui/host_view.py:3769
 msgid ""
 "The chosen device plays the sound here too. Choose Automatic to share "
 "without playing it here."
@@ -10951,7 +10987,7 @@ msgstr "Tölvan birtist í tækjalista þessa nets."
 msgid "The computer seems to be offline"
 msgstr "Tölvan virðist vera ótengd"
 
-#: src/big_remote_play/ui/host_view.py:4378
+#: src/big_remote_play/ui/host_view.py:4466
 msgid "The connected client asked Sunshine not to play sound on this computer."
 msgstr "Tengdi biðlarinn bað Sunshine um að spila ekki hljóð á þessari tölvu."
 
@@ -10959,7 +10995,7 @@ msgstr "Tengdi biðlarinn bað Sunshine um að spila ekki hljóð á þessari t�
 msgid "The connection is slow"
 msgstr "Tengingin er hæg"
 
-#: src/big_remote_play/ui/host_view.py:2697
+#: src/big_remote_play/ui/host_view.py:2773
 #, python-brace-format
 msgid "The connection request from {name} expired."
 msgstr "Tengingarbeiðnin frá {name} rann út."
@@ -11001,7 +11037,7 @@ msgstr ""
 "Skjáborðið og gerð setunnar ráða því hvernig Sunshine getur tekið upp "
 "skjáinn og teiknað músarbendilinn. Bæði Wayland og X11 virka."
 
-#: src/big_remote_play/ui/host_view.py:2346
+#: src/big_remote_play/ui/host_view.py:2422
 msgid "The desktop asks once which screen to share; choose the same screen."
 msgstr "Skjáborðið spyr einu sinni hvaða skjá eigi að deila; veldu sama skjá."
 
@@ -11059,7 +11095,7 @@ msgid "The firewall"
 msgstr "Eldveggurinn"
 
 #: src/big_remote_play/host/health_checks.py:429
-#: src/big_remote_play/ui/host_view.py:1088
+#: src/big_remote_play/ui/host_view.py:1105
 msgid "The firewall blocks other computers"
 msgstr "Eldveggurinn lokar á aðrar tölvur"
 
@@ -11071,7 +11107,7 @@ msgstr ""
 "Eldveggurinn ræður því hvort aðrar tölvur ná sambandi við Sunshine. Reglur "
 "hans eru aðeins bornar saman við gáttir Sunshine meðan deilt er."
 
-#: src/big_remote_play/ui/host_view.py:3761
+#: src/big_remote_play/ui/host_view.py:3845
 #, python-brace-format
 msgid "The firewall helper was not found: {path}"
 msgstr "Hjálparforrit eldveggsins fannst ekki: {path}"
@@ -11080,11 +11116,11 @@ msgstr "Hjálparforrit eldveggsins fannst ekki: {path}"
 msgid "The firewall lets other computers in"
 msgstr "Eldveggurinn hleypir öðrum tölvum inn"
 
-#: src/big_remote_play/ui/host_view.py:3769
+#: src/big_remote_play/ui/host_view.py:3853
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Eldveggurinn leyfir nú gáttir Sunshine."
 
-#: src/big_remote_play/ui/host_view.py:3741
+#: src/big_remote_play/ui/host_view.py:3825
 #, python-brace-format
 msgid ""
 "The firewall will allow incoming TCP {tcp} and UDP {udp}, plus 5353/UDP "
@@ -11147,16 +11183,16 @@ msgstr ""
 "Skjáupptaka leikjatölvunnar sleppir honum; Big Remote Play velur upptöku sem "
 "teiknar hann"
 
-#: src/big_remote_play/ui/host_view.py:1762
-#: src/big_remote_play/ui/host_view.py:1763
+#: src/big_remote_play/ui/host_view.py:1779
+#: src/big_remote_play/ui/host_view.py:1780
 msgid ""
 "The game closed before sharing started. Open it again, then select Refresh."
 msgstr ""
 "Leikurinn lokaðist áður en deiling hófst. Opnaðu hann aftur og veldu svo "
 "Endurnýja."
 
-#: src/big_remote_play/ui/host_view.py:4297
-#: src/big_remote_play/ui/host_view.py:4366
+#: src/big_remote_play/ui/host_view.py:4385
+#: src/big_remote_play/ui/host_view.py:4454
 msgid "The game is not playing sound right now."
 msgstr "Leikurinn spilar ekkert hljóð núna."
 
@@ -11173,7 +11209,7 @@ msgstr ""
 msgid "The game library was not changed. It was left as it was."
 msgstr "Leikjasafninu var ekki breytt. Það var látið óbreytt."
 
-#: src/big_remote_play/ui/host_view.py:1774
+#: src/big_remote_play/ui/host_view.py:1791
 msgid ""
 "The game opened more than one window, so Big Remote Play could not tell "
 "which one to show. Close the extra window, then share again."
@@ -11185,11 +11221,15 @@ msgstr ""
 msgid "The game stays installed."
 msgstr "Leikurinn verður áfram uppsettur."
 
-#: src/big_remote_play/ui/host_view.py:1771
+#: src/big_remote_play/ui/host_view.py:1067
+msgid "The game was closed"
+msgstr "Leiknum var lokað"
+
+#: src/big_remote_play/ui/host_view.py:1788
 msgid "The game window closed"
 msgstr "Leikjaglugganum var lokað"
 
-#: src/big_remote_play/ui/host_view.py:1778
+#: src/big_remote_play/ui/host_view.py:1795
 msgid ""
 "The game window could no longer be captured on its own, so sharing stopped. "
 "Nothing else on this computer was shown."
@@ -11197,7 +11237,7 @@ msgstr ""
 "Ekki var lengur hægt að taka leikjagluggann upp einan og sér, svo deilingu "
 "var hætt. Ekkert annað frá þessari tölvu var sýnt."
 
-#: src/big_remote_play/ui/host_view.py:1759
+#: src/big_remote_play/ui/host_view.py:1776
 msgid "The game window was not confirmed, so sharing did not start."
 msgstr "Leikjaglugginn var ekki staðfestur, svo deiling hófst ekki."
 
@@ -11360,20 +11400,20 @@ msgstr "Aðgerðin mistókst."
 msgid "The operation took longer than expected."
 msgstr "Aðgerðin tók lengri tíma en búist var við."
 
-#: src/big_remote_play/ui/host_view.py:1954
+#: src/big_remote_play/ui/host_view.py:2029
 msgid ""
 "The other computer asks for the resolution and frame rate when it connects."
 msgstr "Hin tölvan biður um upplausn og rammatíðni þegar hún tengist."
 
-#: src/big_remote_play/ui/host_view.py:783
+#: src/big_remote_play/ui/host_view.py:785
 msgid "The other computer hears the sound this computer plays."
 msgstr "Hin tölvan heyrir hljóðið sem þessi tölva spilar."
 
-#: src/big_remote_play/ui/host_view.py:181
+#: src/big_remote_play/ui/host_view.py:183
 msgid "The other computer's controller is here"
 msgstr "Leikjastýring hinnar tölvunnar er komin"
 
-#: src/big_remote_play/ui/host_view.py:177
+#: src/big_remote_play/ui/host_view.py:179
 msgid ""
 "The other computer's controller reached Sunshine, but it could not create "
 "one here. Restart this computer once after installing or updating Sunshine, "
@@ -11389,7 +11429,7 @@ msgstr "Hitt tækið er í öðru húsi, annarri borg eða á öðru neti."
 
 #: src/big_remote_play/host/health_checks.py:373
 #: src/big_remote_play/host/health_checks.py:389
-#: src/big_remote_play/ui/host_view.py:1118
+#: src/big_remote_play/ui/host_view.py:1135
 msgid "The other device may not see the mouse pointer"
 msgstr "Hitt tækið sér hugsanlega ekki músarbendilinn"
 
@@ -11409,7 +11449,7 @@ msgstr ""
 "Hin uppsetningin kláraðist ekki. Tæknilegar upplýsingar segja hvað gerðist; "
 "þú getur reynt aftur hér."
 
-#: src/big_remote_play/ui/host_view.py:1248
+#: src/big_remote_play/ui/host_view.py:1265
 msgid ""
 "The other person picks this computer under Connect. If it is not listed, "
 "send them the connection information."
@@ -11450,7 +11490,7 @@ msgstr ""
 msgid "The password was not given."
 msgstr "Lykilorðið var ekki gefið upp."
 
-#: src/big_remote_play/ui/host_view.py:2943
+#: src/big_remote_play/ui/host_view.py:3019
 msgid "The passwords do not match."
 msgstr "Lykilorðin stemma ekki."
 
@@ -11502,7 +11542,7 @@ msgstr ""
 msgid "The phone's own keyboard has no Ctrl, Alt, Esc or function keys."
 msgstr "Eigið lyklaborð símans hefur hvorki Ctrl, Alt, Esc né aðgerðalykla."
 
-#: src/big_remote_play/ui/host_view.py:1129
+#: src/big_remote_play/ui/host_view.py:1146
 msgid "The picture could not start"
 msgstr "Ekki tókst að ræsa myndina"
 
@@ -11518,7 +11558,7 @@ msgstr ""
 "Bendillinn sem þú sérð er teiknaður inn í myndina af leikjatölvunni. Ef hann "
 "vantar skaltu opna Deila → Aðstoð → Músarbendilinn vantar."
 
-#: src/big_remote_play/ui/host_view.py:1766
+#: src/big_remote_play/ui/host_view.py:1783
 msgid ""
 "The private game screen could not start. Check that KDE Plasma "
 "(kwin_wayland) and the GStreamer plugins are installed."
@@ -11548,24 +11588,24 @@ msgstr ""
 "Beiðnin um aðild var send. Nú þarf eigandi netsins að veita þessari tölvu "
 "heimild. Hún tengist sjálfkrafa um leið og það er gert."
 
-#: src/big_remote_play/ui/host_view.py:4081
+#: src/big_remote_play/ui/host_view.py:4169
 msgid "The router could not be asked"
 msgstr "Ekki tókst að spyrja beininn"
 
-#: src/big_remote_play/ui/host_view.py:4090
-#: src/big_remote_play/ui/host_view.py:4094
+#: src/big_remote_play/ui/host_view.py:4178
+#: src/big_remote_play/ui/host_view.py:4182
 msgid "The router did not answer"
 msgstr "Beinirinn svaraði ekki"
 
-#: src/big_remote_play/ui/host_view.py:4104
+#: src/big_remote_play/ui/host_view.py:4192
 msgid "The router did not open every game port"
 msgstr "Beinirinn opnaði ekki öll leikjatengin"
 
-#: src/big_remote_play/ui/host_view.py:4093
+#: src/big_remote_play/ui/host_view.py:4181
 msgid "The router is not connected to the internet"
 msgstr "Beinirinn er ekki tengdur við internetið"
 
-#: src/big_remote_play/ui/host_view.py:4123
+#: src/big_remote_play/ui/host_view.py:4211
 msgid ""
 "The router's internet address is not the one the internet sees (CGNAT or a "
 "second router), so open ports cannot be reached. Use a private network (VPN) "
@@ -11623,14 +11663,14 @@ msgstr "Hætt var við leitina."
 msgid "The secure certificate could not be obtained."
 msgstr "Ekki tókst að fá öryggisvottorðið."
 
-#: src/big_remote_play/ui/host_view.py:4649
+#: src/big_remote_play/ui/host_view.py:4737
 msgid ""
 "The selected audio output is unavailable. Choose Automatic or reconnect the "
 "device."
 msgstr ""
 "Valið hljóðúttak er ekki tiltækt. Veldu Sjálfvirkt eða tengdu tækið aftur."
 
-#: src/big_remote_play/ui/host_view.py:4329
+#: src/big_remote_play/ui/host_view.py:4417
 msgid "The selected output is not connected. Reconnect it or choose Automatic."
 msgstr "Valið úttak er ekki tengt. Tengdu það aftur eða veldu Sjálfvirkt."
 
@@ -11745,7 +11785,7 @@ msgstr "Ekki tókst að lesa stöðu {name}."
 msgid "The stream did not start"
 msgstr "Streymið hófst ekki"
 
-#: src/big_remote_play/ui/host_view.py:2999
+#: src/big_remote_play/ui/host_view.py:3075
 msgid "The stream is still open"
 msgstr "Streymið er enn opið"
 
@@ -11759,7 +11799,7 @@ msgstr ""
 "geymir lykilorð Sunshine. Hún svaraði ekki í tæka tíð, yfirleitt vegna þess "
 "að hún er læst eða eigin gluggi hennar bíður eftir þér."
 
-#: src/big_remote_play/ui/host_view.py:3270
+#: src/big_remote_play/ui/host_view.py:3346
 msgid ""
 "The system keyring could not save the password. It works until you close Big "
 "Remote Play."
@@ -11768,12 +11808,12 @@ msgstr ""
 "Big Remote Play."
 
 #: src/big_remote_play/host/health_checks.py:168
-#: src/big_remote_play/ui/host_view.py:2185
+#: src/big_remote_play/ui/host_view.py:2261
 msgid "The system keyring did not answer"
 msgstr "Lyklakippa kerfisins svaraði ekki"
 
-#: src/big_remote_play/ui/host_view.py:2418
-#: src/big_remote_play/ui/host_view.py:3268
+#: src/big_remote_play/ui/host_view.py:2494
+#: src/big_remote_play/ui/host_view.py:3344
 msgid "The system keyring did not answer. It may be locked."
 msgstr "Lyklakippa kerfisins svaraði ekki. Hún gæti verið læst."
 
@@ -11793,7 +11833,7 @@ msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
 "Lyklakippa kerfisins er læst eða ekki tiltæk. Aflæstu henni og reyndu aftur."
 
-#: src/big_remote_play/ui/host_view.py:2181
+#: src/big_remote_play/ui/host_view.py:2257
 msgid ""
 "The system keyring is not available, so Big Remote Play cannot create one "
 "for you. Choose a password once; it works until you close Big Remote Play."
@@ -11802,12 +11842,12 @@ msgstr ""
 "lykilorð fyrir þig. Veldu lykilorð einu sinni; það virkar þar til þú lokar "
 "Big Remote Play."
 
-#: src/big_remote_play/ui/host_view.py:4459
+#: src/big_remote_play/ui/host_view.py:4547
 #, python-brace-format
 msgid "The tone could not be played on {output}."
 msgstr "Ekki tókst að spila tóninn á {output}."
 
-#: src/big_remote_play/ui/host_view.py:4475
+#: src/big_remote_play/ui/host_view.py:4563
 #, python-brace-format
 msgid ""
 "The tone did not reach the shared sound. Check the output volume and that "
@@ -11816,7 +11856,7 @@ msgstr ""
 "Tónninn barst ekki í deilda hljóðið. Athugaðu hljóðstyrk úttaksins og að "
 "{output} sé úttakið sem þú heyrir í."
 
-#: src/big_remote_play/ui/host_view.py:4462
+#: src/big_remote_play/ui/host_view.py:4550
 #, python-brace-format
 msgid ""
 "The tone reached the shared sound ({level:.0f} dB on {output}) and Sunshine "
@@ -11827,12 +11867,12 @@ msgstr ""
 "taka hann upp. Ef hitt tækið heyrir enn ekkert er vandinn í því tæki eða "
 "netinu."
 
-#: src/big_remote_play/ui/host_view.py:4473
+#: src/big_remote_play/ui/host_view.py:4561
 #, python-brace-format
 msgid "The tone reached the shared sound ({level:.0f} dB on {output})."
 msgstr "Tónninn barst í deilda hljóðið ({level:.0f} dB á {output})."
 
-#: src/big_remote_play/ui/host_view.py:4469
+#: src/big_remote_play/ui/host_view.py:4557
 msgid ""
 "The tone reached the shared sound, but Sunshine's recording is muted in this "
 "computer's sound settings."
@@ -11840,7 +11880,7 @@ msgstr ""
 "Tónninn barst í deilda hljóðið, en upptaka Sunshine er þögguð í "
 "hljóðstillingum þessarar tölvu."
 
-#: src/big_remote_play/ui/host_view.py:4465
+#: src/big_remote_play/ui/host_view.py:4553
 #, python-brace-format
 msgid ""
 "The tone reached this computer's sound ({level:.0f} dB on {output}). Only "
@@ -11849,14 +11889,14 @@ msgstr ""
 "Tónninn barst í hljóð þessarar tölvu ({level:.0f} dB á {output}). Aðeins "
 "hljóð leiksins er sent, svo hitt tækið heyrir ekki tóninn."
 
-#: src/big_remote_play/ui/host_view.py:4471
+#: src/big_remote_play/ui/host_view.py:4559
 #, python-brace-format
 msgid ""
 "The tone reached {output}, but Sunshine records another source: {source}."
 msgstr ""
 "Tónninn barst á {output}, en Sunshine tekur upp annan uppruna: {source}."
 
-#: src/big_remote_play/ui/host_view.py:2843
+#: src/big_remote_play/ui/host_view.py:2919
 msgid ""
 "The user and password of Sunshine on this computer, the ones of its web "
 "panel. Asked only once."
@@ -11868,7 +11908,7 @@ msgstr ""
 msgid "The whole screen"
 msgstr "Allur skjárinn"
 
-#: src/big_remote_play/ui/host_view.py:1760
+#: src/big_remote_play/ui/host_view.py:1777
 msgid ""
 "The window chosen in the system dialog is not the selected game. Try again "
 "and choose the same game."
@@ -11923,7 +11963,7 @@ msgstr ""
 "Þessar stillingar senda annaðhvort beiðni til leikjatölvunnar eða prófa "
 "tenginguna. Leikjatölvan getur hunsað beiðnir sem hún styður ekki."
 
-#: src/big_remote_play/ui/host_view.py:1238
+#: src/big_remote_play/ui/host_view.py:1255
 msgid "This PC did not appear in the list?"
 msgstr "Birtist þessi tölva ekki á listanum?"
 
@@ -11974,7 +12014,7 @@ msgstr "Þessi kóði er ekki heill"
 #: src/big_remote_play/ui/headscale_wizard.py:77
 #: src/big_remote_play/ui/headscale_wizard.py:309
 #: src/big_remote_play/ui/headscale_wizard.py:1298
-#: src/big_remote_play/ui/host_view.py:119
+#: src/big_remote_play/ui/host_view.py:121
 #: src/big_remote_play/ui/network_devices.py:174
 #: src/big_remote_play/ui/remote_connection.py:356
 #: src/big_remote_play/ui/zerotier_join.py:408
@@ -11995,7 +12035,7 @@ msgstr ""
 msgid "This computer can be in several ZeroTier networks."
 msgstr "Þessi tölva getur verið á mörgum ZeroTier-netum."
 
-#: src/big_remote_play/ui/host_view.py:1322
+#: src/big_remote_play/ui/host_view.py:1339
 msgid ""
 "This computer captures and encodes the game. Under Connect → Image, the "
 "other computer requests resolution, frame rate and video bitrate. The "
@@ -12054,7 +12094,7 @@ msgstr "Þessi tölva er tengd"
 msgid "This computer is connected."
 msgstr "Þessi tölva er tengd."
 
-#: src/big_remote_play/ui/host_view.py:4088
+#: src/big_remote_play/ui/host_view.py:4176
 msgid "This computer is not connected to a router."
 msgstr "Þessi tölva er ekki tengd við beini."
 
@@ -12136,7 +12176,7 @@ msgstr ""
 "Þessi tölva hættir að sjá tækin á „{name}“ þar til hún tengist aftur. Netinu "
 "er ekki eytt."
 
-#: src/big_remote_play/ui/host_view.py:1105
+#: src/big_remote_play/ui/host_view.py:1122
 msgid "This computer's controller comes first"
 msgstr "Leikjastýring þessarar tölvu kemur fyrst"
 
@@ -12144,7 +12184,7 @@ msgstr "Leikjastýring þessarar tölvu kemur fyrst"
 msgid "This computer's controller on the phone"
 msgstr "Fjarstýring þessarar tölvu í símanum"
 
-#: src/big_remote_play/ui/host_view.py:4129
+#: src/big_remote_play/ui/host_view.py:4217
 msgid "This computer's firewall blocks some game ports"
 msgstr "Eldveggur þessarar tölvu lokar á sum leikjatengi"
 
@@ -12178,7 +12218,7 @@ msgstr ""
 "Þetta skjáborð ({desktop}) tekur ekki við snertingu. Notaðu "
 "skjáfjarstýringuna."
 
-#: src/big_remote_play/ui/host_view.py:1761
+#: src/big_remote_play/ui/host_view.py:1778
 msgid ""
 "This desktop cannot share a single window. Update KDE Plasma, or choose Full "
 "Desktop."
@@ -12245,7 +12285,7 @@ msgstr ""
 "Þetta gerir kleift að framkvæma forgreiningu á hraðastýringu, sem kann að "
 "auka gæði á kostnað aukinnar kóðunarseinkunnar."
 
-#: src/big_remote_play/ui/host_view.py:2326
+#: src/big_remote_play/ui/host_view.py:2402
 msgid ""
 "This graphics card cannot pass the shared picture to its video encoder, so "
 "the other device sees a black screen. In Preferences → Image and capture, "
@@ -12453,7 +12493,7 @@ msgstr ""
 "Til að gera þetta úr Big Remote Play skaltu bæta við Tailscale API-"
 "aðgangstóka undir „API-aðgangur“."
 
-#: src/big_remote_play/ui/host_view.py:2493
+#: src/big_remote_play/ui/host_view.py:2569
 #: src/big_remote_play/ui/main_window.py:1275
 msgid ""
 "To play from this computer, Big Remote Play needs one more program. It "
@@ -12470,7 +12510,7 @@ msgstr ""
 "Til að spila um netið þurfa tölvurnar tvær að geta fundið hvor aðra. Big "
 "Remote Play getur sett þetta upp fyrir þig."
 
-#: src/big_remote_play/ui/host_view.py:2491
+#: src/big_remote_play/ui/host_view.py:2567
 #: src/big_remote_play/ui/main_window.py:1273
 msgid ""
 "To share this computer, Big Remote Play needs one more program. It installs "
@@ -12488,7 +12528,7 @@ msgstr "Í dag"
 msgid "Today at {time}"
 msgstr "Í dag kl. {time}"
 
-#: src/big_remote_play/ui/host_view.py:1364
+#: src/big_remote_play/ui/host_view.py:1381
 #: src/big_remote_play/ui/touch_controls.py:189
 msgid "Touch controls"
 msgstr "Snertistýringar"
@@ -12536,11 +12576,11 @@ msgstr "Traustir upprunar vefviðmóts"
 msgid "Try again"
 msgstr "Reyna aftur"
 
-#: src/big_remote_play/ui/host_view.py:4081
+#: src/big_remote_play/ui/host_view.py:4169
 msgid "Try again later, or forward the ports by hand (Connect without a VPN)."
 msgstr "Reyndu aftur síðar eða framsendu tengin handvirkt (Tengjast án VPN)."
 
-#: src/big_remote_play/ui/host_view.py:4094
+#: src/big_remote_play/ui/host_view.py:4182
 msgid "Try again later."
 msgstr "Reyndu aftur síðar."
 
@@ -12556,7 +12596,7 @@ msgstr "Reyndu aftur. Tæknilegu upplýsingarnar sýna hverju ZeroTier svaraði.
 msgid "Try again. The details are in Advanced."
 msgstr "Reyndu aftur. Nánar undir Ítarlegt."
 
-#: src/big_remote_play/ui/host_view.py:1081
+#: src/big_remote_play/ui/host_view.py:1098
 msgid "Try the keyring again"
 msgstr "Reyna lyklakippuna aftur"
 
@@ -12585,7 +12625,7 @@ msgstr "Kveikja"
 msgid "Turn on HTTPS with Caddy"
 msgstr "Kveikja á HTTPS með Caddy"
 
-#: src/big_remote_play/ui/host_view.py:4091
+#: src/big_remote_play/ui/host_view.py:4179
 msgid ""
 "Turn on UPnP in the router's settings (often under Network or NAT), then "
 "start sharing again. Or forward the ports by hand: Connect without a VPN."
@@ -12613,7 +12653,7 @@ msgstr "Gerð"
 msgid "Type a PIN"
 msgstr "Sláðu inn PIN-númer"
 
-#: src/big_remote_play/ui/host_view.py:1162
+#: src/big_remote_play/ui/host_view.py:1179
 msgid "Type the 4-digit PIN that Moonlight shows on the other device."
 msgstr "Sláðu inn 4 stafa PIN-númerið sem Moonlight sýnir á hinu tækinu."
 
@@ -12639,7 +12679,7 @@ msgstr ""
 "Sláðu inn tölustafina fjóra nákvæmlega eins og Moonlight sýnir þá og ýttu "
 "svo á Enter."
 
-#: src/big_remote_play/ui/host_view.py:3291
+#: src/big_remote_play/ui/host_view.py:3367
 msgid "Type the four digits shown on the other device."
 msgstr "Sláðu inn tölustafina fjóra sem birtast á hinu tækinu."
 
@@ -12685,11 +12725,11 @@ msgstr "Afar lítil töf"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 112
-#: src/big_remote_play/ui/host_view.py:4202
+#: src/big_remote_play/ui/host_view.py:4290
 msgid "Unavailable"
 msgstr "Ekki tiltækt"
 
-#: src/big_remote_play/ui/host_view.py:3715
+#: src/big_remote_play/ui/host_view.py:3799
 #, python-brace-format
 msgid "Unavailable: {device}"
 msgstr "Ekki tiltækt: {device}"
@@ -12702,7 +12742,7 @@ msgstr "Ekki tiltækt: {device}"
 # 147
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 215
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 226
-#: src/big_remote_play/ui/host_view.py:3124
+#: src/big_remote_play/ui/host_view.py:3200
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:256
 #: src/big_remote_play/utils/system_check.py:147
 #: src/big_remote_play/utils/system_check.py:150
@@ -12722,8 +12762,8 @@ msgstr "Óþekktur íhlutur: ${component}"
 # 147
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 215
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 226
-#: src/big_remote_play/ui/host_view.py:3625
-#: src/big_remote_play/ui/host_view.py:5117
+#: src/big_remote_play/ui/host_view.py:3709
+#: src/big_remote_play/ui/host_view.py:5215
 msgid "Unknown device"
 msgstr "Óþekkt tæki"
 
@@ -12744,7 +12784,7 @@ msgid "Unlock the system keyring if it asks, then press Save."
 msgstr ""
 "Opnaðu lyklakippu kerfisins ef hún biður um það og ýttu síðan á „Vista“."
 
-#: src/big_remote_play/ui/host_view.py:3382
+#: src/big_remote_play/ui/host_view.py:3458
 msgid "Unnamed device"
 msgstr "Ónefnt tæki"
 
@@ -12753,11 +12793,11 @@ msgstr "Ónefnt tæki"
 msgid "Unstable"
 msgstr "Óstöðug"
 
-#: src/big_remote_play/ui/host_view.py:774
+#: src/big_remote_play/ui/host_view.py:776
 msgid "Unstable network mode"
 msgstr "Stilling fyrir óstöðugt net"
 
-#: src/big_remote_play/ui/host_view.py:5422
+#: src/big_remote_play/ui/host_view.py:5520
 msgid "Up one level"
 msgstr "Upp um eitt stig"
 
@@ -12876,7 +12916,7 @@ msgstr "Nota annan miðlara"
 msgid "Use another tailnet"
 msgstr "Nota annað tailnet"
 
-#: src/big_remote_play/ui/host_view.py:1356
+#: src/big_remote_play/ui/host_view.py:1373
 msgid "Use automatic"
 msgstr "Nota sjálfvirkt"
 
@@ -12884,8 +12924,8 @@ msgstr "Nota sjálfvirkt"
 msgid "Use hardware decoding when available"
 msgstr "Nota vélbúnaðarafkóðun þegar hún er tiltæk"
 
-#: src/big_remote_play/ui/host_view.py:2309
-#: src/big_remote_play/ui/host_view.py:2317
+#: src/big_remote_play/ui/host_view.py:2385
+#: src/big_remote_play/ui/host_view.py:2393
 msgid "Use it"
 msgstr "Nota þetta"
 
@@ -12983,8 +13023,8 @@ msgstr "Notaðu þinn eigin Headscale-þjón. Ítarleg uppsetning."
 msgid "Use your own private Headscale server."
 msgstr "Notaðu þinn eigin Headscale-þjón."
 
-#: src/big_remote_play/ui/host_view.py:2310
-#: src/big_remote_play/ui/host_view.py:2318
+#: src/big_remote_play/ui/host_view.py:2386
+#: src/big_remote_play/ui/host_view.py:2394
 #, python-brace-format
 msgid "Use {capture}"
 msgstr "Nota {capture}"
@@ -13003,7 +13043,7 @@ msgstr "Notandi"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 636
 #: src/big_remote_play/host/sunshine_manager.py:773
-#: src/big_remote_play/ui/host_view.py:5537
+#: src/big_remote_play/ui/host_view.py:5635
 msgid "Username and password cannot be empty."
 msgstr "Notandanafn og lykilorð mega ekki vera auð."
 
@@ -13047,7 +13087,7 @@ msgid "VA-API Encoder (Linux)"
 msgstr "VA-API Kóðari (Linux)"
 
 #. TRANSLATORS: {device} is a render node name such as renderD129.
-#: src/big_remote_play/ui/host_view.py:526
+#: src/big_remote_play/ui/host_view.py:528
 #, python-brace-format
 msgid "VAAPI (device {device})"
 msgstr "VAAPI (tæki {device})"
@@ -13067,7 +13107,7 @@ msgstr "VPN-reikningar og net"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 780
 #: src/big_remote_play/ui/guest_view.py:2213
-#: src/big_remote_play/ui/host_view.py:3831
+#: src/big_remote_play/ui/host_view.py:3915
 msgid "Value"
 msgstr "Gildi"
 
@@ -13089,11 +13129,11 @@ msgstr "Myndkóðun"
 msgid "Video format and diagnostics"
 msgstr "Myndsnið og greining"
 
-#: src/big_remote_play/ui/host_view.py:1929
+#: src/big_remote_play/ui/host_view.py:2004
 msgid "Video limit"
 msgstr "Myndtakmörk"
 
-#: src/big_remote_play/ui/host_view.py:2047
+#: src/big_remote_play/ui/host_view.py:2122
 #, python-brace-format
 msgid "Video limit: {mbps:g} Mbps"
 msgstr "Myndtakmörk: {mbps:g} Mbps"
@@ -13128,7 +13168,7 @@ msgid "VideoToolbox Software Encoding"
 msgstr "VideoToolbox hugbúnaður kóðun"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1418
-#: src/big_remote_play/ui/host_view.py:5009
+#: src/big_remote_play/ui/host_view.py:5107
 msgid "View Logs"
 msgstr "Skoða annála"
 
@@ -13141,11 +13181,11 @@ msgstr "Skoða tæki"
 msgid "Virtual controller"
 msgstr "Sýndarfjarstýring"
 
-#: src/big_remote_play/ui/host_view.py:825
+#: src/big_remote_play/ui/host_view.py:827
 msgid "Voice calls"
 msgstr "Raddsímtöl"
 
-#: src/big_remote_play/ui/host_view.py:531
+#: src/big_remote_play/ui/host_view.py:533
 msgid "Vulkan (experimental)"
 msgstr "Vulkan (tilraun)"
 
@@ -13177,7 +13217,7 @@ msgstr "Bíddu þar til tölvan birtist"
 msgid "Waiting for Sunshine's mouse and keyboard…"
 msgstr "Bíð eftir mús og lyklaborði Sunshine…"
 
-#: src/big_remote_play/ui/host_view.py:2136
+#: src/big_remote_play/ui/host_view.py:2212
 msgid ""
 "Waiting for a device. On the other device, open Moonlight and choose this "
 "computer: it shows a PIN."
@@ -13207,6 +13247,11 @@ msgstr "Bíð eftir heimild"
 msgid "Waiting for data…"
 msgstr "Bíð eftir gögnum…"
 
+#: src/big_remote_play/ui/host_view.py:1874
+#: src/big_remote_play/ui/host_view.py:3993
+msgid "Waiting for the game to open again…"
+msgstr "Bíður eftir að leikurinn opnist aftur…"
+
 #: src/big_remote_play/ui/headscale_wizard.py:1500
 msgid "Waiting for the server owner"
 msgstr "Bíð eftir eiganda miðlarans"
@@ -13219,7 +13264,7 @@ msgstr "Vara við þegar gæði tengingar minnka"
 msgid "Warns when firewall or network rules may be preventing a connection."
 msgstr "Varar við þegar eldveggs- eða netreglur kunna að hindra tengingu."
 
-#: src/big_remote_play/ui/host_view.py:1971
+#: src/big_remote_play/ui/host_view.py:2046
 msgid "Washed out on devices without HDR"
 msgstr "Upplitað á tækjum án HDR"
 
@@ -13274,7 +13319,7 @@ msgstr "Hvað er að gerast"
 msgid "What is happening and what to do"
 msgstr "Hvað er að gerast og hvað skal gera"
 
-#: src/big_remote_play/ui/host_view.py:4140
+#: src/big_remote_play/ui/host_view.py:4228
 msgid "What is open"
 msgstr "Hvað er opið"
 
@@ -13290,7 +13335,7 @@ msgstr "Hvert er vistfang miðlarans?"
 msgid "What the other device can choose besides your games."
 msgstr "Það sem hitt tækið getur valið auk leikjanna þinna."
 
-#: src/big_remote_play/ui/host_view.py:1379
+#: src/big_remote_play/ui/host_view.py:1396
 msgid ""
 "What the other device's own controller is on this computer. Applies the next "
 "time sharing starts."
@@ -13298,7 +13343,7 @@ msgstr ""
 "Hvaða fjarstýring eigin fjarstýring hins tækisins verður í þessari tölvu. "
 "Tekur gildi næst þegar deiling hefst."
 
-#: src/big_remote_play/ui/host_view.py:946
+#: src/big_remote_play/ui/host_view.py:948
 msgid "What the server recorded, for troubleshooting"
 msgstr "Það sem þjónninn skráði, til að kanna vandamál"
 
@@ -13310,7 +13355,7 @@ msgstr "Það sem þessi tölva sýnir"
 msgid "What to do"
 msgstr "Hvað skal gera"
 
-#: src/big_remote_play/ui/host_view.py:564
+#: src/big_remote_play/ui/host_view.py:566
 msgid "What to share"
 msgstr "Hverju á að deila"
 
@@ -13339,7 +13384,7 @@ msgstr ""
 "Þegar tæki biður um pörun opnar Big Remote Play beiðnina sjálfkrafa. Þú "
 "getur líka slegið inn PIN-númerið á Yfirliti."
 
-#: src/big_remote_play/ui/host_view.py:3550
+#: src/big_remote_play/ui/host_view.py:3634
 msgid ""
 "When another device starts playing, it appears here with its connection "
 "quality."
@@ -13369,9 +13414,9 @@ msgstr ""
 msgid "When it finishes, press Check again."
 msgstr "Þegar því lýkur skaltu ýta á „Athuga aftur“."
 
-#: src/big_remote_play/ui/host_view.py:801
-#: src/big_remote_play/ui/host_view.py:3687
-#: src/big_remote_play/ui/host_view.py:4380
+#: src/big_remote_play/ui/host_view.py:803
+#: src/big_remote_play/ui/host_view.py:3771
+#: src/big_remote_play/ui/host_view.py:4468
 msgid "When off, only the other computer hears the game."
 msgstr "Þegar slökkt er á þessu heyrir aðeins hin tölvan leikinn."
 
@@ -13415,11 +13460,11 @@ msgstr ""
 "Hvort bendillinn birtist í myndinni fer eftir skjáupptökunni sem Sunshine "
 "notar, en hún er aðeins þekkt meðan deilt er."
 
-#: src/big_remote_play/ui/host_view.py:3371
+#: src/big_remote_play/ui/host_view.py:3447
 msgid "Which computer shows this code?"
 msgstr "Hvaða tölva birtir þennan kóða?"
 
-#: src/big_remote_play/ui/host_view.py:873
+#: src/big_remote_play/ui/host_view.py:875
 msgid ""
 "While sharing, Big Remote Play asks the router (UPnP) to forward Sunshine's "
 "six game ports to this computer, checks them, and removes them when sharing "
@@ -13429,7 +13474,7 @@ msgstr ""
 "leikjatengi Sunshine á þessa tölvu, athugar þau og fjarlægir þau þegar "
 "deilingu lýkur."
 
-#: src/big_remote_play/ui/host_view.py:725
+#: src/big_remote_play/ui/host_view.py:727
 msgid ""
 "While sharing, the shared screen uses SDR and returns to HDR afterwards, so "
 "every device sees correct colors; devices that ask for HDR get SDR. Without "
@@ -13455,8 +13500,8 @@ msgstr ""
 msgid "Why?"
 msgstr "Af hverju?"
 
-#: src/big_remote_play/ui/host_view.py:1764
-#: src/big_remote_play/ui/host_view.py:1777
+#: src/big_remote_play/ui/host_view.py:1781
+#: src/big_remote_play/ui/host_view.py:1794
 msgid ""
 "Window effects (compositing) are off, so the game cannot be shown on its "
 "own. Turn them on, then share again."
@@ -13472,7 +13517,7 @@ msgstr ""
 msgid "Windowed"
 msgstr "Í glugga"
 
-#: src/big_remote_play/ui/host_view.py:809
+#: src/big_remote_play/ui/host_view.py:811
 msgid ""
 "With Game Window, other programs and notifications stay on this computer. "
 "This computer still hears everything."
@@ -13557,11 +13602,11 @@ msgstr ""
 "Virkar með opinbera Moonlight: kveiktu á Sýna skjástýringar í stillingum "
 "þess. Hnapparnir eru teiknaðir á símann og nokkrir virka í einu."
 
-#: src/big_remote_play/ui/host_view.py:2282
+#: src/big_remote_play/ui/host_view.py:2358
 msgid "X11 screen capture"
 msgstr "X11-skjáupptaka"
 
-#: src/big_remote_play/ui/host_view.py:1372
+#: src/big_remote_play/ui/host_view.py:1389
 msgid "Xbox 360 (works with the most games)"
 msgstr "Xbox 360 (virkar með flestum leikjum)"
 
@@ -13579,7 +13624,7 @@ msgstr ""
 "Já — þessi tölva er með CGNAT-vistfang (carrier-grade NAT). Framsending "
 "tengja getur ekki virkað hér; notaðu einkanet."
 
-#: src/big_remote_play/ui/host_view.py:4356
+#: src/big_remote_play/ui/host_view.py:4444
 msgid "Yes — this is an error; stop sharing and report it"
 msgstr "Já — þetta er villa; stöðvaðu deilingu og tilkynntu hana"
 
@@ -13845,7 +13890,7 @@ msgstr "aðal"
 msgid "not identified"
 msgstr "ekki auðkennt"
 
-#: src/big_remote_play/ui/host_view.py:2204
+#: src/big_remote_play/ui/host_view.py:2280
 msgid "the local network"
 msgstr "staðarnetinu"
 
@@ -13854,7 +13899,7 @@ msgid "this computer"
 msgstr "þessi tölva"
 
 #. TRANSLATORS: {address} is this computer's internet address.
-#: src/big_remote_play/ui/host_view.py:4133
+#: src/big_remote_play/ui/host_view.py:4221
 #, python-brace-format
 msgid ""
 "{address} — from any network. Test it with the phone on mobile data, not on "
@@ -13864,7 +13909,7 @@ msgstr ""
 "á þessu Wi-Fi-neti."
 
 #. TRANSLATORS: {address} is this computer's private address (100.64.0.1); {provider} is Tailscale, Headscale or ZeroTier.
-#: src/big_remote_play/ui/host_view.py:134
+#: src/big_remote_play/ui/host_view.py:136
 #, python-brace-format
 msgid ""
 "{address} — on devices connected to {provider}. A server's internet address "
@@ -13873,12 +13918,12 @@ msgstr ""
 "{address} — á tækjum sem eru tengd {provider}. Netvistfang þjóns virkar ekki "
 "í Moonlight."
 
-#: src/big_remote_play/ui/host_view.py:2388
+#: src/big_remote_play/ui/host_view.py:2464
 #, python-brace-format
 msgid "{capture}, chosen so the other device sees the mouse pointer."
 msgstr "{capture}, valið svo hitt tækið sjái músarbendilinn."
 
-#: src/big_remote_play/ui/host_view.py:2391
+#: src/big_remote_play/ui/host_view.py:2467
 #, python-brace-format
 msgid ""
 "{capture}, used automatically in this X11 session so the other device, a "
@@ -13889,7 +13934,7 @@ msgstr ""
 "sjái músarbendilinn. Hægt er að velja aðra með Upptökuaðferð undir Mynd og "
 "upptaka."
 
-#: src/big_remote_play/ui/host_view.py:2241
+#: src/big_remote_play/ui/host_view.py:2317
 #, python-brace-format
 msgid ""
 "{controllers} is connected here. A game that uses one controller reads it "
@@ -13929,7 +13974,7 @@ msgid_plural "{count} devices"
 msgstr[0] "{count} tæki"
 msgstr[1] "{count} tæki"
 
-#: src/big_remote_play/ui/host_view.py:2126
+#: src/big_remote_play/ui/host_view.py:2202
 #, python-brace-format
 msgid "{count} device is waiting. Approve each one from its request above."
 msgid_plural ""
@@ -13975,7 +14020,7 @@ msgstr[1] ""
 "{count} atriði þarfnast athygli: deiling virkar hugsanlega ekki rétt fyrr en "
 "þau eru leyst. Veldu eitt þeirra til að sjá hvað skal gera."
 
-#: src/big_remote_play/ui/host_view.py:3641
+#: src/big_remote_play/ui/host_view.py:3725
 #, python-brace-format
 msgid "{count} more paired device"
 msgid_plural "{count} more paired devices"
@@ -14023,6 +14068,11 @@ msgstr "{desktop} á {session}"
 msgid "{entry}: {screen} ({connector})"
 msgstr "{entry}: {screen} ({connector})"
 
+#: src/big_remote_play/ui/host_view.py:1844
+#, python-brace-format
+msgid "{game} is shared again"
+msgstr "{game} er deilt aftur"
+
 #: src/big_remote_play/ui/history_dialog.py:35
 #, python-brace-format
 msgid "{hours} h {minutes} min"
@@ -14043,7 +14093,7 @@ msgstr "{message} Hann birtist í Moonlight næst þegar þú deilir."
 msgid "{minutes} min"
 msgstr "{minutes} mín."
 
-#: src/big_remote_play/ui/host_view.py:2051
+#: src/big_remote_play/ui/host_view.py:2126
 #, python-brace-format
 msgid "{mode} · {limit}"
 msgstr "{mode} · {limit}"
@@ -14058,13 +14108,13 @@ msgstr "{ms} ms"
 msgid "{name} (this computer)"
 msgstr "{name} (þessi tölva)"
 
-#: src/big_remote_play/ui/host_view.py:2788
+#: src/big_remote_play/ui/host_view.py:2864
 #, python-brace-format
 msgid "{name} can now play on this computer."
 msgstr "{name} getur nú spilað á þessari tölvu."
 
 #. TRANSLATORS: desktop notification title; {name} is the other device's name.
-#: src/big_remote_play/ui/host_view.py:3506
+#: src/big_remote_play/ui/host_view.py:3590
 #, python-brace-format
 msgid "{name} connected"
 msgstr "{name} tengdist"
@@ -14147,13 +14197,13 @@ msgstr "{name} er enn að setja upp tenginguna."
 msgid "{name} is using the Tailscale app now"
 msgstr "{name} notar nú Tailscale-appið"
 
-#: src/big_remote_play/ui/host_view.py:2123
+#: src/big_remote_play/ui/host_view.py:2199
 #, python-brace-format
 msgid "{name} is waiting. Type the PIN it shows."
 msgstr "{name} bíður. Sláðu inn PIN-númerið sem það sýnir."
 
 #. TRANSLATORS: one line of the text copied for the other person; {provider} is Tailscale, ZeroTier or Headscale.
-#: src/big_remote_play/ui/host_view.py:104
+#: src/big_remote_play/ui/host_view.py:106
 #, python-brace-format
 msgid "{name} on {provider}: {address}"
 msgstr "{name} á {provider}: {address}"
@@ -14179,7 +14229,7 @@ msgid "{name} stays in the member list but can no longer use the network."
 msgstr ""
 "{name} verður áfram á meðlimalistanum en getur ekki lengur notað netið."
 
-#: src/big_remote_play/ui/host_view.py:2703
+#: src/big_remote_play/ui/host_view.py:2779
 #, python-brace-format
 msgid "{name} stopped waiting."
 msgstr "{name} hætti að bíða."
@@ -14198,7 +14248,7 @@ msgstr ""
 "{name} vill tengjast þessari tölvu. Sláðu inn PIN-númerið sem birtist á skjá "
 "tækisins."
 
-#: src/big_remote_play/ui/host_view.py:2722
+#: src/big_remote_play/ui/host_view.py:2798
 #, python-brace-format
 msgid ""
 "{name} wants to play on this computer. Open Big Remote Play to approve it."
@@ -14245,13 +14295,13 @@ msgstr ""
 "úr AUR eða úr eigin pakka verkefnisins: settu það upp þannig og reyndu svo "
 "aftur."
 
-#: src/big_remote_play/ui/host_view.py:4345
+#: src/big_remote_play/ui/host_view.py:4433
 #, python-brace-format
 msgid "{percent} %, not muted"
 msgstr "{percent} %, ekki þaggað"
 
 #. TRANSLATORS: {platform} is Steam or Lutris.
-#: src/big_remote_play/ui/host_view.py:5597
+#: src/big_remote_play/ui/host_view.py:5695
 #, python-brace-format
 msgid "{platform} games"
 msgstr "{platform}-leikir"
@@ -14273,7 +14323,7 @@ msgstr "{rate} Mbit/s"
 msgid "{resolution} · {frame_rate} · {bitrate}"
 msgstr "{resolution} · {frame_rate} · {bitrate}"
 
-#: src/big_remote_play/ui/host_view.py:4114
+#: src/big_remote_play/ui/host_view.py:4202
 #, python-brace-format
 msgid ""
 "{router}: forwarded to this computer, renewed while sharing and removed when "
@@ -14282,22 +14332,22 @@ msgstr ""
 "{router}: framsend á þessa tölvu, endurnýjuð á meðan deilt er og fjarlægð "
 "þegar því lýkur."
 
-#: src/big_remote_play/ui/host_view.py:4429
+#: src/big_remote_play/ui/host_view.py:4517
 #, python-brace-format
 msgid "{source} (a microphone)"
 msgstr "{source} (hljóðnemi)"
 
-#: src/big_remote_play/ui/host_view.py:4428
+#: src/big_remote_play/ui/host_view.py:4516
 #, python-brace-format
 msgid "{source} (sound this computer plays)"
 msgstr "{source} (hljóð sem þessi tölva spilar)"
 
-#: src/big_remote_play/ui/host_view.py:3867
+#: src/big_remote_play/ui/host_view.py:3951
 #, python-brace-format
 msgid "{source} · {quality}"
 msgstr "{source} · {quality}"
 
-#: src/big_remote_play/ui/host_view.py:4374
+#: src/big_remote_play/ui/host_view.py:4462
 #, python-brace-format
 msgid "{source} → {target}"
 msgstr "{source} → {target}"
@@ -14312,7 +14362,7 @@ msgstr "{state} · {ms} ms"
 msgid "{tool} does not allow Sunshine's ports ({ports})."
 msgstr "{tool} leyfir ekki gáttir Sunshine ({ports})."
 
-#: src/big_remote_play/ui/host_view.py:2211
+#: src/big_remote_play/ui/host_view.py:2287
 #, python-brace-format
 msgid ""
 "{tool} is on and does not allow Sunshine's ports ({ports}) from {networks}. "

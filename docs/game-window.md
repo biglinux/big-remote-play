@@ -128,14 +128,57 @@ only when exactly one open window has that identity.
 - A game that replaces its window (many do when switching to fullscreen or
   another mode) is followed for up to 15 seconds, only to a single window of
   the same game ([when the game changes mode](#when-the-game-changes-mode)).
-  Otherwise Big Remote Play stops Sunshine and explains: **The game window
-  closed** — *Sharing stopped so nothing else on this computer is shown.*
+- A game that is closed (quit from the other device, or it crashed) does not
+  end the share while Big Remote Play runs: see
+  [when the game is closed](#when-the-game-is-closed).
+- Otherwise (two windows of the game, a game that cannot be recognized again,
+  Big Remote Play closed) Big Remote Play stops Sunshine and explains: **The
+  game window closed** — *Sharing stopped so nothing else on this computer is
+  shown.*
 - If Big Remote Play was closed meanwhile, the next start stops Sunshine and
   says why.
 - The private screen keeps KWin's permission checks and gets no desktop
   display, session bus or Wayland socket.
 - Portal restore tokens are stored per game in
   `~/.config/big-remote-play/game-window-portal.json` (owner-only).
+
+## When the game is closed
+
+Quitting the game from the other device (its menu, Alt+F4) or a crash used to
+stop sharing, so that device could not connect again. Now, when no window of
+the same game appears within the 15-second search, the helper enters a
+`waiting` phase instead of ending:
+
+- the private screen stays empty (it holds no other window, so nothing else on
+  this computer can appear) and Sunshine stays reachable;
+- Share says **The game was closed** under **Needs attention**, with **Open
+  the game again**;
+- when a device is playing as the waiting starts (Moonlight usually reconnects
+  within the 15-second search), or starts playing later (a new session in
+  Sunshine's log, even one that left and came back between two readings), Big
+  Remote Play opens the game again, at most once every 45 seconds;
+- every 2 seconds the helper looks for a window with the same game identity
+  (`steam:<AppID>`, `app:<id>`, `exe:<name>`). Process numbers of the closed
+  game are no longer trusted (they may be reused), and two candidate windows
+  are never guessed between. The window found is shown through the same path
+  as a replaced window (portal restore on KDE). The helper reports the shown
+  window's process (`game_pid`), so **Send only the game's sound** follows the
+  reopened game's new process.
+
+How the game is opened again is worked out when sharing starts, while the game
+runs (`host/game_relaunch.py`), and only kept in memory: Steam through
+`steam://rungameid/<AppID>` with the detected Steam (native or Flatpak);
+Heroic and Lutris through their own links for the one library game that
+matches; an application through its desktop entry; a native program with the
+same file, arguments and folder. A Windows program started without a launcher
+(its Wine settings are unknown) is not opened again: the page asks the person
+to open it, and it is shared again as soon as its window appears. Everything is
+started with an explicit argv in its own session; only the kind and program
+name are logged.
+
+The waiting phase needs the Big Remote Play process that started the helper:
+if it is closed, the helper ends the share as before (Sunshine is stopped), so
+nobody is left connected to a black screen nobody can fix.
 
 ## When the game changes mode
 

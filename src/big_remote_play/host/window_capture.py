@@ -67,6 +67,10 @@ STOP_GRACE = 5.0
 HOLD_SECONDS = 8  # the empty private screen waits this long for the application to stop Sunshine
 # A game that replaces its window (fullscreen, a new mode) gets this long to show the new one.
 REACQUIRE_SECONDS = 15.0
+# A game that was closed (from the other device, or it crashed): the private
+# screen stays empty and Sunshine stays reachable while the application that
+# started this helper runs; the same game's next window is looked for this often.
+WAIT_INTERVAL_MS = 2000
 REACQUIRE_PORTAL_TIMEOUT = 60.0  # a restore that falls back to KDE's window dialog
 # A new size settles (games switch mode in a few steps) before the private screen follows it.
 RESIZE_SETTLE_MS = 800
@@ -90,6 +94,10 @@ REASONS = (
     "window-ambiguous",
     "stalled",
 )
+
+
+# States of a helper that is still serving its private screen.
+LIVE_STATES = ("running", "reacquiring", "waiting")
 
 
 class CaptureError(RuntimeError):
@@ -634,7 +642,9 @@ class CaptureSession:
 
     ``phase`` is ``running`` while the game is shown, ``reacquiring`` while the
     game's window was replaced and the same game's new window is looked for
-    (the private screen shows nothing then), and ``ended``.
+    (the private screen shows nothing then), ``waiting`` once the game was
+    closed and the application may open it again (nothing is shown either),
+    and ``ended``.
     """
 
     def __init__(self, spec: Spec, *, emit: Callable[[dict], None]) -> None:
@@ -671,10 +681,14 @@ class CaptureSession:
         self._node = 0
         self._family: frozenset[int] = frozenset()
         self._root = 0  # the process whose subtree is the game (Steam's reaper, Lutris's wrapper, the game)
+        self._game_pid = 0  # the shown window's process, for the application's "only the game's sound"
         self._stall_retried = ""  # a window whose dead stream was already restarted once
         self._lost_reason = ""
         self._reacquire_deadline = 0.0
         self._resize_timer = 0
+        # The application that started this helper: only while it runs can a
+        # closed game be opened again, so only then does the share wait for it.
+        self._parent = os.getppid()
         # Set when a picture is due (connected, or a new size): no picture for
         # FIRST_PICTURE_SECONDS while the window is shown means a dead stream.
         self._awaiting_since: float | None = None
@@ -710,7 +724,7 @@ class CaptureSession:
 
     def _write_running(self) -> None:
         width, height = self.screen
-        write_state(self._state("running", render_node=self.render_node, width=width, height=height, handle=self.spec.handle))
+        write_state(self._state("running", render_node=self.render_node, width=width, height=height, handle=self.spec.handle, game_pid=getattr(self, "_game_pid", 0)))
 
     def _live_spec(self, spec: Spec) -> Spec:
         """The window as KWin shows it now: the list it was chosen from can be seconds old."""
@@ -741,6 +755,7 @@ class CaptureSession:
         pid = window.pid if window is not None else 0
         if pid <= 1:
             return frozenset(), 0
+        self._game_pid = pid
         try:
             root = game_windows.game_audio_root(game_windows.process_chain(pid, game_windows.read_process)) or pid
             return game_windows.game_process_family(pid), root
@@ -949,7 +964,7 @@ class CaptureSession:
         A share the person ended themselves (the window is still open, the
         portal was closed from KDE) is respected and not restarted.
         """
-        if self.ended or self.phase == "reacquiring":
+        if self.ended or self.phase in ("reacquiring", "waiting"):
             return
         if reason == "portal-closed" and self.spec.backend == "kwin" and self._window_still_open():
             self.end(reason, "the share was stopped while the window stayed open")
@@ -981,9 +996,58 @@ class CaptureSession:
                 self.end(error.reason, error.detail)
             return False
         if time.monotonic() >= self._reacquire_deadline:
+            if verdict == "none" and self._can_wait():
+                self._wait_for_game()
+                return False
             self.end("window-ambiguous" if verdict == "ambiguous" else (self._lost_reason or "window-closed"), "no single window of the same game appeared")
             return False
         return True
+
+    # -- the game was closed --------------------------------------------------
+
+    def _application_running(self) -> bool:
+        """The application that started this helper is still its parent."""
+        parent = getattr(self, "_parent", 0)
+        return parent > 1 and os.getppid() == parent
+
+    def _can_wait(self) -> bool:
+        """Only a game that can be recognized again, and only while the application runs."""
+        return bool(self.spec.identity) and self._application_running()
+
+    def _wait_for_game(self) -> None:
+        """The game is gone: keep the empty private screen and Sunshine, and look
+        for the same game's next window (opened again by the application when a
+        device connects, or by the person). Nothing else can appear meanwhile:
+        the private screen holds no other window and only that game is shown."""
+        self.phase = "waiting"
+        # The game's old processes are gone and their numbers may be reused:
+        # from now on only the game's identity can bring a window back.
+        self._family, self._root = frozenset(), 0
+        write_state(self._state("waiting", reason=self._lost_reason or "window-closed", handle=self.spec.handle, identity=self.spec.identity))
+        _log.info("Game Window: the game was closed; sharing stays on with an empty screen until %s opens again", self.spec.identity)
+        self.GLib.timeout_add(WAIT_INTERVAL_MS, self._wait_tick)
+
+    def _wait_tick(self) -> bool:
+        if self.ended or self.phase != "waiting":
+            return False
+        if self.compositor is not None and self.compositor.poll() is not None:
+            self.end("compositor-exited")
+            return False
+        if not self._application_running():
+            # Nobody can open the game again: end as before, which stops Sunshine.
+            self.end(self._lost_reason or "window-closed", "Big Remote Play closed while the game was closed")
+            return False
+        verdict, found = self._replacement()
+        if verdict != "found" or found is None:
+            return True  # two windows at once (a launcher and the game) are never guessed between
+        try:
+            self._attach(found)
+        except CaptureError as error:
+            self.end(error.reason, error.detail)
+            return False
+        # The game's new processes, for its next window change.
+        self._family, self._root = self._game_family()
+        return False
 
     def _replacement(self) -> tuple[str, object | None]:
         from big_remote_play.host import game_windows
@@ -1001,6 +1065,7 @@ class CaptureSession:
     def _attach(self, game) -> None:
         """Show the same game's new window: a new portal session, then the mirror."""
         window = game.window
+        self._game_pid = window.pid if window.pid > 1 else 0
         if self.spec.backend == "x11":
             self.spec = replace(self.spec, handle=window.handle, width=max(64, window.width), height=max(64, window.height))
             self._check_x11()
@@ -1068,7 +1133,7 @@ class CaptureSession:
         if self.ended:
             return False
         if self.phase != "running":
-            return True  # reacquiring: the private screen shows nothing meanwhile
+            return True  # reacquiring or waiting: the private screen shows nothing meanwhile
         now = time.monotonic()
         self._note_frames(now)
         if self.compositor is not None and self.compositor.poll() is not None:
@@ -1302,7 +1367,7 @@ def run(stdin=sys.stdin, stdout=sys.stdout) -> int:
     finally:
         session.teardown()
         state = read_state()
-        if not state or state.get("pid") != os.getpid() or state.get("state") in ("running", "reacquiring"):
+        if not state or state.get("pid") != os.getpid() or state.get("state") in LIVE_STATES:
             write_state({"version": 1, "state": "ended", "reason": session.reason, "pid": os.getpid(), "ended_at": time.time()})
     return 0
 
@@ -1370,9 +1435,9 @@ def _read_line(process: subprocess.Popen, timeout: float) -> str:
 
 
 def helper_running(state: Mapping[str, object] | None = None) -> bool:
-    """Running, or briefly looking for the game's new window (``reacquiring``)."""
+    """Running, looking for the game's new window (``reacquiring``) or waiting for the closed game (``waiting``)."""
     state = read_state() if state is None else state
-    if not state or state.get("state") not in ("running", "reacquiring"):
+    if not state or state.get("state") not in LIVE_STATES:
         return False
     pid = state.get("pid")
     return isinstance(pid, int) and _is_helper(pid)
@@ -1419,7 +1484,7 @@ def stop_helper(state: Mapping[str, object] | None = None) -> None:
     socket = str(state.get("socket") or "")
     if isinstance(pgid, int) and pgid > 1 and _is_private_screen(pgid, socket):
         stop_process_group(pgid)
-    if state.get("state") in ("running", "reacquiring"):
+    if state.get("state") in LIVE_STATES:
         write_state({"version": 1, "state": "ended", "reason": "stopped", "pid": pid if isinstance(pid, int) else 0, "ended_at": time.time()})
 
 
