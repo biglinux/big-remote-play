@@ -124,6 +124,38 @@ def guest_defaults(*, width: int, height: int, refresh_hz: int, wireless: bool) 
     }
 
 
+# ServerCodecModeSupport bits (moonlight-common-c Limelight.h) for every
+# HEVC/AV1 profile. A host that offers none of them encodes H.264 only: in
+# practice a host without a hardware encoder (a single-board computer such as
+# a Big ForlinxOS console encodes on its CPU: 1280x720 at 60 FPS is ~42 FPS
+# there, 3440x1440 under 10 FPS).
+_EFFICIENT_CODEC_MODES = 0x00000100 | 0x00000200 | 0x00010000 | 0x00020000 | 0x00080000 | 0x00100000 | 0x00200000 | 0x00400000
+SOFTWARE_HOST_LIMIT = {"width": 1280, "height": 720, "fps": 60, "bitrate_kbps": 8000}
+
+
+def software_encoder_host(codec_modes: int) -> bool:
+    """True when the host reports H.264 only (no HEVC/AV1 profile at all)."""
+    return codec_modes > 0 and not codec_modes & _EFFICIENT_CODEC_MODES
+
+
+def limit_for_host(width: int, height: int, fps: int, bitrate_kbps: int, codec_modes: int) -> tuple[int, int, int, int, bool]:
+    """Stream settings a host can actually encode, and whether they changed.
+
+    Only lowers values, never raises them, and only for a software-encoding
+    host; any other host (or one that does not report its codecs) is untouched.
+    """
+    if not software_encoder_host(codec_modes):
+        return width, height, fps, bitrate_kbps, False
+    limit = SOFTWARE_HOST_LIMIT
+    new_w, new_h = width, height
+    if width > limit["width"] or height > limit["height"]:
+        new_w, new_h = limit["width"], limit["height"]
+    new_fps = min(fps, limit["fps"])
+    new_rate = min(bitrate_kbps, limit["bitrate_kbps"])
+    changed = (new_w, new_h, new_fps, new_rate) != (width, height, fps, bitrate_kbps)
+    return new_w, new_h, new_fps, new_rate, changed
+
+
 def signature(*parts: object) -> str:
     """Stable identity of the detected resources, to spot a hardware change."""
     return "|".join(str(part) for part in parts)

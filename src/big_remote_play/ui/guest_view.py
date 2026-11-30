@@ -1645,6 +1645,30 @@ class GuestView(Gtk.Box):
     def _attempt_valid(self, attempt: int) -> bool:
         return not self._closed and attempt == self._attempt_id
 
+    def _limit_for_software_host(self, opts: dict, requested: dict, codec_modes: int) -> None:
+        """Lower the stream to what a software-encoding host can keep up with.
+
+        A host that offers H.264 only (no HEVC/AV1) encodes on its CPU: a
+        single-board computer such as a Big ForlinxOS console runs 1280x720 at
+        60 FPS smoothly but drops under 10 FPS at this screen's resolution.
+        Runs on the worker; the notice goes through the main loop.
+        """
+        from big_remote_play.utils import auto_quality
+
+        try:
+            width, height, fps = int(opts["width"]), int(opts["height"]), int(opts["fps"])
+        except (TypeError, ValueError):
+            return
+        width, height, fps, bitrate, changed = auto_quality.limit_for_host(width, height, fps, int(opts["bitrate"]), codec_modes)
+        if not changed:
+            return
+        opts.update(width=str(width), height=str(height), fps=str(fps), bitrate=bitrate)
+        requested.update(resolution=f"{width}x{height}", fps=str(fps), bitrate=bitrate)
+        message = _("This computer encodes video on its processor: streaming at {width}x{height}, {fps} FPS for a smooth picture.").format(width=width, height=height, fps=fps)
+        GLib.idle_add(self.perf_monitor.set_target_fps, float(fps))
+        GLib.idle_add(self.perf_monitor.set_target_bandwidth, bitrate / 1000)
+        GLib.idle_add(self.show_toast, message)
+
     def connect_to_host(self, host, paired_retry=False, override_check=False):
         if self._stopping or self._closed:
             return
@@ -1717,6 +1741,7 @@ class GuestView(Gtk.Box):
             from big_remote_play.utils.moonlight_config import paired_host_certificate
 
             try:
+                codec_modes = -1
                 if not paired_retry:
                     # Fast, reliable signals only: `moonlight list` can take
                     # about 20 seconds with current Moonlight Qt.
@@ -1729,7 +1754,7 @@ class GuestView(Gtk.Box):
                             return
                         probe = probe_sunshine(address, int(opts["port"]))
                         if probe.answered or probe.listening:
-                            reachable, identity = address, probe.uniqueid
+                            reachable, identity, codec_modes = address, probe.uniqueid, probe.codec_modes
                             break
                         outcomes.append((address, probe.tcp))
                     if not self._attempt_valid(attempt):
@@ -1745,6 +1770,9 @@ class GuestView(Gtk.Box):
                         return
                 if not self._attempt_valid(attempt):
                     return
+                if codec_modes < 0:
+                    codec_modes = probe_sunshine(host["ip"], int(opts["port"])).codec_modes
+                self._limit_for_software_host(opts, requested, codec_modes)
                 ok = self.moonlight.connect(host["ip"], **opts)
                 if not self._attempt_valid(attempt):
                     # A cancellation during process creation must stop that
