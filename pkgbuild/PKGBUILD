@@ -58,6 +58,9 @@ makedepends=(
 # Headscale/Tailscale Start: tailscale 1.102 repeats the command's own
 # --timeout in the "tailscale up" settings it suggests; that one is accepted
 # and every other suggested setting is still checked before it is repeated.
+# Connect: a game PC whose Sunshine offers only H.264 (software encoding)
+# is asked for 1280x720, 60 FPS and 8 Mbps at most; it reads the codecs
+# from Sunshine's serverinfo, so nothing extra is needed on either side.
 # Moonlight entries: Desktop Low and one entry per screen need a Sunshine
 # that reads "output-name" and "max-bitrate" per entry (build-aux/sunshine/);
 # with a stock Sunshine those two are not offered and the page says why.

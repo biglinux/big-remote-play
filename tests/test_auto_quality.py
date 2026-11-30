@@ -108,3 +108,80 @@ def test_a_spare_wifi_route_does_not_make_a_wired_pc_wireless(tmp_path, monkeypa
     # The other way round, Wi-Fi in use and the cable as the spare: wireless.
     route.write_text(route.read_text().replace("\t100\t", "\t900\t"))
     assert auto_quality.wireless_link() is True
+
+
+# ServerCodecModeSupport as Sunshine reports it: H.264 only (a CPU encoder,
+# e.g. a Big ForlinxOS console) and H.264 + HEVC + AV1 (a GPU host).
+H264_ONLY = 0x00000001
+GPU_HOST = 0x00000001 | 0x00000100 | 0x00000200 | 0x00010000
+
+
+def test_software_encoder_host_is_capped_to_720p60() -> None:
+    # shrunk as a whole: the client's shape is kept, even sizes for H.264
+    assert auto_quality.limit_for_host(3440, 1440, 60, 20000, H264_ONLY) == (1280, 534, 60, 8000, True)
+    assert auto_quality.limit_for_host(1920, 1080, 120, 30000, H264_ONLY) == (1280, 720, 60, 8000, True)
+
+
+def test_software_encoder_host_never_raises_settings() -> None:
+    assert auto_quality.limit_for_host(1280, 720, 30, 5000, H264_ONLY) == (1280, 720, 30, 5000, False)
+    assert auto_quality.limit_for_host(854, 480, 60, 3000, H264_ONLY) == (854, 480, 60, 3000, False)
+    # one side over the limit never raises the other (1000x800 is not 1280x720)
+    assert auto_quality.limit_for_host(1000, 800, 60, 6000, H264_ONLY) == (900, 720, 60, 6000, True)
+    assert auto_quality.limit_for_host(1920, 480, 60, 6000, H264_ONLY) == (1280, 320, 60, 6000, True)
+
+
+def test_hardware_or_unknown_hosts_are_untouched() -> None:
+    assert auto_quality.limit_for_host(3440, 1440, 60, 20000, GPU_HOST) == (3440, 1440, 60, 20000, False)
+    assert auto_quality.limit_for_host(3440, 1440, 60, 20000, -1) == (3440, 1440, 60, 20000, False)
+    assert auto_quality.limit_for_host(3440, 1440, 60, 20000, 0) == (3440, 1440, 60, 20000, False)
+
+
+def test_guest_view_lowers_the_stream_for_a_software_host(monkeypatch) -> None:
+    """The connect worker passes the capped settings to Moonlight and tells the user."""
+    pytest.importorskip("gi")
+    from big_remote_play.ui import guest_view
+
+    calls = []
+    monkeypatch.setattr(guest_view.GLib, "idle_add", lambda fn, *args: calls.append((fn, args)))
+
+    class Fake:
+        def __init__(self, valid=True):
+            self.valid, self.toasts, self.targets = valid, [], []
+            self.perf_monitor = self
+            self._stream_bitrate_kbps = 20000
+
+        def _attempt_valid(self, attempt):
+            return self.valid
+
+        def show_toast(self, message):
+            self.toasts.append(message)
+
+        def set_target_fps(self, fps):
+            self.targets.append(fps)
+
+        def set_target_bandwidth(self, mbps):
+            self.targets.append(mbps)
+
+    opts = {"width": "3440", "height": "1440", "fps": "60", "bitrate": 20000}
+    requested = {"resolution": "3440x1440", "fps": "60", "bitrate": 20000}
+    fake = Fake()
+    guest_view.GuestView._limit_for_software_host(fake, opts, requested, H264_ONLY, 7)
+    assert (opts["width"], opts["height"], opts["fps"], opts["bitrate"]) == ("1280", "534", "60", 8000)
+    assert requested == {"resolution": "1280x534", "fps": "60", "bitrate": 8000}
+    [(apply, _args)] = calls
+    apply()
+    assert fake.toasts and fake.targets == [60.0, 8.0] and fake._stream_bitrate_kbps == 8000
+
+    calls.clear()
+    opts = {"width": "3440", "height": "1440", "fps": "60", "bitrate": 20000}
+    guest_view.GuestView._limit_for_software_host(Fake(), opts, dict(requested), GPU_HOST, 7)
+    assert opts["width"] == "3440" and calls == []
+
+    # cancelled (or replaced) before the main loop ran: nothing is touched
+    calls.clear()
+    stale = Fake(valid=False)
+    opts = {"width": "3440", "height": "1440", "fps": "60", "bitrate": 20000}
+    guest_view.GuestView._limit_for_software_host(stale, opts, dict(requested), H264_ONLY, 6)
+    [(apply, _args)] = calls
+    apply()
+    assert stale.toasts == [] and stale.targets == [] and stale._stream_bitrate_kbps == 20000

@@ -124,6 +124,42 @@ def guest_defaults(*, width: int, height: int, refresh_hz: int, wireless: bool) 
     }
 
 
+# ServerCodecModeSupport bits (moonlight-common-c Limelight.h) for every
+# HEVC/AV1 profile. A host that offers none of them encodes H.264 only: most
+# often a host without a hardware encoder (a single-board computer such as a
+# Big ForlinxOS console encodes on its CPU: 1280x720 at 60 FPS is ~30-60 FPS
+# there, 3440x1440 under 10 FPS), sometimes an older hardware encoder; both
+# keep up at 720p60.
+_EFFICIENT_CODEC_MODES = 0x00000100 | 0x00000200 | 0x00010000 | 0x00020000 | 0x00080000 | 0x00100000 | 0x00200000 | 0x00400000
+SOFTWARE_HOST_LIMIT = {"width": 1280, "height": 720, "fps": 60, "bitrate_kbps": 8000}
+
+
+def software_encoder_host(codec_modes: int) -> bool:
+    """True when the host reports H.264 only (no HEVC/AV1 profile at all)."""
+    return codec_modes > 0 and not codec_modes & _EFFICIENT_CODEC_MODES
+
+
+def limit_for_host(width: int, height: int, fps: int, bitrate_kbps: int, codec_modes: int) -> tuple[int, int, int, int, bool]:
+    """Stream settings a host can actually encode, and whether they changed.
+
+    Only lowers values, never raises them, and only for a software-encoding
+    host; any other host (or one that does not report its codecs) is untouched.
+    """
+    if not software_encoder_host(codec_modes):
+        return width, height, fps, bitrate_kbps, False
+    limit = SOFTWARE_HOST_LIMIT
+    new_w, new_h = width, height
+    scale = min(limit["width"] / width, limit["height"] / height) if width > 0 and height > 0 else 1.0
+    if scale < 1.0:
+        # Shrink as a whole: never raises a dimension, keeps the screen's
+        # shape (3440x1440 -> 1280x534), even sizes for the H.264 encoder.
+        new_w, new_h = int(width * scale) & ~1, int(height * scale) & ~1
+    new_fps = min(fps, limit["fps"])
+    new_rate = min(bitrate_kbps, limit["bitrate_kbps"])
+    changed = (new_w, new_h, new_fps, new_rate) != (width, height, fps, bitrate_kbps)
+    return new_w, new_h, new_fps, new_rate, changed
+
+
 def signature(*parts: object) -> str:
     """Stable identity of the detected resources, to spot a hardware change."""
     return "|".join(str(part) for part in parts)
