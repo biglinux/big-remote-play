@@ -873,6 +873,10 @@ class GuestView(Gtk.Box):
         path to a game PC reached through a private network.
         """
         rate = self.bitrate_scale.get_value()
+        # the rate that failed: lower than the slider when the game PC capped it
+        effective = getattr(self, "_stream_bitrate_kbps", None)
+        if effective:
+            rate = min(rate, effective / 1000)
         congested = end.peak_latency_ms >= self._CONGESTED_DELAY_MS
         if congested:
             # TRANSLATORS: {rate} is a number of megabits per second; {delay} a number of milliseconds.
@@ -1645,7 +1649,7 @@ class GuestView(Gtk.Box):
     def _attempt_valid(self, attempt: int) -> bool:
         return not self._closed and attempt == self._attempt_id
 
-    def _limit_for_software_host(self, opts: dict, requested: dict, codec_modes: int) -> None:
+    def _limit_for_software_host(self, opts: dict, requested: dict, codec_modes: int, attempt: int | None = None) -> None:
         """Lower the stream to what a software-encoding host can keep up with.
 
         A host that offers H.264 only (no HEVC/AV1) encodes on its CPU: a
@@ -1664,10 +1668,19 @@ class GuestView(Gtk.Box):
             return
         opts.update(width=str(width), height=str(height), fps=str(fps), bitrate=bitrate)
         requested.update(resolution=f"{width}x{height}", fps=str(fps), bitrate=bitrate)
-        message = _("This computer encodes video on its processor: streaming at {width}x{height}, {fps} FPS for a smooth picture.").format(width=width, height=height, fps=fps)
-        GLib.idle_add(self.perf_monitor.set_target_fps, float(fps))
-        GLib.idle_add(self.perf_monitor.set_target_bandwidth, bitrate / 1000)
-        GLib.idle_add(self.show_toast, message)
+        message = _("The game PC offers only H.264 video: streaming at {width}x{height}, {fps} FPS to keep the picture smooth.").format(width=width, height=height, fps=fps)
+
+        def apply() -> bool:
+            # a cancelled or replaced attempt must not touch the current one
+            if attempt is not None and not self._attempt_valid(attempt):
+                return False
+            self._stream_bitrate_kbps = bitrate
+            self.perf_monitor.set_target_fps(float(fps))
+            self.perf_monitor.set_target_bandwidth(bitrate / 1000)
+            self.show_toast(message)
+            return False
+
+        GLib.idle_add(apply)
 
     def connect_to_host(self, host, paired_retry=False, override_check=False):
         if self._stopping or self._closed:
@@ -1702,6 +1715,8 @@ class GuestView(Gtk.Box):
         }
         self.perf_monitor.set_target_fps(float(fps))
         self.perf_monitor.set_target_bandwidth(opts["bitrate"] / 1000)
+        # what this stream really asks for (a software-encoding host lowers it)
+        self._stream_bitrate_kbps = opts["bitrate"]
         self.current_host_ctx = {"type": "auto", "host": dict(host)}
         self.show_loading(True)
 
@@ -1772,7 +1787,7 @@ class GuestView(Gtk.Box):
                     return
                 if codec_modes < 0:
                     codec_modes = probe_sunshine(host["ip"], int(opts["port"])).codec_modes
-                self._limit_for_software_host(opts, requested, codec_modes)
+                self._limit_for_software_host(opts, requested, codec_modes, attempt)
                 ok = self.moonlight.connect(host["ip"], **opts)
                 if not self._attempt_valid(attempt):
                     # A cancellation during process creation must stop that
