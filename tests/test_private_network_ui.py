@@ -526,7 +526,9 @@ def test_connect_decides_with_fast_real_signals(ui, monkeypatch, answers, certif
     import big_remote_play.utils.moonlight_config as moonlight_config
 
     monkeypatch.setattr(
-        diagnostics, "probe_sunshine", lambda address, port, **kw: SimpleNamespace(answered=answers, listening=answers, uniqueid="UUID-1" if answers else "", tcp="open" if answers else "timeout", codec_modes=-1)
+        diagnostics,
+        "probe_sunshine",
+        lambda address, port, **kw: SimpleNamespace(answered=answers, listening=answers, uniqueid="UUID-1" if answers else "", tcp="open" if answers else "timeout", codec_modes=-1),
     )
     monkeypatch.setattr(moonlight_config, "paired_host_certificate", lambda address, paths=None, uuid="": certificate if uuid in ("", "UUID-1") else "")
     guest = ui.guest_view
