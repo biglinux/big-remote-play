@@ -12,11 +12,7 @@ import pytest
 
 from big_remote_play.private_network.diagnostics import probe_sunshine
 
-XML = (
-    '<?xml version="1.0" encoding="utf-8"?><root status_code="200">'
-    "<hostname>console</hostname><uniqueid>FBB240EB-54E3-EB08-738E-091013792B95</uniqueid>"
-    "{codecs}</root>"
-)
+XML = '<?xml version="1.0" encoding="utf-8"?><root status_code="200"><hostname>console</hostname><uniqueid>FBB240EB-54E3-EB08-738E-091013792B95</uniqueid>{codecs}</root>'
 
 
 def serve(body: str):
