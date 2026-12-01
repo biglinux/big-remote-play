@@ -12,9 +12,12 @@ The window's picture comes from the desktop's own window capture:
   renders just that window off-screen into a PipeWire DMA-BUF stream; windows
   above it are not part of it. KDE asks the person to confirm the window the
   first time and restores it silently afterwards.
-- X11: the window's own contents (``ximagesrc xid=``). This is only private
-  while a compositing manager keeps windows off-screen, so capture stops as
-  soon as compositing is suspended.
+- X11 (and Xwayland games on Big WindowMaker's Wayland session): the window's
+  own contents (``ximagesrc xid=``). This is only private while the window
+  keeps its own off-screen picture: a compositing manager (or Xwayland) gives
+  every window one; without one (Window Maker, Openbox…) the helper asks the
+  X server for an automatic Composite redirection of that window alone. When
+  neither holds, capture stops.
 
 This file runs as a separate helper process (like Sunshine, it outlives the
 window). It stops itself, and says why, when the window closes, the capture
@@ -64,6 +67,10 @@ STOP_GRACE = 5.0
 HOLD_SECONDS = 8  # the empty private screen waits this long for the application to stop Sunshine
 # A game that replaces its window (fullscreen, a new mode) gets this long to show the new one.
 REACQUIRE_SECONDS = 15.0
+# A game that was closed (from the other device, or it crashed): the private
+# screen stays empty and Sunshine stays reachable while the application that
+# started this helper runs; the same game's next window is looked for this often.
+WAIT_INTERVAL_MS = 2000
 REACQUIRE_PORTAL_TIMEOUT = 60.0  # a restore that falls back to KDE's window dialog
 # A new size settles (games switch mode in a few steps) before the private screen follows it.
 RESIZE_SETTLE_MS = 800
@@ -87,6 +94,10 @@ REASONS = (
     "window-ambiguous",
     "stalled",
 )
+
+
+# States of a helper that is still serving its private screen.
+LIVE_STATES = ("running", "reacquiring", "waiting")
 
 
 class CaptureError(RuntimeError):
@@ -230,17 +241,27 @@ def compositor_argv(socket: str, width: int, height: int, *, which: Callable[[st
     return [session_bus, "--", *argv] if session_bus else argv
 
 
-def compositor_env(base: Mapping[str, str], config_home: str = "") -> dict[str, str]:
+def compositor_env(base: Mapping[str, str], config_home: str = "", render_node: str = "") -> dict[str, str]:
     """No path back to the desktop: no display, no session bus, normal permission checks.
 
     With ``config_home`` the private screen keeps its settings there: KWin
     otherwise saves its output layout into the desktop's own
     ``kwinoutputconfig.json`` (two compositors writing one file) and the next
     private screen comes back with an earlier game's size.
+
+    With ``render_node`` the private screen draws on that GPU, the one
+    Sunshine is told to encode on (``adapter_name``). KWin 6.8 picks a GPU of
+    its own otherwise (the dedicated one on an AMD iGPU + dGPU machine) and
+    Sunshine cannot import its frames: sound, no picture.
     """
-    env = {key: value for key, value in base.items() if key not in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "KWIN_WAYLAND_NO_PERMISSION_CHECKS")}
+    # KWIN_RENDER_NODES from the desktop could limit KWin to another GPU than the pinned one
+    # (KWin 6.8 then falls back to a software device, or does not start).
+    drop = ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "KWIN_WAYLAND_NO_PERMISSION_CHECKS", "KWIN_DRM_DEVICES", "KWIN_RENDER_NODES")
+    env = {key: value for key, value in base.items() if key not in drop}
     if config_home:
         env["XDG_CONFIG_HOME"] = config_home
+    if _RENDER_NODE_RE.fullmatch(render_node):
+        env["KWIN_DRM_DEVICES"] = render_node
     return env
 
 
@@ -269,16 +290,57 @@ class _DrmDevice(ctypes.Structure):
 _DRM_NODE_RENDER = 2
 
 
-def isolated_render_node(*, load: Callable[[], object | None] | None = None) -> str | None:
-    """The render node KWin's virtual backend picks: libdrm's first device.
+_DRM_SYSFS = Path("/sys/class/drm")
+# The first KWin whose virtual backend reads KWIN_DRM_DEVICES (6.7 opens libdrm's first device).
+KWIN_PINS_VIRTUAL_GPU: tuple[int, int] = (6, 8)
 
-    Sunshine must encode on that same GPU (``adapter_name``): a DMA-BUF from
-    one GPU cannot be imported by the other's encoder (seen for real: an
-    AMD iGPU + dGPU machine got a black stream).
+
+def kwin_version(*, which: Callable[[str], str | None] = shutil.which, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, int] | None:
+    """KWin's major and minor version (``kwin_wayland --version``: "kwin 6.8.2"), or None."""
+    kwin = which("kwin_wayland")
+    if not kwin:
+        return None
+    try:
+        out = run([kwin, "--version"], capture_output=True, text=True, timeout=5, check=False).stdout or ""
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.search(r"\bkwin\s+(\d+)\.(\d+)", out)
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def kwin_pins_gpu() -> bool:
+    """Whether this KWin draws the private screen on the GPU in KWIN_DRM_DEVICES."""
+    version = kwin_version()
+    return version is not None and version >= KWIN_PINS_VIRTUAL_GPU
+
+
+def _boot_vga(render_node: str) -> bool:
+    """Whether the firmware started on this GPU: the one driving the monitors."""
+    try:
+        return (_DRM_SYSFS / Path(render_node).name / "device" / "boot_vga").read_text(encoding="ascii").strip() == "1"
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def isolated_render_node(*, load: Callable[[], object | None] | None = None, prefer_boot: bool = True) -> str | None:
+    """The private screen's GPU: the boot GPU, else libdrm's first device.
+
+    ``prefer_boot`` only where the pin works (KWin 6.8 or newer, ``kwin_version``):
+    KWin 6.7 ignores KWIN_DRM_DEVICES and always draws on libdrm's first device,
+    so Sunshine must encode there.
+
+    The screen is pinned to it (``compositor_env``) and Sunshine encodes on it
+    (``adapter_name``): a DMA-BUF from one GPU cannot be imported by the
+    other's encoder (seen for real: an AMD iGPU + dGPU machine got a black
+    stream). KWin 6.7 drew on libdrm's first device; KWin 6.8 picks the boot
+    GPU, and on that machine (Renoir iGPU + RX 9060 XT) a private screen
+    pinned to the iGPU reached Sunshine empty (black with VA-API, green with
+    Vulkan) while the boot dGPU streamed the game.
     """
     lib = load() if load is not None else _load_libdrm()
     if lib is None:
         return None
+    nodes: list[str] = []
     try:
         count = lib.drmGetDevices2(0, None, 0)  # type: ignore[attr-defined]
         if count <= 0:
@@ -290,12 +352,14 @@ def isolated_render_node(*, load: Callable[[], object | None] | None = None) -> 
                 device = devices[index].contents
                 if device.available_nodes & (1 << _DRM_NODE_RENDER):
                     path = device.nodes[_DRM_NODE_RENDER].decode("utf-8", "replace")
-                    return path if _RENDER_NODE_RE.fullmatch(path) else None
+                    if _RENDER_NODE_RE.fullmatch(path):
+                        nodes.append(path)
         finally:
             lib.drmFreeDevices(devices, found)  # type: ignore[attr-defined]
     except (OSError, ValueError, AttributeError):
         return None
-    return None
+    boot = next((node for node in nodes if _boot_vga(node)), None) if prefer_boot else None
+    return boot or (nodes[0] if nodes else None)
 
 
 def _load_libdrm():
@@ -578,7 +642,9 @@ class CaptureSession:
 
     ``phase`` is ``running`` while the game is shown, ``reacquiring`` while the
     game's window was replaced and the same game's new window is looked for
-    (the private screen shows nothing then), and ``ended``.
+    (the private screen shows nothing then), ``waiting`` once the game was
+    closed and the application may open it again (nothing is shown either),
+    and ``ended``.
     """
 
     def __init__(self, spec: Spec, *, emit: Callable[[dict], None]) -> None:
@@ -596,6 +662,7 @@ class CaptureSession:
         self.portal: _Portal | None = None
         self.compositor: subprocess.Popen | None = None
         self.pipeline = None
+        self._offscreen = None  # X11 without a compositing manager: this window's own off-screen picture
         self.ended = False
         self.reason = "stopped"
         self.started_at = time.time()
@@ -614,10 +681,14 @@ class CaptureSession:
         self._node = 0
         self._family: frozenset[int] = frozenset()
         self._root = 0  # the process whose subtree is the game (Steam's reaper, Lutris's wrapper, the game)
+        self._game_pid = 0  # the shown window's process, for the application's "only the game's sound"
         self._stall_retried = ""  # a window whose dead stream was already restarted once
         self._lost_reason = ""
         self._reacquire_deadline = 0.0
         self._resize_timer = 0
+        # The application that started this helper: only while it runs can a
+        # closed game be opened again, so only then does the share wait for it.
+        self._parent = os.getppid()
         # Set when a picture is due (connected, or a new size): no picture for
         # FIRST_PICTURE_SECONDS while the window is shown means a dead stream.
         self._awaiting_since: float | None = None
@@ -636,6 +707,8 @@ class CaptureSession:
         self._node = node
         self._family, self._root = self._game_family()
         width, height = screen_size(self.spec)
+        # Chosen before the screen exists: it draws on the GPU Sunshine encodes on.
+        self.render_node = isolated_render_node(prefer_boot=kwin_pins_gpu()) or ""
         self._start_compositor(width, height)
         self._use_fast_refresh(width, height)
         self.screen = (width, height)
@@ -645,14 +718,13 @@ class CaptureSession:
             if token:
                 save_restore_token(self.spec.identity, token)
         self._activate_game()
-        self.render_node = isolated_render_node() or ""
         self._write_running()
         _log.info("Game Window: sharing %s window on private screen %s (%dx%d, GPU %s)", self.spec.backend, self.socket, width, height, self.render_node or "default")
         self.emit({"state": "ready", "socket": self.socket, "render_node": self.render_node, "width": width, "height": height})
 
     def _write_running(self) -> None:
         width, height = self.screen
-        write_state(self._state("running", render_node=self.render_node, width=width, height=height, handle=self.spec.handle))
+        write_state(self._state("running", render_node=self.render_node, width=width, height=height, handle=self.spec.handle, game_pid=getattr(self, "_game_pid", 0)))
 
     def _live_spec(self, spec: Spec) -> Spec:
         """The window as KWin shows it now: the list it was chosen from can be seconds old."""
@@ -683,6 +755,7 @@ class CaptureSession:
         pid = window.pid if window is not None else 0
         if pid <= 1:
             return frozenset(), 0
+        self._game_pid = pid
         try:
             root = game_windows.game_audio_root(game_windows.process_chain(pid, game_windows.read_process)) or pid
             return game_windows.game_process_family(pid), root
@@ -697,16 +770,30 @@ class CaptureSession:
     def _check_x11(self) -> None:
         from big_remote_play.host import x11_windows
 
+        self._release_offscreen()
         if not x11_windows.window_alive(self.spec.display, int(self.spec.handle, 16)):
             raise CaptureError("window-closed")
-        if not self._x11_private():
-            raise CaptureError("compositing-off")
+        if self._x11_private():
+            return
+        # No compositing manager: keep this one window off-screen ourselves.
+        self._offscreen = x11_windows.keep_offscreen(self.spec.display, int(self.spec.handle, 16))
+        if self._offscreen is None:
+            raise CaptureError("compositing-off", "no compositing manager and no Composite redirection")
+        _log.info("Game Window: no compositing manager; the game window is kept off-screen by Big Remote Play")
 
     def _x11_private(self) -> bool:
+        """Whether reading the window returns only its own pixels."""
         from big_remote_play.host import x11_windows
         from big_remote_play.host.game_windows import kwin_compositing_active
 
+        if self._offscreen is not None:
+            return self._offscreen.alive()
         return bool(x11_windows.compositing_active(self.spec.display)) and kwin_compositing_active() is not False
+
+    def _release_offscreen(self) -> None:
+        if self._offscreen is not None:
+            self._offscreen.release()
+            self._offscreen = None
 
     def _config_home(self) -> str:
         folder = runtime_dir() / "private-screen"
@@ -720,7 +807,7 @@ class CaptureSession:
             os.chmod(log, 0o600)
             self.compositor = subprocess.Popen(
                 compositor_argv(self.socket, width, height),
-                env=compositor_env(os.environ, self._config_home()),
+                env=compositor_env(os.environ, self._config_home(), self.render_node),
                 stdin=subprocess.DEVNULL,
                 stdout=handle,
                 stderr=subprocess.STDOUT,
@@ -877,7 +964,7 @@ class CaptureSession:
         A share the person ended themselves (the window is still open, the
         portal was closed from KDE) is respected and not restarted.
         """
-        if self.ended or self.phase == "reacquiring":
+        if self.ended or self.phase in ("reacquiring", "waiting"):
             return
         if reason == "portal-closed" and self.spec.backend == "kwin" and self._window_still_open():
             self.end(reason, "the share was stopped while the window stayed open")
@@ -909,9 +996,58 @@ class CaptureSession:
                 self.end(error.reason, error.detail)
             return False
         if time.monotonic() >= self._reacquire_deadline:
+            if verdict == "none" and self._can_wait():
+                self._wait_for_game()
+                return False
             self.end("window-ambiguous" if verdict == "ambiguous" else (self._lost_reason or "window-closed"), "no single window of the same game appeared")
             return False
         return True
+
+    # -- the game was closed --------------------------------------------------
+
+    def _application_running(self) -> bool:
+        """The application that started this helper is still its parent."""
+        parent = getattr(self, "_parent", 0)
+        return parent > 1 and os.getppid() == parent
+
+    def _can_wait(self) -> bool:
+        """Only a game that can be recognized again, and only while the application runs."""
+        return bool(self.spec.identity) and self._application_running()
+
+    def _wait_for_game(self) -> None:
+        """The game is gone: keep the empty private screen and Sunshine, and look
+        for the same game's next window (opened again by the application when a
+        device connects, or by the person). Nothing else can appear meanwhile:
+        the private screen holds no other window and only that game is shown."""
+        self.phase = "waiting"
+        # The game's old processes are gone and their numbers may be reused:
+        # from now on only the game's identity can bring a window back.
+        self._family, self._root = frozenset(), 0
+        write_state(self._state("waiting", reason=self._lost_reason or "window-closed", handle=self.spec.handle, identity=self.spec.identity))
+        _log.info("Game Window: the game was closed; sharing stays on with an empty screen until %s opens again", self.spec.identity)
+        self.GLib.timeout_add(WAIT_INTERVAL_MS, self._wait_tick)
+
+    def _wait_tick(self) -> bool:
+        if self.ended or self.phase != "waiting":
+            return False
+        if self.compositor is not None and self.compositor.poll() is not None:
+            self.end("compositor-exited")
+            return False
+        if not self._application_running():
+            # Nobody can open the game again: end as before, which stops Sunshine.
+            self.end(self._lost_reason or "window-closed", "Big Remote Play closed while the game was closed")
+            return False
+        verdict, found = self._replacement()
+        if verdict != "found" or found is None:
+            return True  # two windows at once (a launcher and the game) are never guessed between
+        try:
+            self._attach(found)
+        except CaptureError as error:
+            self.end(error.reason, error.detail)
+            return False
+        # The game's new processes, for its next window change.
+        self._family, self._root = self._game_family()
+        return False
 
     def _replacement(self) -> tuple[str, object | None]:
         from big_remote_play.host import game_windows
@@ -929,6 +1065,7 @@ class CaptureSession:
     def _attach(self, game) -> None:
         """Show the same game's new window: a new portal session, then the mirror."""
         window = game.window
+        self._game_pid = window.pid if window.pid > 1 else 0
         if self.spec.backend == "x11":
             self.spec = replace(self.spec, handle=window.handle, width=max(64, window.width), height=max(64, window.height))
             self._check_x11()
@@ -996,7 +1133,7 @@ class CaptureSession:
         if self.ended:
             return False
         if self.phase != "running":
-            return True  # reacquiring: the private screen shows nothing meanwhile
+            return True  # reacquiring or waiting: the private screen shows nothing meanwhile
         now = time.monotonic()
         self._note_frames(now)
         if self.compositor is not None and self.compositor.poll() is not None:
@@ -1111,6 +1248,7 @@ class CaptureSession:
             self.GLib.source_remove(self._resize_timer)
             self._resize_timer = 0
         self._stop_mirror()
+        self._release_offscreen()
         if self.portal is not None:
             self.portal.close()
             self.portal = None
@@ -1229,7 +1367,7 @@ def run(stdin=sys.stdin, stdout=sys.stdout) -> int:
     finally:
         session.teardown()
         state = read_state()
-        if not state or state.get("pid") != os.getpid() or state.get("state") in ("running", "reacquiring"):
+        if not state or state.get("pid") != os.getpid() or state.get("state") in LIVE_STATES:
             write_state({"version": 1, "state": "ended", "reason": session.reason, "pid": os.getpid(), "ended_at": time.time()})
     return 0
 
@@ -1297,9 +1435,9 @@ def _read_line(process: subprocess.Popen, timeout: float) -> str:
 
 
 def helper_running(state: Mapping[str, object] | None = None) -> bool:
-    """Running, or briefly looking for the game's new window (``reacquiring``)."""
+    """Running, looking for the game's new window (``reacquiring``) or waiting for the closed game (``waiting``)."""
     state = read_state() if state is None else state
-    if not state or state.get("state") not in ("running", "reacquiring"):
+    if not state or state.get("state") not in LIVE_STATES:
         return False
     pid = state.get("pid")
     return isinstance(pid, int) and _is_helper(pid)
@@ -1346,7 +1484,7 @@ def stop_helper(state: Mapping[str, object] | None = None) -> None:
     socket = str(state.get("socket") or "")
     if isinstance(pgid, int) and pgid > 1 and _is_private_screen(pgid, socket):
         stop_process_group(pgid)
-    if state.get("state") in ("running", "reacquiring"):
+    if state.get("state") in LIVE_STATES:
         write_state({"version": 1, "state": "ended", "reason": "stopped", "pid": pid if isinstance(pid, int) else 0, "ended_at": time.time()})
 
 

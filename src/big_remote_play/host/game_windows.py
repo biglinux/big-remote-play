@@ -32,6 +32,7 @@ APP_ID = "br.com.biglinux.remoteplay"
 KWIN_UUID_RE = re.compile(r"^\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}$")
 _DBUS_UNIQUE_RE = re.compile(r"^:[0-9]+\.[0-9]+$")
 _STEAM_APP_ID_RE = re.compile(r"^[1-9][0-9]{0,9}$")
+_HEROIC_APP_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 # Steam gives every game window (Proton included) the class "steam_app_<AppID>".
 _STEAM_CLASS_RE = re.compile(r"^steam_app_([1-9][0-9]{0,9})$")
 
@@ -58,6 +59,8 @@ _NEVER_GAMES = frozenset(
         "xdg-desktop-portal-gtk",
         "xwaylandvideobridge",
         "org.kde.spectacle",
+        # Window Maker dock apps (clocks, monitors, mixers in the Dock and Clip)
+        "dockapp",
         # Launchers and their helpers (the game window is another process)
         "steam",
         "steamwebhelper",
@@ -124,6 +127,7 @@ class Launch:
     gamescope: bool = False
     executable: str = ""
     in_game_folder: bool = False
+    heroic_app: str = ""  # Heroic's appName, to open the same game again
 
 
 @dataclass(frozen=True)
@@ -330,6 +334,7 @@ def classify_launch(chain: Sequence[ProcessInfo], descendants: Sequence[ProcessI
                 break
         if steam_id:
             break
+    heroic_app = next((info.env["HEROIC_APP_NAME"] for info in everyone if _HEROIC_APP_RE.fullmatch(info.env.get("HEROIC_APP_NAME", ""))), "")
     gamescope = own.name.lower().startswith("gamescope") or any(name.startswith("gamescope") for name in names[1:]) or any("GAMESCOPE_WAYLAND_DISPLAY" in info.env for info in chain)
     # For a Gamescope window, the game is the Wine/native program below it.
     game = own
@@ -350,7 +355,9 @@ def classify_launch(chain: Sequence[ProcessInfo], descendants: Sequence[ProcessI
         launcher = ""
     executable = _base(game.argv0) if wine and _base(game.argv0).lower().endswith(".exe") else (game.name if wine and game.name.lower().endswith(".exe") else _base(game.exe) or game.name)
     folder = any(marker in path for info in (game, own) for path in (info.exe, info.cmdline) for marker in _GAME_FOLDERS)
-    return Launch(launcher=launcher, steam_app_id=steam_id, proton=proton, wine=wine, gamescope=gamescope, executable=executable, in_game_folder=folder)
+    return Launch(
+        launcher=launcher, steam_app_id=steam_id, proton=proton, wine=wine, gamescope=gamescope, executable=executable, in_game_folder=folder, heroic_app=heroic_app if launcher == "heroic" else ""
+    )
 
 
 # ── classification ────────────────────────────────────────────────────────
@@ -362,7 +369,8 @@ def exclusion_reason(window: RawWindow, process: ProcessInfo | None, *, own_pid:
         return "not-an-app-window"
     if window.minimized:
         return "minimized"
-    if window.width < 64 or window.height < 64:
+    # A 64×64 square is a Window Maker dock tile (wmclock, wmcube…), never a game picture.
+    if window.width < 64 or window.height < 64 or (window.width <= 64 and window.height <= 64):
         return "too-small"
     if window.pid and window.pid == own_pid:
         return "this-app"
@@ -718,10 +726,21 @@ _ELEMENT_PACKAGES = {
 }
 
 
+# Wayland desktops whose games are reached through their Xwayland server: the
+# compositor runs Xwayland rootless (every window keeps its own off-screen
+# picture) with an EWMH window manager, so the X11 path lists and reads game
+# windows. Native Wayland windows are not listed there. Big WindowMaker's
+# Wayland session (wlmaker) was checked on real hardware.
+_XWAYLAND_DESKTOPS = frozenset({"WLMAKER"})
+
+
 def session_backend(env: Mapping[str, str] | None = None) -> str:
     env = os.environ if env is None else env
     if env.get("XDG_SESSION_TYPE") == "wayland" or (env.get("WAYLAND_DISPLAY") and env.get("XDG_SESSION_TYPE") != "x11"):
-        return "kwin" if "KDE" in env.get("XDG_CURRENT_DESKTOP", "").upper().split(":") else ""
+        desktops = set(env.get("XDG_CURRENT_DESKTOP", "").upper().split(":"))
+        if "KDE" in desktops:
+            return "kwin"
+        return "x11" if desktops & _XWAYLAND_DESKTOPS and env.get("DISPLAY") else ""
     return "x11" if env.get("DISPLAY") else ""
 
 

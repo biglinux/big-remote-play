@@ -1332,6 +1332,19 @@ class AudioRoutingSession:
         self.send_microphone = bool(send_microphone)
         self.send_calls = bool(send_calls)
 
+    def follow_game(self, pid: int) -> bool:
+        """Game Window: the shared game was opened again as a new process.
+
+        Its sound is found from the new process from now on (the old number
+        may belong to another program soon). A plain attribute write, as in
+        ``set_options``; the next reconcile applies and saves it.
+        """
+        scope = self.game
+        if scope is None or pid <= 1 or pid == scope.pid:
+            return False
+        self.game = GameScope(pid, scope.names)
+        return True
+
     # -- lifecycle ---------------------------------------------------------
     def begin(self, graph: AudioGraph | None) -> None:
         with self._lock:
@@ -1772,6 +1785,10 @@ class AudioWatcher:
             thread = threading.Thread(target=target, daemon=True)
             thread.start()
             self._threads.append(thread)
+
+    def request(self) -> None:
+        """Check again soon, without waiting for the sound server to report a change."""
+        self._pending.set()
 
     def stop(self) -> None:
         self._stop.set()

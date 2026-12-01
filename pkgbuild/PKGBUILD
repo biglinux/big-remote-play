@@ -43,9 +43,24 @@ makedepends=(
 # that only connects never needs it, and Share says what is missing.
 # Touch controls: big-keyboard 0.1.0-2 or newer reads the phone's fingers
 # (0.2.4 keeps the phone's mouse, as a touchpad, on wlmaker with the keyboard and controller hidden);
-# the phone needs the Big Remote Play Controller app (see README), and
+# the phone needs the Big Remote Play Controller app (see README; 12.2-brpc3
+# adds its stream menu: extra keys, controller layouts, switching between the
+# "NN - Monitor" entries, bitrate and codec, reconnect), and
 # Sunshine 2026.1113 or newer places the touch correctly when the picture
 # has black bars (LizardByte/Sunshine@4062cb7).
+# Controller type (Share preferences) writes Sunshine's "gamepad" option;
+# Xbox 360 is the default because some games read only Guide from the
+# Xbox Series pad.
+# Support → Check this computer marks pending items on the Support tab and
+# next to Share; with no Secret Service provider Sunshine's password is kept
+# in an owner-only file and reported as working, with the keyring as an
+# optional step (gnome-keyring or kwallet provide org.freedesktop.secrets).
+# Headscale/Tailscale Start: tailscale 1.102 repeats the command's own
+# --timeout in the "tailscale up" settings it suggests; that one is accepted
+# and every other suggested setting is still checked before it is repeated.
+# Connect: a game PC whose Sunshine offers only H.264 (software encoding)
+# is asked for 1280x720, 60 FPS and 8 Mbps at most; it reads the codecs
+# from Sunshine's serverinfo, so nothing extra is needed on either side.
 # Moonlight entries: Desktop Low and one entry per screen need a Sunshine
 # that reads "output-name" and "max-bitrate" per entry (build-aux/sunshine/);
 # with a stock Sunshine those two are not offered and the page says why.
@@ -57,24 +72,25 @@ optdepends=(
 	'headscale: run your own Headscale server on this computer'
 	'caddy: HTTPS address for a Headscale server on this computer'
 	'miniupnpc: open and check the game ports on the router (play over the internet without a VPN) and read its public address'
-	'org.freedesktop.secrets: keep passwords and API tokens in the keyring (GNOME Keyring, KWallet); without one, Sunshine'\''s password is kept in an owner-only file'
+	'org.freedesktop.secrets: keep passwords and API tokens in the keyring (GNOME Keyring, KWallet); without one, Sunshine'\''s password is kept in an owner-only file and Support shows how to add one'
 	'libpulse: choose and test the shared sound output (pactl, paplay, parecord)'
 	'pipewire: send only the game sound and keep sound here while a device mutes it'
 	'big-keyboard: on-screen controller that takes several fingers from a phone (Touch controls, with the Big Remote Play Controller app; 0.2.4 or newer keeps the phone mouse, as a touchpad, on wlmaker with everything hidden)'
-	'kwin: Game Window private screen'
+	'kwin: Game Window private screen (6.8 or newer: pinned to the boot GPU with KWIN_DRM_DEVICES)'
 	'xdg-desktop-portal-kde: Game Window capture on KDE Plasma Wayland'
 	'gst-plugin-pipewire: Game Window sharing on KDE Plasma Wayland'
 	'gst-plugins-base: Game Window sharing on X11 (color conversion)'
 	'gst-plugins-bad-libs: Game Window sharing (private game screen)'
 	'gst-plugins-good: Game Window sharing on X11 and title bar removal'
+	'libx11: Game Window on X11 and Big WindowMaker (game list; keeps the game picture off-screen without a compositor)'
 	'libkscreen: match the screen mode and HDR to the connecting device'
 	'xorg-xrandr: list monitors and the main screen on X11'
 	'pciutils: graphics adapter detection'
 	'flatpak: use Moonlight, VPN clients, Steam, Lutris or Heroic installed as Flatpaks'
-	'steam: Steam games in Share and the Game Library'
-	'lutris: Lutris games in the Game Library'
+	'steam: Steam games in Share and the Game Library, and a closed Game Window game opened again'
+	'lutris: Lutris games in the Game Library, and a closed Game Window game opened again'
 	'heroic-games-launcher: Epic, GOG and Amazon games in the Game Library (Manjaro and BigLinux repositories; AUR on Arch)'
-	'xdg-utils: start Heroic games through its link handler'
+	'xdg-utils: start Heroic games through its link handler; open a closed Steam game again when steam is not on PATH'
 	'gettext: translated messages from the administrator helpers'
 )
 

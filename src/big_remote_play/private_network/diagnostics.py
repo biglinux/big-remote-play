@@ -28,6 +28,7 @@ _OVERLAY_PREFIXES = ("tailscale", "zt", "ztr")
 _VIRTUAL_PREFIXES = ("lo", "docker", "veth", "br-", "virbr", "vnet", "vmnet", "vboxnet", "podman", "cni", "flannel")
 _HOSTNAME_RE = re.compile(r"<hostname>([^<]{1,253})</hostname>")
 _UNIQUEID_RE = re.compile(r"<uniqueid>([0-9A-Fa-f-]{8,64})</uniqueid>")
+_CODEC_MODES_RE = re.compile(r"<ServerCodecModeSupport>(\d{1,10})</ServerCodecModeSupport>")
 
 Runner = Callable[..., subprocess.CompletedProcess]
 
@@ -90,6 +91,7 @@ class SunshineProbe:
     hostname: str = ""
     uniqueid: str = ""  # the host's identity, as Moonlight records it (``uuid``)
     tcp: str = ""  # tcp_outcome() when Sunshine did not answer
+    codec_modes: int = -1  # ServerCodecModeSupport flags; -1 when not reported
 
 
 def probe_sunshine(address: str, port: int = SUNSHINE_DEFAULT_BASE_PORT, *, timeout: float = 2.0) -> SunshineProbe:
@@ -114,8 +116,16 @@ def probe_sunshine(address: str, port: int = SUNSHINE_DEFAULT_BASE_PORT, *, time
         connection.close()
     match = _HOSTNAME_RE.search(body)
     unique = _UNIQUEID_RE.search(body)
+    codecs = _CODEC_MODES_RE.search(body)
     answered = "<root" in body or match is not None
-    return SunshineProbe(True, answered=answered, hostname=match.group(1).strip() if match else "", uniqueid=unique.group(1) if unique else "", tcp="open")
+    return SunshineProbe(
+        True,
+        answered=answered,
+        hostname=match.group(1).strip() if match else "",
+        uniqueid=unique.group(1) if unique else "",
+        tcp="open",
+        codec_modes=int(codecs.group(1)) if codecs else -1,
+    )
 
 
 @dataclass(frozen=True)

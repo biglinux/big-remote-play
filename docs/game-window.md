@@ -32,7 +32,8 @@ its own that contains nothing but the game.
 ```
 game window on the desktop
   ├─ KDE Plasma Wayland: ScreenCast portal, window source → KWin stream_window → PipeWire (DMA-BUF)
-  └─ X11: the window's own contents (ximagesrc xid=…) while the desktop composites
+  ├─ X11: the window's own contents (ximagesrc xid=…) while the window is kept off-screen
+  └─ Big WindowMaker Wayland (wlmaker): the same X11 path, through Xwayland
         ↓ mirror (GStreamer: pipewiresrc/ximagesrc → videocrop → waylandsink)
 private game screen: kwin_wayland --virtual on its own socket and D-Bus
         ↓ Sunshine capture = kwin, WAYLAND_DISPLAY = that socket
@@ -43,7 +44,19 @@ hardware encoder → Moonlight
   Wayland KWin renders only that window off-screen, so windows above it are not
   in the stream. KDE asks the person to confirm the window the first time for
   each game (**Allow restoring on future sessions** keeps that choice) and
-  restores it silently afterwards by application id and title.
+  restores it silently afterwards by application id and title. On X11 the
+  window must keep its own off-screen picture: a compositing manager gives
+  every window one; without one (Big WindowMaker on X11, Window Maker,
+  Openbox…) the helper asks the X server for an *automatic Composite
+  redirection* of the game window alone. The X server still draws it on the
+  desktop, which looks exactly the same, and drops the redirection when
+  sharing stops or the helper exits.
+- **Big WindowMaker on Wayland** (wlmaker) runs Xwayland rootless, which keeps
+  every X11 window off-screen, so games are listed and read through Xwayland.
+  Windows of native Wayland programs are not listed there; most Windows games
+  (Proton, Wine) and Steam games use X11. A native Linux game that opens a
+  Wayland window can be asked to use X11, for SDL games with
+  `SDL_VIDEODRIVER=x11` in its launch options.
 - **The private game screen** is a headless KWin that runs no shell, panel or
   notification service; the only client is the mirror. It keeps its settings
   in its own folder of the session's runtime directory, never in the desktop's
@@ -53,8 +66,9 @@ hardware encoder → Moonlight
   about 2 ms instead of up to 16.7 ms for the next repaint.
 - **Sunshine** is started with `capture = kwin` and only the private screen's
   socket. With a forced method Sunshine enables no other source, so it has no
-  path to the real monitors. `adapter_name` is the private screen's GPU:
-  a DMA-BUF made on one GPU cannot be imported by another GPU's encoder.
+  path to the real monitors. `adapter_name` is the private screen's GPU
+  (the same one the screen is pinned to): a DMA-BUF made on one GPU cannot be
+  imported by another GPU's encoder.
 - **The title bar** is removed with crop metadata that the private screen
   applies (no copy). Fullscreen and borderless games have none.
 - **Sound:** only the game's sound is sent (Preferences → Audio → **Send only
@@ -109,18 +123,62 @@ only when exactly one open window has that identity.
 - No fallback: if the game window cannot be shared, sharing does not start.
 - The helper stops showing the game at once when the window closes or crashes,
   the portal session ends, the mirror fails, the private screen exits or, on
-  X11, compositing is suspended. The private screen then shows nothing.
+  X11, the window stops being kept off-screen (compositing suspended, or the
+  helper's own redirection lost). The private screen then shows nothing.
 - A game that replaces its window (many do when switching to fullscreen or
   another mode) is followed for up to 15 seconds, only to a single window of
   the same game ([when the game changes mode](#when-the-game-changes-mode)).
-  Otherwise Big Remote Play stops Sunshine and explains: **The game window
-  closed** — *Sharing stopped so nothing else on this computer is shown.*
+- A game that is closed (quit from the other device, or it crashed) does not
+  end the share while Big Remote Play runs: see
+  [when the game is closed](#when-the-game-is-closed).
+- Otherwise (two windows of the game, a game that cannot be recognized again,
+  Big Remote Play closed) Big Remote Play stops Sunshine and explains: **The
+  game window closed** — *Sharing stopped so nothing else on this computer is
+  shown.*
 - If Big Remote Play was closed meanwhile, the next start stops Sunshine and
   says why.
 - The private screen keeps KWin's permission checks and gets no desktop
   display, session bus or Wayland socket.
 - Portal restore tokens are stored per game in
   `~/.config/big-remote-play/game-window-portal.json` (owner-only).
+
+## When the game is closed
+
+Quitting the game from the other device (its menu, Alt+F4) or a crash used to
+stop sharing, so that device could not connect again. Now, when no window of
+the same game appears within the 15-second search, the helper enters a
+`waiting` phase instead of ending:
+
+- the private screen stays empty (it holds no other window, so nothing else on
+  this computer can appear) and Sunshine stays reachable;
+- Share says **The game was closed** under **Needs attention**, with **Open
+  the game again**;
+- when a device is playing as the waiting starts (Moonlight usually reconnects
+  within the 15-second search), or starts playing later (a new session in
+  Sunshine's log, even one that left and came back between two readings), Big
+  Remote Play opens the game again, at most once every 45 seconds;
+- every 2 seconds the helper looks for a window with the same game identity
+  (`steam:<AppID>`, `app:<id>`, `exe:<name>`). Process numbers of the closed
+  game are no longer trusted (they may be reused), and two candidate windows
+  are never guessed between. The window found is shown through the same path
+  as a replaced window (portal restore on KDE). The helper reports the shown
+  window's process (`game_pid`), so **Send only the game's sound** follows the
+  reopened game's new process.
+
+How the game is opened again is worked out when sharing starts, while the game
+runs (`host/game_relaunch.py`), and only kept in memory: Steam through
+`steam://rungameid/<AppID>` with the detected Steam (native or Flatpak);
+Heroic and Lutris through their own links for the one library game that
+matches; an application through its desktop entry; a native program with the
+same file, arguments and folder. A Windows program started without a launcher
+(its Wine settings are unknown) is not opened again: the page asks the person
+to open it, and it is shared again as soon as its window appears. Everything is
+started with an explicit argv in its own session; only the kind and program
+name are logged.
+
+The waiting phase needs the Big Remote Play process that started the helper:
+if it is closed, the helper ends the share as before (Sunshine is stopped), so
+nobody is left connected to a black screen nobody can fix.
 
 ## When the game changes mode
 
@@ -193,8 +251,10 @@ the new window, needs a real game and a person
 
 ## Requirements
 
-- KDE Plasma 6 on Wayland (ScreenCast portal with window sharing), or an X11
-  desktop with compositing on.
+- KDE Plasma 6 on Wayland (ScreenCast portal with window sharing), Big
+  WindowMaker on Wayland (wlmaker with Xwayland), or an X11 desktop whose X
+  server has the Composite extension (all current Xorg servers), with or
+  without a compositing manager.
 - Sunshine **v2026.516 or newer**: its KWin capture method is the only way it can read the private screen. An older Sunshine starts without any video source, so devices connect and get sound but never a picture; Big Remote Play checks the version and says so instead.
 - `kwin_wayland` (the private screen), GStreamer with `pipewiresrc`
   (`gst-plugin-pipewire`), `waylandsink` (`gst-plugins-bad`) and `videocrop`,
@@ -227,19 +287,27 @@ the new window, needs a real game and a person
   about a second later, so the picture stays 1:1; meanwhile it is scaled with
   its aspect ratio kept. This needs `kscreen-doctor`; without it the picture
   stays scaled.
-- **Hybrid graphics.** The private screen renders on libdrm's first GPU, and
-  Sunshine encodes there. On a machine whose first GPU is an integrated one the
-  encoder is the integrated GPU's.
-- **X11** copies each frame through the CPU (`ximagesrc`, 60 fps) and stops when
-  compositing is suspended, because an uncomposited X server returns whatever
-  covers the window.
+- **Hybrid graphics.** With KWin 6.8 or newer the private screen renders on the
+  boot GPU (the one driving the monitors, `boot_vga`), or libdrm's first GPU when
+  none is marked, and Sunshine encodes there. The screen is pinned to it with
+  `KWIN_DRM_DEVICES` (an inherited `KWIN_RENDER_NODES` is dropped). KWin 6.7
+  ignores that variable and draws on libdrm's first GPU, so with it Sunshine
+  encodes on the first GPU, as before. KWin 6.8 picks a GPU itself, and on a
+  Renoir iGPU + RX 9060 XT machine the stream had sound and no picture (the
+  encoder on the iGPU could not import the dGPU's frames; a private screen pinned
+  to the iGPU reached Sunshine empty, black with VA-API and green with Vulkan).
+  On the boot dGPU the game streamed again.
+- **X11** (and Big WindowMaker on Wayland) copies each frame through the CPU
+  (`ximagesrc`, 60 fps). It stops when the window can no longer be kept
+  off-screen, because an X server returns whatever covers a window that has
+  no off-screen picture of its own.
 - A game that shows several top-level windows (a separate launcher, a video
   window) is shared one window at a time.
 - A game that opens a *different* program for fullscreen (a separate process
   outside the game's process tree and without its identity) is not followed;
   sharing stops and says why.
-- Exclusive fullscreen on X11 suspends compositing, so X11 Game Window stops
-  then (privacy).
+- Exclusive fullscreen on an X11 desktop with a compositing manager (KDE
+  Plasma X11) suspends compositing, so X11 Game Window stops then (privacy).
 - With Gamescope the Gamescope window is the one followed; a Gamescope restart
   is a new process tree and is followed only by the game's identity.
 
