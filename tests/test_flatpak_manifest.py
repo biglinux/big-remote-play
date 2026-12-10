@@ -6,7 +6,9 @@ text it is, so the suite keeps running without an extra dependency.
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,4 +59,32 @@ def test_every_probed_host_program_has_a_wrapper() -> None:
     probed = set(re.findall(r'shutil\.which\("([^"]+)"\)', sources))
 
     assert probed, "no host program probes found — the regex no longer matches"
-    assert probed <= _wrapped_tools(), f"missing host-tool wrappers: {sorted(probed - _wrapped_tools())}"
+    runtime_audio_clients = {"pactl", "paplay", "parecord"}
+    missing = probed - _wrapped_tools() - runtime_audio_clients
+    assert not missing, f"missing host-tool wrappers: {sorted(missing)}"
+
+
+def test_audio_uses_runtime_clients_and_host_pipewire_graph() -> None:
+    assert "--socket=pulseaudio" in _manifest()
+    assert not ({"pactl", "paplay", "parecord"} & _wrapped_tools())
+    assert {"pw-link", "pw-dump"} <= _wrapped_tools()
+
+
+def test_host_audio_bridge_preserves_arguments_and_uses_c_locale(tmp_path) -> None:
+    # Stub the portal and Flatpak metadata lookup; no host audio is touched.
+    sed = tmp_path / "sed"
+    sed.write_text("#!/bin/sh\nprintf '%s\\n' /host/app\n")
+    sed.chmod(0o755)
+    spawn = tmp_path / "flatpak-spawn"
+    spawn.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+    spawn.chmod(0o755)
+    env = {**os.environ, "PATH": str(tmp_path) + ":" + os.environ["PATH"]}
+
+    for tool, args in (("pw-link", ["-l", "-I"]), ("pw-dump", []), ("sunshine", ["--version"])):
+        wrapper = tmp_path / tool
+        wrapper.write_text(HOST_TOOL.read_text(encoding="utf-8"))
+        result = subprocess.run(["sh", str(wrapper), *args], env=env, capture_output=True, text=True, check=True, timeout=5)
+        expected = ["--host"]
+        if tool in {"pw-link", "pw-dump"}:
+            expected.append("--env=LC_ALL=C")
+        assert result.stdout.splitlines() == [*expected, tool, *args]
