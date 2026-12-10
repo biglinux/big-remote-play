@@ -23,4 +23,8 @@ for argument do
 	shift
 done
 
+# Audio graph parsing expects stable, untranslated output.
+case "$tool" in
+    pw-link|pw-dump) exec flatpak-spawn --host --env=LC_ALL=C "$tool" "$@" ;;
+esac
 exec flatpak-spawn --host "$tool" "$@"
