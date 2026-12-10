@@ -18,6 +18,7 @@ from big_remote_play.utils.game_detector import GameDetector
 
 from big_remote_play.utils import auto_quality
 from big_remote_play.utils.config import Config
+from big_remote_play.utils.flatpak_host import inside_flatpak
 import threading
 from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
@@ -4727,7 +4728,10 @@ class HostView(Gtk.Box):
             if self._closed:
                 return
             if self.sunshine.is_running():
-                self.sunshine.stop()
+                if inside_flatpak() and not self.sunshine.stop():
+                    raise RuntimeError(_("Sunshine is already running."))
+                if not inside_flatpak():
+                    self.sunshine.stop()
                 time.sleep(1)
 
             from big_remote_play.utils.network import NetworkDiscovery

@@ -16,6 +16,7 @@ from big_remote_play import paths
 from big_remote_play.integration_contracts import sunshine_web_ui_port
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.flatpak_host import inside_flatpak, host_running, stop_managed_sunshine
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -335,10 +336,11 @@ class SunshineHost:
                 self.pid = None
                 return False, error_detail if error_detail else _("Exit code {code}").format(code=exit_code)
 
-            # Save PID
-            pid_file = self.config_dir / "sunshine.pid"
-            with open(pid_file, "w") as f:
-                f.write(str(self.pid))
+            # In Flatpak, Popen tracks the portal wrapper, not the host PID.
+            if not inside_flatpak():
+                pid_file = self.config_dir / "sunshine.pid"
+                with open(pid_file, "w") as f:
+                    f.write(str(self.pid))
 
             _log.info("Sunshine started (PID: %s)", self.pid)
             return True, None
@@ -354,6 +356,21 @@ class SunshineHost:
         name-*exact* pkill ONLY when we hold no handle on the instance, so we
         never take down an unrelated `sunshine` process the app didn't spawn.
         """
+        if inside_flatpak():
+            if not stop_managed_sunshine(self.config_dir / "sunshine.conf"):
+                return False
+            if self.process:
+                try:
+                    self.process.wait(timeout=3)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            if hasattr(self, "log_file"):
+                self.log_file.close()
+                del self.log_file
+            (self.config_dir / "sunshine.pid").unlink(missing_ok=True)
+            self.process = None
+            self.pid = None
+            return True
         if not self.is_running():
             _log.info("Sunshine is not running")
             return False
@@ -414,11 +431,17 @@ class SunshineHost:
 
     def restart(self) -> tuple[bool, str | None]:
         """Stop then start the server; returns start()'s (ok, error) result."""
-        self.stop()
+        if inside_flatpak():
+            if self.is_running() and not self.stop():
+                return False, _("Sunshine is already running.")
+        else:
+            self.stop()
         return self.start()
 
     def is_running(self) -> bool:
         """Checks if Sunshine is running"""
+        if inside_flatpak():
+            return host_running("sunshine")
         # Check process directly
         if self.process and self.process.poll() is None:
             return True

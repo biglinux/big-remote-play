@@ -24,12 +24,12 @@ from big_remote_play.private_network.models import ProviderStatus
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.network import NetworkDiscovery
 from big_remote_play.utils.system_check import SystemCheck
+from big_remote_play.utils.flatpak_host import inside_flatpak, host_which
 from big_remote_play.utils.icons import create_icon_widget, create_logo_widget
 from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.secure_io import secure_write_text
 from big_remote_play import paths
 import subprocess
-import shutil
 
 
 # ─── VPN Provider Config ───────────────────────────────────────────────────
@@ -1511,8 +1511,8 @@ class MainWindow(Adw.ApplicationWindow):
         def work() -> None:
             server = SunshineHost()
             if action == "stop":
-                server.stop()
-                ok, detail = True, None
+                ok = server.stop()
+                detail = _("Sunshine is already running.") if not ok and server.is_running() else None
             elif action == "restart":
                 ok, detail = server.restart()
             else:
@@ -1546,7 +1546,7 @@ class MainWindow(Adw.ApplicationWindow):
                 is_running = running_checks[service_id]()
                 is_enabled = False
                 has_unit = False
-                if meta["type"] == "service":
+                if meta["type"] == "service" and not (service_id == "sunshine" and inside_flatpak()):
                     base = ["systemctl"]
                     if meta.get("user"):
                         base.append("--user")
@@ -1610,7 +1610,7 @@ class MainWindow(Adw.ApplicationWindow):
 
             def find_moonlight():
                 for b in ["moonlight-qt", "moonlight"]:
-                    if shutil.which(b):
+                    if host_which(b):
                         return b
                 return None
 

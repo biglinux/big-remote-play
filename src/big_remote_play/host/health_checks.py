@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-import shutil
 
 from big_remote_play.utils.i18n import _, pgettext
 
@@ -79,7 +78,7 @@ class Facts:
     encoders: tuple[str, ...] = field(default_factory=tuple)
 
 
-def moonlight_installed(which: Callable[[str], str | None] = shutil.which, home: Path | None = None) -> bool:
+def moonlight_installed(which: Callable[[str], str | None] | None = None, home: Path | None = None) -> bool:
     """Installed in a way Big Remote Play can start (a Flatpak needs flatpak itself)."""
     from big_remote_play.guest.moonlight_client import moonlight_command
 

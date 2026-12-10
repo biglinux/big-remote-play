@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any, TextIO
 import logging
 import re
-import shutil
 import subprocess
 import secrets
 import threading
@@ -14,6 +13,7 @@ import time
 
 from big_remote_play.guest.moonlight_audio import MoonlightAudioReport
 from big_remote_play.utils.moonlight_config import paired_host_certificate
+from big_remote_play.utils.flatpak_host import host_which
 
 _log = logging.getLogger(__name__)
 
@@ -31,12 +31,13 @@ _NET_LATENCY = re.compile(r"net latency: (\d+) ms")
 FLATPAK_ID = "com.moonlight_stream.Moonlight"
 
 
-def moonlight_command(which: Callable[[str], str | None] = shutil.which, home: Path | None = None) -> str | list[str] | None:
+def moonlight_command(which: Callable[[str], str | None] | None = None, home: Path | None = None) -> str | list[str] | None:
     """How to run Moonlight: its program, or the Flatpak when only that is installed.
 
     Its settings are read from the Flatpak's folder too (see moonlight_config),
     so a Flatpak-only computer must also be able to start it.
     """
+    which = which or host_which
     native = next((name for name in ("moonlight-qt", "moonlight") if which(name)), None)
     if native:
         return native
