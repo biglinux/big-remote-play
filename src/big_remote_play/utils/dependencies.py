@@ -27,10 +27,10 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 import os
 import re
-import shutil
 import subprocess
 
 from big_remote_play.utils.i18n import _
+from big_remote_play.utils.flatpak_host import host_which
 from big_remote_play.utils.script_protocol import parse_script_line
 
 _PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9@._+-]{0,127}")
@@ -82,7 +82,7 @@ def purpose(component_id: str) -> str:
 
 def find_executable(names: Iterable[str], *, which: Callable[[str], str | None] | None = None) -> str | None:
     """The first of ``names`` on PATH, looked up now (never cached)."""
-    lookup = which or shutil.which
+    lookup = which or host_which
     for name in names:
         found = lookup(name)
         if found:
@@ -188,7 +188,7 @@ def install_plan(
     ids = tuple(dict.fromkeys(component_ids))
     if not ids or any(component_id not in COMPONENTS for component_id in ids):
         raise ValueError("unsupported component")
-    which = which or shutil.which
+    which = which or host_which
     units = tuple(dict.fromkeys(COMPONENTS[component_id].unit for component_id in ids if COMPONENTS[component_id].unit))
     if which("pamac"):
         resolver = resolve or resolve_package
