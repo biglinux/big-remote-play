@@ -49,7 +49,7 @@ After the transaction the components are looked up again, and that decides the r
 |---|---|---|
 | Everything installed | *All set!*, green checks | the flow continues by itself after a moment |
 | Installed, service not started | *Installed. Its background service did not start yet…* | the next step (sign-in) starts it again |
-| Password dialog dismissed (pkexec 126/127) | *The installation was cancelled. Nothing was changed.* | **Try again** |
+| Password dialog dismissed (pkexec 126/127, or Pamac's own words for it) | *The installation was cancelled. Nothing was changed.* | **Try again** |
 | Still missing | *The installation did not finish…* | **Try again**, details show the package manager's words |
 | No Pamac and no pacman | *Big Remote Play cannot install programs on this system…* with the package names | install them with the software center |
 
@@ -76,3 +76,5 @@ transaction) and `tests/test_guided_setup.py`.
 ## Checked on a real system (2026-10-01)
 
 On BigLinux with Pamac 11.7 and the KDE PolicyKit agent, the application's own `run_install` installed and removed a small repository package (`sl`): the system's password window appeared, the transaction finished in about ten seconds with no terminal, and the look-up afterwards confirmed the program. Pamac's PolicyKit action keeps an authorization for a few minutes (`auth_admin_keep`), so a second transaction right after the first does not ask again. Pressing **Cancel** in the real password window ended the transaction with exit code 1 and Pamac's *Authentication failed* — printed in the desktop's language (*Autenticação falhou* in Brazilian Portuguese), which is why the check also uses Pamac's own translation of the message; the interface then says *The installation was cancelled* instead of blaming the network. The `pkexec` helper on a system without Pamac and a busy package database remain for [release acceptance](release-testing.md).
+
+Pamac 12 words this anew: *Transaction not confirmed. No package changes were made.* for a closed password window and *Authorization was refused…* for a refused one. Both count as a cancellation; the words come from its source, not from the check above.

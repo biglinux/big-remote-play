@@ -239,9 +239,17 @@ def test_a_missing_program_is_reported_and_the_state_looked_up_again():
     assert not outcome.ok and lines == ["pamac"]
 
 
-def test_a_refused_pamac_authorization_is_a_cancellation_not_a_network_error():
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Error: Authentication failed",  # Pamac 11
+        "Transaction not confirmed. No package changes were made.",  # Pamac 12, prompt closed
+        "Authorization was refused, or there was no terminal to ask for the password in, as in a script or over ssh without -t.",
+    ],
+)
+def test_refused_pamac_authorization_is_cancellation(words):
     plan = _plan()
-    refused = deps.run_install(plan, popen=lambda argv, **kwargs: FakeProcess(["Preparing...", "Error: Authentication failed"], 1), probe=lambda ids: [deps.ComponentState("sunshine", False)])
+    refused = deps.run_install(plan, popen=lambda argv, **kwargs: FakeProcess(["Preparing...", words], 1), probe=lambda ids: [deps.ComponentState("sunshine", False)])
     assert refused.cancelled and not refused.ok
     failed = deps.run_install(plan, popen=lambda argv, **kwargs: FakeProcess(["Error: Failed to synchronize databases"], 1), probe=lambda ids: [deps.ComponentState("sunshine", False)])
     assert not failed.cancelled and not failed.ok
