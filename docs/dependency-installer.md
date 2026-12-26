@@ -49,7 +49,7 @@ After the transaction the components are looked up again, and that decides the r
 |---|---|---|
 | Everything installed | *All set!*, green checks | the flow continues by itself after a moment |
 | Installed, service not started | *Installed. Its background service did not start yet…* | the next step (sign-in) starts it again |
-| Password dialog dismissed (pkexec 126/127) | *The installation was cancelled. Nothing was changed.* | **Try again** |
+| Password dialog dismissed (pkexec 126/127, or Pamac's own words for it) | *The installation was cancelled. Nothing was changed.* | **Try again** |
 | Still missing | *The installation did not finish…* | **Try again**, details show the package manager's words |
 | No Pamac and no pacman | *Big Remote Play cannot install programs on this system…* with the package names | install them with the software center |
 

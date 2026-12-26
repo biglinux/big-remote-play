@@ -414,6 +414,16 @@ def test_another_monitor_on_the_same_socket_keeps_its_mode(tmp_path):
     assert runner.state == during and not state.exists()
 
 
+def test_a_monitor_without_hdr_ends_the_restore(tmp_path):
+    runner = Kscreen(currentModeId="95")
+    del runner.screen["hdr"], runner.screen["wcg"]
+    runner.refuse = {"hdr", "wcg"}
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"undo": ["output.DP-1.mode.92", "output.DP-1.hdr.enable", "output.DP-1.wcg.enable"]}))
+    assert StreamDisplay(runner=runner, state=state, tool="kscreen-doctor").restore() is True
+    assert runner.screen["currentModeId"] == "92" and not state.exists()
+
+
 def test_a_mode_with_a_new_id_is_still_put_back(tmp_path):
     runner = Kscreen()
     display = StreamDisplay(runner=runner, state=tmp_path / "state.json", tool="kscreen-doctor")

@@ -44,6 +44,18 @@ def test_restore_defaults_keeps_the_servers_identity_and_pairings():
     assert paths.SUNSHINE_CONF.with_name("sunshine.conf.previous").read_text() == OWN
 
 
+def test_restore_defaults_clears_a_choice_under_its_older_name():
+    _write("port = 48989\nds5_inputtino_randomize_mac = disabled\n")
+    assert reset_sunshine_settings()
+    assert paths.SUNSHINE_CONF.read_text() == "port = 48989\n"
+
+
+def test_any_change_leaves_only_the_name_sunshine_reads():
+    _write("ds5_inputtino_randomize_mac = disabled\n")
+    assert SunshineConfigManager().set("virtualhid_randomize_mac", "true")
+    assert paths.SUNSHINE_CONF.read_text() == "virtualhid_randomize_mac = true\n"
+
+
 def test_web_interface_access_is_never_widened_without_the_person_asking():
     assert web_ui_origin(False, "pc") == "pc"
     assert web_ui_origin(False, "pc ") == "pc"  # "pc # a note": never opened to the local network

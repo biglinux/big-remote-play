@@ -226,8 +226,15 @@ class InstallOutcome:
 # pkexec: 126 = the person dismissed the password dialog, 127 = not authorized.
 _CANCELLED_CODES = {126, 127}
 # What Pamac's client prints when its PolicyKit authorization is refused or
-# the transaction is cancelled (English under LC_ALL=C).
-_PAMAC_CANCELLED = ("Authentication failed", "Transaction cancelled")
+# the transaction is cancelled (English under LC_ALL=C): Pamac 11's words, which
+# are also the keys of its translations, then a part of each Pamac 12 sentence.
+_PAMAC_CANCELLED = (
+    "Authentication failed",
+    "Transaction cancelled",
+    "Transaction not confirmed",
+    "The authorization prompt was dismissed",
+    "Authorization was refused",
+)
 
 
 def _pamac_cancel_messages() -> set[str]:

@@ -40,7 +40,7 @@ Remote play on Linux usually means learning several unrelated tools before the f
 | 🕵️ **Keep your desktop private** | **Game Window** streams one game through a private screen: notifications, chats and other windows never reach the other device. |
 | 🧭 **Guided from the first click** | **Start with the guided setup** asks what you want to do and where the other device is, installs what this computer needs without a terminal, then opens the right page. |
 | 🔑 **Pair in seconds** | **Start sharing** is one large button, and **Pair a new device** keeps the PIN field in view. When Moonlight asks to pair, the request opens by itself: type the four digits and choose **Approve**. The first time, Sunshine's administrator password is created for you and kept in the system keyring. |
-| 👥 **Play together** | Up to four devices can play on the same computer at once, each with its own controller: invite friends to a local multiplayer game from wherever they are. |
+| 👥 **Play together** | Several devices can play on the same computer at once, each with its own controller: invite friends to a local multiplayer game from wherever they are. |
 | 🖱️ **The pointer you can see** | When the screen capture leaves the mouse pointer out (KMS on KDE and GNOME Wayland), Share notices it in Sunshine's log and offers the capture that draws it. |
 | 🖥️ **Every screen in its place** | Choose which monitor of the game PC is shared and on which screen of this computer the game opens. |
 | 📱 **Play from a phone** | Touch, keyboard and controller instructions for Moonlight on Android and iPhone/iPad, with a QR code to read them on the phone. **Touch controls** puts an on-screen controller on the shared screen that takes several fingers at once, with the **Big Remote Play Controller** app on the phone ([how to install](#your-phone-as-a-controller-multi-touch)). |
@@ -85,7 +85,7 @@ There is no proprietary game catalog and no requirement that the game came from 
 
 **2. On the computer that will play** — open **Connect** and choose the game computer. The first time, Moonlight shows a four-digit PIN, and the sharing computer opens **New connection request** by itself: type the PIN there and choose **Approve**. You can also type it any time under **Pair a new device**.
 
-**Playing with friends?** Each friend repeats step 2 on their own computer. Up to four devices can play at once, each with its own controller.
+**Playing with friends?** Each friend repeats step 2 on their own computer. Several devices can play at once, each with its own controller.
 
 **3. When the computers are in different places** — open **Connect your devices**. Choose **Tailscale** (recommended), **ZeroTier** or **Headscale**: each opens its own page with one button for the next step (**Install and continue**, **Set up**, **Sign in**, **Start**), its devices with **Copy IP**, and **Add device**. Not sure where to start? **Start with the guided setup** on Home asks two questions, prepares this computer and takes you there.
 
@@ -317,6 +317,8 @@ What the app says about sharing, devices and networks is now what really happene
 - **Backups follow your links**: when `config.json`, `sunshine.conf`, `apps.json`, `Moonlight.conf` or Moonlight's folder is a link, its settings are saved and restored in their real place ([details](docs/backup-restore.md)).
 - **Easier with the keyboard, large text and narrow windows**: the focus stays where you were after an action, and buttons, help topics and messages are shown whole.
 - **Flatpak reaches the computer's own programs**: graphics card, screens, sound and router checks now run on the computer instead of failing inside the sandbox.
+- **Advanced options that work with the current Sunshine**: the switch that randomizes the DualSense controller's MAC address and the slowest Intel QuickSync preset had no effect, and some number fields accepted values Sunshine ignores. What you had chosen for the switch and the preset takes effect the next time you start sharing.
+- **A closed password window is a cancellation**: with Pamac 12, closing it while installing a component says the installation was cancelled, not that it failed.
 
 ### Earlier versions
 
@@ -367,7 +369,7 @@ Before that, finding things by themselves: your installed games, the computers o
 - **The mouse pointer on the phone with an X11 desktop** — with **Capture Method** on **Automatic**, an X11 session now uses X11 capture, which draws the pointer into the picture; KMS capture on X11 sent none and is now reported in **Needs attention** ([details](docs/mouse-cursor-compatibility.md)).
 - **Controls on the phone** — **Shortcuts & Instructions** has a tab for Moonlight on a computer, Android, iPhone/iPad and controllers, and a QR code that opens the guide on the phone ([guide](docs/mobile-controls.md)).
 
-Earlier: a simpler Share page, automatic pairing with Sunshine's password kept in the keyring, up to four players at once, streams that drop explained with **Lower quality and connect again**, and the mouse pointer on Wayland.
+Earlier: a simpler Share page, automatic pairing with Sunshine's password kept in the keyring, several players at once, streams that drop explained with **Lower quality and connect again**, and the mouse pointer on Wayland.
 
 ## Project status
 
