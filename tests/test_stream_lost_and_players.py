@@ -1,7 +1,6 @@
 """Playing with several people over a private network.
 
-Seen on a real game night (one KDE game PC, two players over ZeroTier):
-Sunshine refused the second player (its "channels" is 1 by default), and a
+Seen on a real game night (one KDE game PC, two players over ZeroTier): a
 player whose internet carried ~5 Mbps got the automatic 12 Mbps; Moonlight
 ended with "Connection terminated: -1" and the app said nothing.
 """
@@ -15,7 +14,6 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw
 
 from big_remote_play.guest.moonlight_client import MoonlightClient, StreamEnd
-from big_remote_play.ui.sunshine_preferences import CONNECTED_CLIENTS, connected_clients
 from test_ui_task_flows import drain
 from test_ui_task_flows import ui as _ui_fixture
 
@@ -24,21 +22,6 @@ ui = _ui_fixture
 # Real moonlight-common-c lines from the failing stream.
 CONGESTED = "00:00:12 - SDL Info (0): Control message took over 10 ms to send (net latency: 372 ms | packet loss: 0.000000%)"
 TERMINATED = "00:00:17 - SDL Error (0): Connection terminated: -1"
-
-
-# ── several players ──────────────────────────────────────────────────────
-def test_sunshine_lets_several_devices_play_at_once():
-    assert int(connected_clients(None)) >= 2
-    assert connected_clients("1") == str(CONNECTED_CLIENTS)
-    assert connected_clients("not a number") == str(CONNECTED_CLIENTS)
-
-
-def test_a_higher_limit_chosen_by_the_person_is_kept():
-    assert connected_clients("8") == "8"
-
-
-def test_starting_to_share_writes_the_player_limit(ui):
-    assert int(ui.host_view._build_sunshine_config()["channels"]) >= 2
 
 
 # ── a stream that ended by itself ────────────────────────────────────────

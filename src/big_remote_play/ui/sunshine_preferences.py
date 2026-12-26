@@ -56,28 +56,6 @@ def current_web_ui_origin() -> str:
         return "lan"
 
 
-# Sunshine's "channels" (Maximum Connected Clients) is 1 by default: a second
-# player's Moonlight is refused while the first one plays. Four covers the
-# local-multiplayer games people share (two to four players).
-CONNECTED_CLIENTS = 4
-
-
-def connected_clients(current: object) -> str:
-    """How many devices may play at once: several, never fewer than the person chose."""
-    try:
-        chosen = int(str(current).strip())
-    except (TypeError, ValueError):
-        chosen = 0
-    return str(max(chosen, CONNECTED_CLIENTS))
-
-
-def current_connected_clients() -> str:
-    try:
-        return connected_clients(SunshineConfigManager().config.get("channels"))
-    except OSError:
-        return str(CONNECTED_CLIENTS)
-
-
 class SunshineConfigManager:
     def __init__(self):
         self.config_dir = paths.SUNSHINE_CONFIG_DIR
@@ -92,7 +70,8 @@ class SunshineConfigManager:
         # with only the keys this page knows, losing the user's own.
         self.load_error = ""
         try:
-            self.config = sunshine_conf.values(sunshine_conf.read(self.config_file))
+            saved = sunshine_conf.values(sunshine_conf.read(self.config_file))
+            self.config = {key: value for key, value in {**saved, **sunshine_conf.renamed(saved)}.items() if value is not None}
         except OSError as e:
             self.load_error = str(e)
             _log.error("Error loading Sunshine config: %s", e)
@@ -231,15 +210,16 @@ class SunshineSettings:
             self._save_applied_text(row, key)
 
         elif type_ == "spin":
-            lower = -1 if key == "back_button_timeout" else 0
-            row = Adw.SpinRow.new_with_range(lower, 100000, 1)
+            lower, upper = choices or (0, 100000)
+            row = Adw.SpinRow.new_with_range(lower, upper, 1)
             row.set_use_markup(False)
             row.set_title(label)
             try:
                 val = float(current_val)
-            except (TypeError, ValueError):
-                val = float(default) if default else 0
-            row.set_value(val)
+            except ValueError:
+                val = float(default)
+            ignored = choices is not None and not lower <= val <= upper  # choices: the limits this option declares
+            row.set_value(float(default) if ignored else val)
             self._save_changes(row, "value", key, int)
 
         elif type_ == "combo":
@@ -524,7 +504,7 @@ class SunshineSettings:
                 _("Packet Size"),
                 "spin",
                 "0",
-                None,
+                (0, 65535),
                 _("Limit UDP packet size to avoid fragmentation on low-MTU VPN links. Use 0 for Sunshine's default."),
             ),
         ]
@@ -535,8 +515,8 @@ class SunshineSettings:
             ("motion_as_ds4", _("Motion as DS4"), "switch", "true", None, _("Emulate motion controls as DS4")),
             ("touchpad_as_ds4", _("Touchpad as DS4"), "switch", "true", None, _("Emulate touchpad as DS4")),
             ("ds4_back_as_touchpad_click", _("Back Button as Touchpad Click"), "switch", "true", None, _("Use Back button for touchpad click on DS4")),
-            ("ds5_inputtino_randomize_mac", _("Randomize MAC (DS5)"), "switch", "true", None, _("Randomize virtual MAC address for DS5")),
-            ("back_button_timeout", _("Home/Guide Timeout (ms)"), "spin", "-1", None, _("Hold Back/Select to emulate the Guide button. Use a value < 0 to disable.")),
+            ("virtualhid_randomize_mac", _("Randomize MAC (DS5)"), "switch", "true", None, _("Randomize virtual MAC address for DS5")),
+            ("back_button_timeout", _("Home/Guide Timeout (ms)"), "spin", "-1", (-1, 100000), _("Hold Back/Select to emulate the Guide button. Use a value < 0 to disable.")),
             ("keyboard", _("Enable Keyboard Input"), "switch", "true", None, _("Allows guests to control the host system with the keyboard")),
             ("mouse", _("Enable Mouse Input"), "switch", "true", None, _("Allows guests to control the host system with the mouse")),
             ("always_send_scancodes", _("Always Send Scancodes"), "switch", "true", None, _("Always send raw key scancodes")),
@@ -553,7 +533,7 @@ class SunshineSettings:
                 _("Minimum FPS Target"),
                 "spin",
                 "0",
-                None,
+                (0, 1000),
                 _("Minimum capture refresh target. Zero lets Sunshine choose it. This does not set the stream frame rate."),
             ),
         ]
@@ -578,7 +558,7 @@ class SunshineSettings:
                 _("Single-frame VBV/HRD percentage increase"),
                 "spin",
                 "0",
-                None,
+                (0, 400),
                 _(
                     "By default sunshine uses single-frame VBV/HRD, which means any encoded video frame size is not expected to exceed requested bitrate divided by requested frame rate. Relaxing this restriction can be beneficial and act as low-latency variable bitrate, but may also lead to packet loss if the network doesn't have buffer headroom to handle bitrate spikes. Maximum accepted value is 400, which corresponds to 5x increased encoded video frame upper size limit."
                 ),
@@ -595,7 +575,7 @@ class SunshineSettings:
 
     def get_qsv_options(self):
         return [
-            ("qsv_preset", _("QuickSync Preset"), "combo", "medium", ["veryfast", "faster", "fast", "medium", "slow", "slower", "slowest"], _("Performance preset")),
+            ("qsv_preset", _("QuickSync Preset"), "combo", "medium", ["veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"], _("Performance preset")),
             ("qsv_coder", _("QuickSync Coder (H264)"), "combo", "auto", [("auto", _("Automatic")), ("cabac", "CABAC"), ("cavlc", "CAVLC")], _("Entropy coding mode")),
             ("qsv_slow_hevc", _("Allow Slow HEVC Encoding"), "switch", "false", None, _("This can enable HEVC encoding on older Intel GPUs, at the cost of higher GPU usage and worse performance.")),
         ]
