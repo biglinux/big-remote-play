@@ -218,7 +218,7 @@ class SunshineSettings:
                 val = float(current_val)
             except ValueError:
                 val = float(default)
-            ignored = choices is not None and not lower <= val <= upper  # choices: the limits Sunshine enforces
+            ignored = choices is not None and not lower <= val <= upper  # choices: the limits this option declares
             row.set_value(float(default) if ignored else val)
             self._save_changes(row, "value", key, int)
 

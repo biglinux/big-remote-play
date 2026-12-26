@@ -152,7 +152,7 @@ def update(path: Path, changes: Mapping[str, str | None]) -> None:
     """
     with lock:
         previous = read(path)
-        text = edit(previous, changes)
+        text = edit(previous, {**renamed(values(previous)), **changes})
         if text != previous and previous:
             secure_write_text(f"{path}.previous", edit(previous, _NO_SECRETS))
         if text != previous or not path.exists():

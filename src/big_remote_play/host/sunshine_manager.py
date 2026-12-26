@@ -534,7 +534,6 @@ class SunshineHost:
                 changes: dict[str, str | None] = dict.fromkeys(
                     ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate", "apps_file", "channels")
                 )
-                changes.update(sunshine_conf.renamed(current))
                 changes.update((key, None if value is None else str(value)) for key, value in settings.items() if key != "brp_stream_display")
                 if "brp_stream_display" in settings:
                     # Our prep command replaces only our own entry.
