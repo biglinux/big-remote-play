@@ -22,6 +22,90 @@ from big_remote_play.ui import sunshine_preferences
 from big_remote_play.ui.components import show_split_content
 from big_remote_play.ui.sunshine_preferences import SunshineSettings
 
+# What Sunshine 2026.914 reads on Linux (src/config.cpp, apply_config).
+SUNSHINE_OPTIONS = frozenset(
+    [
+        "adapter_name",
+        "address_family",
+        "always_send_scancodes",
+        "amd_coder",
+        "amd_enforce_hrd",
+        "amd_max_au_size",
+        "amd_preanalysis",
+        "amd_quality",
+        "amd_rc",
+        "amd_usage",
+        "amd_vbaq",
+        "audio_sink",
+        "av1_mode",
+        "back_button_timeout",
+        "bind_address",
+        "capture",
+        "cert",
+        "controller",
+        "credentials_file",
+        "csrf_allowed_origins",
+        "ds4_back_as_touchpad_click",
+        "encoder",
+        "external_ip",
+        "fec_percentage",
+        "file_apps",
+        "file_state",
+        "gamepad",
+        "global_prep_cmd",
+        "hevc_mode",
+        "high_resolution_scrolling",
+        "keybindings",
+        "keyboard",
+        "key_repeat_delay",
+        "key_repeat_frequency",
+        "key_rightalt_to_key_win",
+        "lan_encryption_mode",
+        "locale",
+        "log_path",
+        "max_bitrate",
+        "minimum_fps_target",
+        "min_log_level",
+        "min_threads",
+        "motion_as_ds4",
+        "mouse",
+        "native_pen_touch",
+        "notify_pre_releases",
+        "nvenc_h264_cavlc",
+        "nvenc_preset",
+        "nvenc_spatial_aq",
+        "nvenc_split_encode",
+        "nvenc_twopass",
+        "nvenc_vbv_increase",
+        "origin_web_ui_allowed",
+        "output_name",
+        "packetsize",
+        "ping_timeout",
+        "pkey",
+        "port",
+        "qp",
+        "qsv_coder",
+        "qsv_preset",
+        "qsv_slow_hevc",
+        "stream_audio",
+        "sunshine_name",
+        "sw_preset",
+        "sw_tune",
+        "system_tray",
+        "touchpad_as_ds4",
+        "upnp",
+        "vaapi_blbrc",
+        "vaapi_quality",
+        "vaapi_rc",
+        "vaapi_strict_rc_buffer",
+        "virtualhid_randomize_mac",
+        "virtual_sink",
+        "vk_rc_mode",
+        "vk_tune",
+        "wan_encryption_mode",
+    ]
+)
+
 pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="needs a display (gui-run, xvfb-run)")
 
 
@@ -78,6 +162,33 @@ def test_a_switch_shows_what_sunshine_reads(conf, value, on):
     rows = {option[0]: settings.create_option_row(option) for option in [*settings.get_input_options(), *settings.get_general_options()] if option[0] in ("mouse", "locale")}
     assert rows["mouse"].get_active() == on
     assert rows["locale"].get_selected_item().get_string() == "en"  # blank: Sunshine's default
+
+
+def test_every_offered_option_is_one_sunshine_reads(conf, monkeypatch):
+    offered = []
+    settings = SunshineSettings()
+    monkeypatch.setattr(settings, "_add_options", lambda _group, options: offered.extend(option[0] for option in options))
+    for _title, _icon, _description, fill in settings._categories():
+        fill(Adw.PreferencesGroup())
+    assert len(offered) > 30
+    assert set(offered) <= SUNSHINE_OPTIONS
+
+
+def test_the_slowest_quicksync_preset_has_sunshines_name(conf):
+    settings = SunshineSettings()
+    row = settings.create_option_row(next(option for option in settings.get_qsv_options() if option[0] == "qsv_preset"))
+    row.set_selected(row.get_model().get_n_items() - 1)
+    assert conf.read_text() == "qsv_preset = veryslow\n"
+
+
+@pytest.mark.parametrize("saved, shown", [("400", 400), ("500", 0), ("-5", 0), ("nan", 0), ("many", 0)])
+def test_a_number_sunshine_ignores_is_neither_shown_nor_offered(conf, saved, shown):
+    conf.write_text(f"nvenc_vbv_increase = {saved}\n")
+    settings = SunshineSettings()
+    row = settings.create_option_row(next(option for option in settings.get_nvenc_options() if option[0] == "nvenc_vbv_increase"))
+    assert row.get_value() == shown
+    assert row.get_adjustment().get_upper() == 400
+    assert conf.read_text() == f"nvenc_vbv_increase = {saved}\n"
 
 
 def test_config_files_are_the_ones_sunshine_uses(conf, monkeypatch):

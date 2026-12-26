@@ -367,7 +367,7 @@ Before that, finding things by themselves: your installed games, the computers o
 - **The mouse pointer on the phone with an X11 desktop** — with **Capture Method** on **Automatic**, an X11 session now uses X11 capture, which draws the pointer into the picture; KMS capture on X11 sent none and is now reported in **Needs attention** ([details](docs/mouse-cursor-compatibility.md)).
 - **Controls on the phone** — **Shortcuts & Instructions** has a tab for Moonlight on a computer, Android, iPhone/iPad and controllers, and a QR code that opens the guide on the phone ([guide](docs/mobile-controls.md)).
 
-Earlier: a simpler Share page, automatic pairing with Sunshine's password kept in the keyring, up to four players at once, streams that drop explained with **Lower quality and connect again**, and the mouse pointer on Wayland.
+Earlier: a simpler Share page, automatic pairing with Sunshine's password kept in the keyring, several players at once, streams that drop explained with **Lower quality and connect again**, and the mouse pointer on Wayland.
 
 ## Project status
 

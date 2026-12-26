@@ -138,7 +138,7 @@ To play with fingers on a controller drawn on this computer, open **Preferences 
 
 ### Playing with friends
 
-Up to four devices can play on the same computer at the same time: each friend connects from their own computer as above, and each controller becomes its own player in games made for several players. Every device receives its own stream, so the game PC's upload and each friend's download must carry it.
+Several devices can play on the same computer at the same time: each friend connects from their own computer as above, and each controller becomes its own player in games made for several players. Every device receives its own stream, so the game PC's upload and each friend's download must carry it.
 
 If a stream ends a few seconds after the game appears, Connect shows **The connection to the game PC was lost** with the reason. When the network could not carry the chosen quality, **Lower quality and connect again** halves the video bitrate, keeps it as your choice and reconnects; repeat until the stream holds. A friend on slow Wi-Fi or watching a video call's screen share at the same time usually needs a lower rate than the others. More in [troubleshooting](troubleshooting.md#the-connection-to-the-game-pc-was-lost-a-few-seconds-after-the-game-appears).
 

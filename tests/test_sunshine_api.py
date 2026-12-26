@@ -13,6 +13,7 @@ import stat
 import pytest
 
 from big_remote_play.host.sunshine_manager import SunshineHost, _cert_fingerprint, _own_sunshine_pids
+from big_remote_play.utils import sunshine_conf
 
 REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids  # conftest replaces it: no test may reach the developer's Sunshine
 REAL_RUNNING_APP_ID = SunshineHost.running_app_id  # conftest replaces it with an offline stub
@@ -601,6 +602,14 @@ def test_configure_keeps_the_previous_file_and_unknown_options(tmp_path):
     before = previous.read_text()
     assert host.configure({"stream_audio": "enabled"})  # nothing changes: no new backup
     assert previous.read_text() == before
+
+
+@pytest.mark.parametrize("newer, kept", [("", "disabled"), ("virtualhid_randomize_mac = enabled\n", "enabled")])
+def test_a_start_keeps_the_choice_of_a_renamed_option(tmp_path, newer, kept):
+    host = SunshineHost(tmp_path)
+    (tmp_path / "sunshine.conf").write_text(f"ds5_inputtino_randomize_mac = disabled\n{newer}")
+    assert host.configure({"stream_audio": "enabled"})
+    assert sunshine_conf.values((tmp_path / "sunshine.conf").read_text())["virtualhid_randomize_mac"] == kept
 
 
 def test_configure_removes_encoder_for_automatic_selection(tmp_path):

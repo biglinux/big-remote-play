@@ -542,6 +542,8 @@ class SunshineHost:
                     changes["global_prep_cmd"] = merge_prep_commands(current.get("global_prep_cmd"), settings["brp_stream_display"])
                 # Sunshine's documented key is file_apps; leave an explicit path intact.
                 changes.setdefault("file_apps", current.get("file_apps", current.get("apps_file", "apps.json")))
+                if "ds5_inputtino_randomize_mac" in current:  # its name before Sunshine 2026.906
+                    changes.setdefault("virtualhid_randomize_mac", current.get("virtualhid_randomize_mac", current["ds5_inputtino_randomize_mac"]))
                 sunshine_conf.update(config_file, changes)
                 return True
             except OSError as e:
