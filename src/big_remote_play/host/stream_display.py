@@ -408,9 +408,11 @@ def _modes_of(arguments: Sequence[str], outputs: Sequence[Output]) -> dict[str, 
 
 
 def _present(argument: str, modes: Mapping[str, list[float]], outputs: Sequence[Output]) -> str | None:
-    """``argument`` with the id its mode has now, or ``None`` when the monitor on this connector has no such mode."""
+    """``argument`` with the id its mode has now, or ``None`` when the monitor on this connector has no such mode or setting."""
     name, prop = _setting(argument)
     output = next((item for item in outputs if item.name == name), None)
+    if output is not None and {"hdr": output.hdr, "wcg": output.wcg}.get(prop, True) is None:
+        return None
     if prop != "mode" or output is None or name not in modes:
         return argument
     same = [f"output.{name}.mode.{mode.mode_id}" for mode in output.modes if [mode.width, mode.height, mode.refresh] == modes[name]]
