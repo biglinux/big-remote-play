@@ -70,7 +70,8 @@ class SunshineConfigManager:
         # with only the keys this page knows, losing the user's own.
         self.load_error = ""
         try:
-            self.config = sunshine_conf.values(sunshine_conf.read(self.config_file))
+            saved = sunshine_conf.values(sunshine_conf.read(self.config_file))
+            self.config = {key: value for key, value in {**saved, **sunshine_conf.renamed(saved)}.items() if value is not None}
         except OSError as e:
             self.load_error = str(e)
             _log.error("Error loading Sunshine config: %s", e)
@@ -209,7 +210,7 @@ class SunshineSettings:
             self._save_applied_text(row, key)
 
         elif type_ == "spin":
-            lower, upper = choices or (0, 100000)  # Sunshine ignores a number outside its own limits
+            lower, upper = choices or (0, 100000)
             row = Adw.SpinRow.new_with_range(lower, upper, 1)
             row.set_use_markup(False)
             row.set_title(label)
@@ -217,7 +218,8 @@ class SunshineSettings:
                 val = float(current_val)
             except ValueError:
                 val = float(default)
-            row.set_value(val if lower <= val <= upper else float(default))
+            ignored = choices is not None and not lower <= val <= upper  # choices: the limits Sunshine enforces
+            row.set_value(float(default) if ignored else val)
             self._save_changes(row, "value", key, int)
 
         elif type_ == "combo":

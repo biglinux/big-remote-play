@@ -534,6 +534,7 @@ class SunshineHost:
                 changes: dict[str, str | None] = dict.fromkeys(
                     ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate", "apps_file", "channels")
                 )
+                changes.update(sunshine_conf.renamed(current))
                 changes.update((key, None if value is None else str(value)) for key, value in settings.items() if key != "brp_stream_display")
                 if "brp_stream_display" in settings:
                     # Our prep command replaces only our own entry.
@@ -542,8 +543,6 @@ class SunshineHost:
                     changes["global_prep_cmd"] = merge_prep_commands(current.get("global_prep_cmd"), settings["brp_stream_display"])
                 # Sunshine's documented key is file_apps; leave an explicit path intact.
                 changes.setdefault("file_apps", current.get("file_apps", current.get("apps_file", "apps.json")))
-                if "ds5_inputtino_randomize_mac" in current:  # its name before Sunshine 2026.906
-                    changes.setdefault("virtualhid_randomize_mac", current.get("virtualhid_randomize_mac", current["ds5_inputtino_randomize_mac"]))
                 sunshine_conf.update(config_file, changes)
                 return True
             except OSError as e:

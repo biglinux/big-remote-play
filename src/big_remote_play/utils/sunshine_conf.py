@@ -104,6 +104,17 @@ def values(text: str) -> dict[str, str]:
     return {key: value for key, value in found.items() if value}
 
 
+def renamed(found: Mapping[str, str]) -> dict[str, str | None]:
+    """The changes that give options saved under a name Sunshine 2026.914 ignores the one it reads."""
+    changes: dict[str, str | None] = {}
+    if "ds5_inputtino_randomize_mac" in found:
+        changes["virtualhid_randomize_mac"] = found.get("virtualhid_randomize_mac", found["ds5_inputtino_randomize_mac"])
+        changes["ds5_inputtino_randomize_mac"] = None
+    if found.get("qsv_preset") == "slowest":
+        changes["qsv_preset"] = "veryslow"
+    return changes
+
+
 def is_on(value: str) -> bool:
     """Whether Sunshine reads ``value`` as on; its release 2026.914 does so only in lowercase."""
     return "1" in value or value.lower() in _ON
@@ -160,4 +171,4 @@ def remove_copied_secrets(path: Path) -> None:
         _log.warning("The copy of Sunshine's older settings was not checked for a password: %s", error)
 
 
-__all__ = ["LEGACY_SECRET_KEYS", "edit", "is_on", "lock", "read", "remove_copied_secrets", "update", "values"]
+__all__ = ["LEGACY_SECRET_KEYS", "edit", "is_on", "lock", "read", "remove_copied_secrets", "renamed", "update", "values"]

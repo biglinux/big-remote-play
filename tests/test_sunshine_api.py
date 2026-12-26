@@ -607,9 +607,10 @@ def test_configure_keeps_the_previous_file_and_unknown_options(tmp_path):
 @pytest.mark.parametrize("newer, kept", [("", "disabled"), ("virtualhid_randomize_mac = enabled\n", "enabled")])
 def test_a_start_keeps_the_choice_of_a_renamed_option(tmp_path, newer, kept):
     host = SunshineHost(tmp_path)
-    (tmp_path / "sunshine.conf").write_text(f"ds5_inputtino_randomize_mac = disabled\n{newer}")
+    (tmp_path / "sunshine.conf").write_text(f"ds5_inputtino_randomize_mac = disabled\nqsv_preset = slowest\n{newer}")
     assert host.configure({"stream_audio": "enabled"})
-    assert sunshine_conf.values((tmp_path / "sunshine.conf").read_text())["virtualhid_randomize_mac"] == kept
+    saved = sunshine_conf.values((tmp_path / "sunshine.conf").read_text())
+    assert saved == {"virtualhid_randomize_mac": kept, "qsv_preset": "veryslow", "stream_audio": "enabled", "file_apps": "apps.json"}
 
 
 def test_a_start_drops_the_player_limit_sunshine_no_longer_reads(tmp_path):

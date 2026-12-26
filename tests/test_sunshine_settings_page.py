@@ -21,8 +21,11 @@ from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.ui import sunshine_preferences
 from big_remote_play.ui.components import show_split_content
 from big_remote_play.ui.sunshine_preferences import SunshineSettings
+from test_ui_task_flows import ui as _ui_fixture
 
-# What Sunshine 2026.914 reads on Linux (src/config.cpp, apply_config).
+ui = _ui_fixture
+
+# The options that apply on Linux among those Sunshine 2026.914 reads (src/config.cpp, apply_config).
 SUNSHINE_OPTIONS = frozenset(
     [
         "adapter_name",
@@ -172,6 +175,25 @@ def test_every_offered_option_is_one_sunshine_reads(conf, monkeypatch):
         fill(Adw.PreferencesGroup())
     assert len(offered) > 30
     assert set(offered) <= SUNSHINE_OPTIONS
+
+
+def test_a_start_writes_only_options_sunshine_reads(ui):
+    assert ui.host_view._build_sunshine_config().keys() - {"brp_stream_display"} <= SUNSHINE_OPTIONS
+
+
+def test_choices_under_older_names_are_shown(conf):
+    conf.write_text("ds5_inputtino_randomize_mac = disabled\nqsv_preset = slowest\n")
+    settings = SunshineSettings()
+    rows = {option[0]: settings.create_option_row(option) for option in [*settings.get_input_options(), *settings.get_qsv_options()]}
+    assert not rows["virtualhid_randomize_mac"].get_active()
+    assert rows["qsv_preset"].get_selected_item().get_string() == "veryslow"
+
+
+def test_a_number_sunshine_does_not_limit_is_not_reset(conf):
+    conf.write_text("ping_timeout = 200000\n")
+    settings = SunshineSettings()
+    row = settings.create_option_row(next(option for option in settings.get_network_options() if option[0] == "ping_timeout"))
+    assert row.get_value() == 100000
 
 
 def test_the_slowest_quicksync_preset_has_sunshines_name(conf):
