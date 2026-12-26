@@ -9,15 +9,18 @@ How Big Remote Play finds out which programs are missing and installs them witho
 | Component | Looked for | Package asked for | Service started afterwards |
 |---|---|---|---|
 | Sunshine | `sunshine` on `PATH` | `sunshine` (BigLinux ships it as `sunshine-bin`, which provides `sunshine`) | none |
-| Moonlight | `moonlight-qt` or `moonlight` on `PATH` | `moonlight-qt` | none |
+| Moonlight | `moonlight-qt` or `moonlight` on `PATH`, or the Moonlight Flatpak | `moonlight-qt` | none |
 | Tailscale (also for Headscale) | `tailscale` on `PATH`, or a Tailscale Flatpak | `tailscale` | `tailscaled` |
 | ZeroTier | `zerotier-cli` on `PATH`, or a ZeroTier Flatpak | `zerotier-one` | `zerotier-one` |
+| Headscale server | `headscale` on `PATH` | `headscale` | none (the server setup starts it) |
+| Caddy | `caddy` on `PATH` | `caddy` | none (the server setup starts it) |
+| On-screen controller | `big-keyboard` on `PATH` | `big-keyboard` | none |
 
 Share needs Sunshine, Connect needs Moonlight, and the secure connection adds its client only when the other computer is somewhere else. Detection is a lookup at the moment it is asked, never a cached answer: a program installed a second ago, by Big Remote Play or by any other tool, is seen at once.
 
-"Installed" means "Big Remote Play can start it". A Sunshine Flatpak is not counted, because Big Remote Play starts Sunshine itself with its own configuration directory; a Tailscale or ZeroTier Flatpak is counted, because their commands are run through `flatpak run`.
+"Installed" means "Big Remote Play can start it". A Sunshine Flatpak is not counted, because Big Remote Play starts Sunshine itself with its own configuration directory; a Moonlight, Tailscale or ZeroTier Flatpak is counted, because it is run through `flatpak run`.
 
-Sunshine's own systemd user service is deliberately not enabled: it would start Sunshine at every login with a different configuration from the one Big Remote Play writes when sharing starts.
+Installing Sunshine never enables its systemd user service: whoever wants Sunshine from the moment they sign in turns on **Start with the session** on Sunshine's card, which starts it with the settings and paired devices of Share.
 
 ## Where it is shown
 
@@ -36,11 +39,11 @@ Only one installation runs at a time in the whole application; a second button w
 `install_plan()` builds one of two plans; nothing runs until the person presses the button.
 
 1. **Pamac** (BigLinux, Manjaro): `pamac install --no-confirm <packages>` runs as the user. Pamac asks for the password itself through its PolicyKit action `org.manjaro.pamac.commit`, owns the transaction, waits for the package database lock and keeps its log. No terminal, no `sudo`, no password field in Big Remote Play.
-2. **pacman** without Pamac: `pkexec install-components.sh <component ids>`. The helper receives component ids, never package names; it maps them itself, installs with `pacman -S --needed --noconfirm` and enables the services, in the same authorization.
+2. **pacman** without Pamac: `pkexec install-components.sh <component ids>`. The helper receives component ids, never package names; it maps them itself, installs with `pacman -S --needed --noconfirm` and enables the services, in the same authorization. A service that does not start is named (`SERVICE_FAILED`) and the helper ends with exit code 5, never with its success marker.
 
 Package names are resolved to the **repository** package that provides them, with the read-only `pacman -Sp --print-format %n <name>`. This matters for Sunshine on BigLinux: the repositories have `sunshine-bin` (`provides=sunshine`) while the AUR has a source package literally named `sunshine`. An AUR helper would pick that source build, a long compilation that can conflict with `sunshine-bin`. A name no repository provides (Sunshine on Arch Linux) is reported before anything runs, with where it comes from, and nothing is installed; the `pkexec` helper refuses it the same way.
 
-After the transaction the components are looked up again, and that decides the result, not the exit code. A package manager that reports success for something still missing is a failure; a noisy transaction that installed the program is a success. With everything there, the services the components need are enabled through the same allowlisted `pkexec /usr/bin/systemctl enable --now <unit>` the network pages use.
+After the transaction the components are looked up again, and that decides the result, not the exit code. A package manager that reports success for something still missing is a failure; a noisy transaction that installed the program is a success. With everything there, the services the components need are enabled through the same `vpn-service-helper.sh` the network pages use ([no repeated passwords](zerotier-permissions.md)); a source checkout without it runs `pkexec /usr/bin/systemctl enable --now <unit>`.
 
 | Result | What the person sees | Next |
 |---|---|---|

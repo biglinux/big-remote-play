@@ -4,7 +4,7 @@
 # Pamac directly and this helper does not run.
 #
 # Arguments: component ids (sunshine, moonlight, tailscale, zerotier,
-# headscale_server, caddy), or one
+# headscale_server, caddy, big_keyboard), or one
 # id per stdin line. No package name comes from the caller: each id maps to a
 # package below, resolved to the repository package that provides it
 # (BigLinux ships Sunshine as sunshine-bin).
@@ -12,9 +12,9 @@
 # Emits machine-readable markers (see script_protocol.py):
 #   BRP_PHASE <fraction>          progress 0..1
 #   BRP_DATA INSTALL_RESULT=ok    success sentinel
+#   BRP_DATA SERVICE_FAILED=<units>  installed, but these services (separated by
+#                                 commas) are not enabled and running; exit 5
 # Other lines are human prose for the progress log.
-# eval_gettext expands variables in deliberately single-quoted translation templates.
-# shellcheck disable=SC2016
 set -u
 
 export TEXTDOMAIN=big-remote-play
@@ -24,7 +24,6 @@ if [ -f /usr/bin/gettext.sh ]; then
 	. /usr/bin/gettext.sh
 else
 	gettext() { printf '%s' "$1"; }
-	eval_gettext() { printf '%s' "$1"; }
 fi
 
 ids=("$@")
@@ -55,8 +54,9 @@ for component in "${ids[@]}"; do
 		;;
 	headscale_server) packages+=("headscale") ;;
 	caddy) packages+=("caddy") ;;
+	big_keyboard) packages+=("big-keyboard") ;;
 	*)
-		printf '%s\n' "$(eval_gettext 'Unknown component: ${component}')"
+		printf '%s: %s\n' "$(gettext 'Unknown component')" "$component"
 		exit 2
 		;;
 	esac
@@ -74,7 +74,7 @@ for package in "${packages[@]}"; do
 	provider="$(LC_ALL=C pacman -Sp --print-format '%n' "$package" 2>/dev/null | tail -n 1)"
 	if [ -z "$provider" ]; then
 		echo "BRP_DATA INSTALL_RESULT=unavailable"
-		printf '%s\n' "$(eval_gettext 'Not in the repositories of this system: $package')"
+		printf '%s: %s\n' "$(gettext 'Not in the repositories of this system')" "$package"
 		exit 4
 	fi
 	resolved+=("$provider")
@@ -88,9 +88,15 @@ if ! pacman -S --needed --noconfirm "${resolved[@]}"; then
 fi
 
 echo "BRP_PHASE 0.8"
+failed=""
 for unit in "${units[@]}"; do
-	systemctl enable --now "$unit" || true
+	systemctl enable --now "$unit" || failed="${failed:+$failed,}$unit"
 done
+if [ -n "$failed" ]; then
+	printf '%s\n' "$(gettext 'Installed, but a background service did not start.')"
+	echo "BRP_DATA SERVICE_FAILED=${failed}"
+	exit 5
+fi
 
 echo "BRP_PHASE 1.0"
 echo "BRP_DATA INSTALL_RESULT=ok"

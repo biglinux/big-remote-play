@@ -9,11 +9,13 @@ private network). Everything else is behind **Details**.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gtk, Pango
 
 from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality, Transport
 from big_remote_play.utils.i18n import _
@@ -97,7 +99,7 @@ class QualityBadge(Gtk.Box):
         self.add_css_class("brp-quality-badge")
         self._icon = create_icon_widget("brp-media-record-symbolic", size=10)
         self.append(self._icon)
-        self.label = Gtk.Label(xalign=0)
+        self.label = Gtk.Label(xalign=0, wrap=True)
         self.label.add_css_class("caption-heading")
         self.append(self.label)
         self.set(Health(Quality.MEASURING))
@@ -130,10 +132,9 @@ class TransportBadge(Gtk.Box):
 class DeviceConnectionCard(Gtk.Box):
     """Name · quality · ms · path, with the numbers behind **Details**."""
 
-    def __init__(self, info: ConnectionInfo | None = None) -> None:
-        super().__init__(spacing=14)
+    def __init__(self, info: ConnectionInfo | None = None, *, margin: int = 0, on_disconnect: Callable[[str], None] | None = None) -> None:
+        super().__init__(spacing=14, margin_top=margin, margin_bottom=margin, margin_start=margin, margin_end=margin, accessible_role=Gtk.AccessibleRole.GROUP)
         self.add_css_class("brp-connection-card")
-        self.set_accessible_role(Gtk.AccessibleRole.GROUP)
         self._tile = Gtk.Box(valign=Gtk.Align.CENTER)
         self._tile.append(icon_tile("brp-computer-symbolic"))
         self.append(self._tile)
@@ -168,6 +169,12 @@ class DeviceConnectionCard(Gtk.Box):
             getattr(self.details_label, f"set_margin_{edge}")(12)
         self.details_button.set_popover(Gtk.Popover(child=self.details_label))
         self.append(self.details_button)
+        self.disconnect_button: Gtk.Button | None = None
+        if on_disconnect is not None:
+            self.disconnect_button = Gtk.Button(valign=Gtk.Align.CENTER, child=create_icon_widget("brp-network-offline-symbolic", size=16))
+            self.disconnect_button.add_css_class("flat")
+            self.disconnect_button.connect("clicked", lambda _button: on_disconnect(self.name.get_label()))
+            self.append(self.disconnect_button)
         self.info: ConnectionInfo | None = None
         if info is not None:
             self.update(info)
@@ -175,6 +182,8 @@ class DeviceConnectionCard(Gtk.Box):
     def update(self, info: ConnectionInfo) -> None:
         self.info = info
         self.name.set_label(info.device_name)
+        if self.disconnect_button is not None:
+            name_icon_button(self.disconnect_button, _("Disconnect {device}").format(device=info.device_name))
         self.quality.set(info.health)
         latency = latency_words(info.health)
         self.latency.set_label(latency)
@@ -197,4 +206,23 @@ class DeviceConnectionCard(Gtk.Box):
         self.update_property([Gtk.AccessibleProperty.LABEL], [summary_words(info)])
 
 
-__all__ = ["DeviceConnectionCard", "QualityBadge", "TransportBadge", "TRANSPORT_ICONS", "latency_words", "quality_words", "summary_words", "transport_words"]
+SessionKey = tuple[str, float | None, int]
+
+
+def update_device_cards(box: Gtk.ListBox, cards: dict[SessionKey, DeviceConnectionCard], infos: list[ConnectionInfo], create: Callable[[], DeviceConnectionCard]) -> None:
+    """Show one card per session, keeping those already in ``cards``: one may hold the keyboard focus or its open Details."""
+    shown: dict[SessionKey, ConnectionInfo] = {}
+    for info in infos:
+        # Two sessions of one address found together start at the same moment.
+        twins = sum(key[:2] == (info.address, info.started_at) for key in shown)
+        shown[(info.address, info.started_at, twins)] = info
+    for key in [key for key in cards if key not in shown]:
+        box.remove(cards.pop(key).get_parent())
+    for key, info in shown.items():
+        if key not in cards:
+            cards[key] = create()
+            box.append(Gtk.ListBoxRow(activatable=False, child=cards[key]))
+        cards[key].update(info)
+
+
+__all__ = ["TRANSPORT_ICONS", "DeviceConnectionCard", "QualityBadge", "TransportBadge", "latency_words", "quality_words", "summary_words", "transport_words", "update_device_cards"]

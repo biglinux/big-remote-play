@@ -46,6 +46,7 @@ def test_restore_defaults_keeps_the_servers_identity_and_pairings():
 
 def test_web_interface_access_is_never_widened_without_the_person_asking():
     assert web_ui_origin(False, "pc") == "pc"
+    assert web_ui_origin(False, "pc ") == "pc"  # "pc # a note": never opened to the local network
     assert web_ui_origin(False, "lan") == "lan"
     assert web_ui_origin(False, "wan") == "lan"  # the switch was turned off
     assert web_ui_origin(False, "") == "lan"

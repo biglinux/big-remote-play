@@ -12,9 +12,9 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib  # type: ignore  # noqa: E402
+from gi.repository import GLib, Gtk
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("big-remoteplay")
 
 
 def _toplevel(widget):
@@ -30,7 +30,7 @@ def open_uri(widget, uri: str) -> None:
         try:
             source.launch_finish(result)
         except GLib.Error as error:  # no handler, or the person dismissed the chooser
-            logger.info("could not open %s: %s", uri.split("?", 1)[0], error.message)
+            logger.warning("could not open %s: %s", uri.split("?", 1)[0], error.message)
 
     launcher.launch(_toplevel(widget), None, finished)
 

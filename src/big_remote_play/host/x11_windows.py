@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
-from dataclasses import dataclass
+import functools
 import logging
-from typing import Any
+import threading
+from dataclasses import dataclass
+from typing import Any, Self
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -112,6 +114,7 @@ _ERROR_HANDLER = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p
 _IS_VIEWABLE = 2
 
 
+@functools.cache  # finding a library starts ldconfig, and a share asks twice a second
 def _load() -> ctypes.CDLL | None:
     name = ctypes.util.find_library("X11") or "libX11.so.6"
     try:
@@ -169,6 +172,30 @@ def _load() -> ctypes.CDLL | None:
 _ignore_errors = _ERROR_HANDLER(lambda _display, _event: 0)
 
 
+class _ErrorHandler:
+    """Xlib keeps one handler for the whole process: ours stays while any session is open, then the earlier one (GTK's) returns."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._sessions = 0
+        self._earlier: int | None = None
+
+    def take(self, lib: Any) -> None:
+        with self._lock:
+            if not self._sessions:
+                self._earlier = lib.XSetErrorHandler(ctypes.cast(_ignore_errors, ctypes.c_void_p))
+            self._sessions += 1
+
+    def give_back(self, lib: Any) -> None:
+        with self._lock:
+            self._sessions -= 1
+            if not self._sessions:
+                lib.XSetErrorHandler(self._earlier)
+
+
+_error_handler = _ErrorHandler()
+
+
 class X11Session:
     """One short-lived connection to an X server."""
 
@@ -177,7 +204,7 @@ class X11Session:
         self._lib: Any = _load()
         self._display = self._lib.XOpenDisplay(display_name.encode() if display_name else None) if self._lib else None
         if self._display:
-            self._lib.XSetErrorHandler(ctypes.cast(_ignore_errors, ctypes.c_void_p))
+            _error_handler.take(self._lib)
             self._screen = self._lib.XDefaultScreen(self._display)
             self._root = self._lib.XRootWindow(self._display, self._screen)
 
@@ -188,9 +215,10 @@ class X11Session:
     def close(self) -> None:
         if self._display:
             self._lib.XCloseDisplay(self._display)
+            _error_handler.give_back(self._lib)
             self._display = None
 
-    def __enter__(self) -> "X11Session":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -351,6 +379,7 @@ class _XcbExtensionReply(ctypes.Structure):
 _COMPOSITE_REDIRECT_AUTOMATIC = 0
 
 
+@functools.cache
 def _load_composite() -> tuple[Any, Any, Any] | None:
     """``libX11-xcb`` (from libx11) and ``libxcb-composite`` (from libxcb): no new package."""
     try:
@@ -375,7 +404,7 @@ def _load_composite() -> tuple[Any, Any, Any] | None:
     composite.xcb_composite_redirect_window_checked.restype = _XcbCookie
     composite.xcb_composite_redirect_window_checked.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint8]
     libc.free.argtypes = [ctypes.c_void_p]
-    return (x11_xcb, xcb, composite), libc, ctypes.addressof(ctypes.c_char.in_dll(composite, "xcb_composite_id"))  # type: ignore[return-value]
+    return (x11_xcb, xcb, composite), libc, ctypes.addressof(ctypes.c_char.in_dll(composite, "xcb_composite_id"))
 
 
 class OffscreenWindow:

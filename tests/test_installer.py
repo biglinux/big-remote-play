@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from big_remote_play.utils import dependencies as deps
+from root_sandbox import RootSandbox, markers, needs_sandbox
 
 
 def _only(available):
@@ -34,17 +35,24 @@ def test_moonlight_is_found_under_both_executable_names():
     assert not deps.detect("moonlight", which=_only(set())).installed
 
 
+def test_a_moonlight_flatpak_counts(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / ".local/share/flatpak/app/com.moonlight_stream.Moonlight").mkdir(parents=True)
+    state = deps.detect("moonlight", which=_only({"flatpak"}))
+    assert (state.installed, state.location) == (True, "com.moonlight_stream.Moonlight")
+
+
 def test_sunshine_installed_after_the_first_look_is_seen_at_once():
     """The bug: Sunshine installed, the app still asked for it. Nothing is cached."""
     installed: set[str] = set()
-    which = lambda name: f"/usr/bin/{name}" if name in installed else None  # noqa: E731
+    which = lambda name: f"/usr/bin/{name}" if name in installed else None
     assert not deps.detect("sunshine", which=which).installed
     installed.add("sunshine")
     assert deps.detect("sunshine", which=which).installed
 
 
 def test_a_vpn_client_installed_as_flatpak_counts_but_sunshine_flatpak_does_not():
-    flatpak = lambda keyword: {"tailscale": "com.tailscale.Tailscale", "sunshine": "dev.lizardbyte.app.Sunshine"}.get(keyword)  # noqa: E731
+    flatpak = lambda keyword: {"tailscale": "com.tailscale.Tailscale", "sunshine": "dev.lizardbyte.app.Sunshine"}.get(keyword)
     assert deps.detect("tailscale", which=_only(set()), flatpak=flatpak).location == "com.tailscale.Tailscale"
     # Big Remote Play starts Sunshine itself with its own configuration: a
     # Flatpak it cannot start is not reported as ready to share.
@@ -73,7 +81,7 @@ def test_virtual_name_resolves_to_the_repository_provider_without_privileges():
 
 
 def test_an_exact_package_name_wins_over_its_dependencies():
-    runner = lambda argv, **kwargs: SimpleNamespace(returncode=0, stdout="qt6-base\nmoonlight-qt\nsdl2\n")  # noqa: E731
+    runner = lambda argv, **kwargs: SimpleNamespace(returncode=0, stdout="qt6-base\nmoonlight-qt\nsdl2\n")
     assert deps.resolve_package("moonlight-qt", runner=runner) == "moonlight-qt"
 
 
@@ -173,6 +181,20 @@ def test_services_start_only_after_the_component_is_really_there():
     assert outcome.ok and outcome.service_failed == ("tailscaled",)
 
 
+def test_failed_helper_service_is_reported():
+    plan = deps.InstallPlan("helper", ("pkexec", "/h.sh", "tailscale"), ("tailscale",), ("tailscale",), ())
+    lines: list[str] = []
+    outcome = deps.run_install(
+        plan,
+        on_line=lines.append,
+        popen=lambda argv, **kwargs: FakeProcess(["Installing…", "BRP_DATA SERVICE_FAILED=tailscaled"], 5),
+        probe=lambda ids: [deps.ComponentState("tailscale", True)],
+        resolve=lambda name: name,
+    )
+    assert outcome.ok and outcome.service_failed == ("tailscaled",)
+    assert lines == ["Installing…"]
+
+
 def test_a_dismissed_password_dialog_is_a_cancellation_not_an_error():
     plan = deps.InstallPlan("helper", ("pkexec", "/h.sh", "sunshine"), ("sunshine",), ("sunshine",), ())
     outcome = deps.run_install(plan, popen=lambda argv, **kwargs: FakeProcess([], 126), probe=lambda ids: [deps.ComponentState("sunshine", False)], resolve=lambda name: name)
@@ -223,3 +245,64 @@ def test_a_refused_pamac_authorization_is_a_cancellation_not_a_network_error():
     assert refused.cancelled and not refused.ok
     failed = deps.run_install(plan, popen=lambda argv, **kwargs: FakeProcess(["Error: Failed to synchronize databases"], 1), probe=lambda ids: [deps.ComponentState("sunshine", False)])
     assert not failed.cancelled and not failed.ok
+
+
+HELPER = "install-components.sh"
+
+
+@pytest.fixture
+def computer(tmp_path):
+    box = RootSandbox(tmp_path)
+    offered = {component.package: component.package for component in deps.COMPONENTS.values()} | {"sunshine": "sunshine-bin"}
+    (box.state / "repository").write_text("".join(f"{name} {provider}\n" for name, provider in offered.items()))
+    return box
+
+
+@needs_sandbox
+@pytest.mark.parametrize("component", deps.COMPONENTS)
+def test_helper_knows_every_component(computer, component):
+    result = computer.run(HELPER, component)
+    package = {"sunshine": "sunshine-bin"}.get(component, deps.COMPONENTS[component].package)
+    assert (result.returncode, markers(result)) == (0, {"INSTALL_RESULT": "ok"})
+    assert f"pacman -S --needed --noconfirm {package}" in computer.commands
+    started = [line for line in computer.commands if line.startswith("systemctl")]
+    unit = deps.COMPONENTS[component].unit
+    assert started == ([f"systemctl enable --now {unit}"] if unit else [])
+
+
+@needs_sandbox
+@pytest.mark.parametrize("ids", [("sunshine", "sudo"), ("--config=/tmp/x",), ()])
+def test_helper_refuses_unknown_components(computer, ids):
+    result = computer.run(HELPER, *ids)
+    assert result.returncode == 2 and markers(result) == {}
+    assert computer.commands == []
+
+
+@needs_sandbox
+def test_helper_refuses_unavailable_packages(computer):
+    (computer.state / "repository").write_text("moonlight-qt moonlight-qt\n")
+    result = computer.run(HELPER, "moonlight", "sunshine")
+    assert (result.returncode, markers(result)) == (4, {"INSTALL_RESULT": "unavailable"})
+    assert not [line for line in computer.commands if line.startswith("pacman -S ")]
+
+
+@needs_sandbox
+def test_helper_reports_failed_transactions(computer):
+    computer.fail("pacman -S --needed --noconfirm tailscale")
+    result = computer.run(HELPER, "tailscale")
+    assert result.returncode == 1 and markers(result) == {}
+    assert not [line for line in computer.commands if line.startswith("systemctl")]
+
+
+@needs_sandbox
+def test_helper_names_failed_services(computer):
+    computer.fail("systemctl enable --now tailscaled")
+    result = computer.run(HELPER, "tailscale", "zerotier")
+    assert (result.returncode, markers(result)) == (5, {"SERVICE_FAILED": "tailscaled"})
+    assert "enabled-zerotier-one" in computer.unit_states()
+
+
+@needs_sandbox
+def test_helper_messages_work_without_gettext(tmp_path):
+    result = RootSandbox(tmp_path, without=("gettext.sh", "envsubst", "gettext")).run(HELPER, "${component}")
+    assert result.stdout == "Unknown component: ${component}\n"

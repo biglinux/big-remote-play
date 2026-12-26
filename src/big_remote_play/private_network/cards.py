@@ -13,8 +13,8 @@ card says so — it is never shown as zero.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import urllib.parse
+from dataclasses import dataclass
 
 from .device_list import DeviceListing, SimpleState, simple_state
 from .models import ConnectionState, ProviderId, ProviderStatus, Recovery

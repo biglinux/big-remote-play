@@ -97,8 +97,8 @@ def _run() -> int:
     application_root = _application_root()
     package_init = application_root / _PACKAGE_DIRECTORY / "__init__.py"
     if not package_init.is_file():
-        # Seen for real: an old PKGBUILD that copies only usr/ packaged the
-        # launcher without the application (it lives in src/ since 2026-10).
+        # A PKGBUILD that copies only usr/ packages the launcher without the
+        # application, which lives in src/.
         _report(
             _("Big Remote Play is not installed completely"),
             _(

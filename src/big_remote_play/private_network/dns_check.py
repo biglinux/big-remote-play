@@ -17,12 +17,12 @@ What can be checked:
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
 import ipaddress
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 
-from .http import ApiResult, JsonHttpClient, Transport
+from .http import ApiResult, JsonHttpClient, Transport, json_list
 
 DOH_RESOLVERS: tuple[tuple[str, str], ...] = (
     ("https://cloudflare-dns.com", "/dns-query"),
@@ -31,10 +31,10 @@ DOH_RESOLVERS: tuple[tuple[str, str], ...] = (
 TYPE_CODES = {"A": 1, "NS": 2, "CNAME": 5, "SOA": 6, "AAAA": 28}
 NOERROR, NXDOMAIN = 0, 3
 
-# Cloudflare's published proxy ranges (https://www.cloudflare.com/ips/,
-# unchanged since 2021, checked 2026-10-06). An A/AAAA answer inside them
-# means the record is proxied (orange cloud). These are published reference
-# data, never a destination (NOSONAR for the address-literal rule).
+# Cloudflare's published proxy ranges (https://www.cloudflare.com/ips/). An
+# A/AAAA answer inside them means the record is proxied (orange cloud). These
+# are published reference data, never a destination (NOSONAR for the
+# address-literal rule).
 CLOUDFLARE_RANGES = tuple(
     ipaddress.ip_network(net)
     for net in (
@@ -80,17 +80,11 @@ def normalize_domain(value: str) -> str:
     if not text or any(character.isspace() for character in text):
         raise ValueError("empty or spaced domain")
     try:
-        ipaddress.ip_address(text.strip("[]"))
-    except ValueError:
-        pass
-    else:
-        raise ValueError("an address, not a domain")
-    try:
         ascii_name = text.encode("idna").decode("ascii")
     except UnicodeError as error:
         raise ValueError("invalid domain") from error
     labels = ascii_name.split(".")
-    if len(labels) < 2 or len(ascii_name) > 253 or not all(_LABEL_RE.match(label) for label in labels) or labels[-1].isdigit():
+    if len(labels) < 2 or len(ascii_name) > 253 or not all(_LABEL_RE.match(label) for label in labels) or labels[-1].isdigit():  # an IP address too
         raise ValueError("invalid domain")
     return ascii_name
 
@@ -143,20 +137,20 @@ def _parse(result: ApiResult, code: int) -> DnsAnswer | None:
     if not result.ok or not isinstance(result.data, dict):
         return None
     status = result.data.get("Status")
-    if not isinstance(status, int):
+    if status not in (NOERROR, NXDOMAIN):  # SERVFAIL, REFUSED: this resolver does not know
         return None
     records = tuple(
         str(item.get("data") or "").rstrip(".").lower() if code == TYPE_CODES["NS"] else str(item.get("data") or "")
-        for item in result.data.get("Answer") or []
+        for item in json_list(result.data, "Answer")
         if isinstance(item, dict) and item.get("type") == code and item.get("data")
     )
     zone = ""
-    for item in result.data.get("Authority") or []:
+    for item in json_list(result.data, "Authority"):
         if isinstance(item, dict) and item.get("type") == TYPE_CODES["SOA"]:
             zone = str(item.get("name") or "").rstrip(".").lower()
             break
     if not zone:
-        for item in result.data.get("Answer") or []:
+        for item in json_list(result.data, "Answer"):
             if isinstance(item, dict) and item.get("type") == TYPE_CODES["SOA"]:
                 zone = str(item.get("name") or "").rstrip(".").lower()
                 break
@@ -173,6 +167,17 @@ class NameserverCheck:
     nameservers: tuple[str, ...] = ()
 
 
+# Names a country keeps for its registry (com.br, co.uk), and zones that give away the names below them.
+_REGISTRY_LABELS = frozenset({"ac", "co", "com", "edu", "gob", "gov", "ne", "net", "or", "org"})
+_SHARED_ZONES = frozenset({"dpdns.org", "qd.je", "qzz.io", "us.kg", "xx.kg"})  # DigitalPlat's
+
+
+def is_registry(zone: str) -> bool:
+    """Whether other people register their domains right below ``zone``: it is nobody's own domain."""
+    first, _dot, rest = zone.partition(".")
+    return not rest or zone in _SHARED_ZONES or (len(rest) == 2 and first in _REGISTRY_LABELS)
+
+
 def zone_of(client: DnsClient, domain: str) -> str:
     """The registered zone a name belongs to (``headscale.me.dpdns.org`` → ``me.dpdns.org``)."""
     answer = client.query(domain, "SOA")
@@ -182,9 +187,13 @@ def zone_of(client: DnsClient, domain: str) -> str:
 
 
 def check_nameservers(domain: str, *, expected: Iterable[str] = (), client: DnsClient | None = None) -> NameserverCheck:
-    """Are the domain's nameservers Cloudflare's (or exactly the ones expected)?"""
+    """Are the nameservers of a registered domain Cloudflare's (or exactly the ones expected)?"""
     dns = client or DnsClient()
-    zone = zone_of(dns, domain)
+    soa = dns.query(domain, "SOA")
+    zone = soa.authority_zone or domain
+    if soa.status == NXDOMAIN and zone != domain:
+        # The answer names the zone above, whose nameservers say nothing about this one.
+        return NameserverCheck("missing", domain)
     answer = dns.query(zone, "NS")
     if not answer.ok:
         return NameserverCheck("error", zone)
@@ -200,8 +209,8 @@ def check_nameservers(domain: str, *, expected: Iterable[str] = (), client: DnsC
 def parse_nameservers(text: str) -> tuple[str, ...]:
     """Nameserver names pasted by a person: any separator, trailing dots removed."""
     names = []
-    for part in re.split(r"[\s,;]+", text or ""):
-        part = part.strip().rstrip(".").lower()
+    for word in re.split(r"[\s,;]+", text or ""):
+        part = word.strip().rstrip(".").lower()
         if part:
             try:
                 names.append(normalize_domain(part))
@@ -240,16 +249,6 @@ def check_record(name: str, expected: str, *, rtype: str = "A", client: DnsClien
     return RecordCheck("wrong", found)
 
 
-def resolve_addresses(name: str, *, client: DnsClient | None = None) -> tuple[str, ...]:
-    """Every A and AAAA address of ``name`` (empty when it does not resolve)."""
-    dns = client or DnsClient()
-    found: list[str] = []
-    for rtype in ("A", "AAAA"):
-        answer = dns.query(name, rtype)
-        found.extend(answer.records)
-    return tuple(found)
-
-
 __all__ = [
     "CLOUDFLARE_RANGES",
     "DnsAnswer",
@@ -260,8 +259,8 @@ __all__ = [
     "check_record",
     "is_cloudflare_nameserver",
     "is_cloudflare_proxy",
+    "is_registry",
     "normalize_domain",
     "parse_nameservers",
-    "resolve_addresses",
     "zone_of",
 ]

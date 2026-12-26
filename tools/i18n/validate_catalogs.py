@@ -14,8 +14,8 @@ import gettext
 import json
 import re
 import shutil
-import subprocess
 import struct
+import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -66,7 +66,7 @@ EXPECTED_PLURAL_COUNTS = {
 def _unquote(value: str) -> str:
     parsed = ast.literal_eval(value.strip())
     if not isinstance(parsed, str):
-        raise ValueError(f"expected quoted string, got {value!r}")
+        raise ValueError(f"expected quoted string, got {value!r}")  # noqa: TRY004 - a damaged catalog is a ValueError to the callers
     return parsed
 
 
@@ -410,7 +410,7 @@ def main() -> int:
             _validate_generated_metadata(languages, temporary_dir, errors)
 
     for first, second in (("pt", "pt_BR"), ("zh_CN", "zh_TW")):
-        if fingerprints.get(first) == fingerprints.get(second):
+        if first in fingerprints and fingerprints[first] == fingerprints.get(second):
             errors.append(f"{first} and {second} have identical translations")
 
     if "zh_TW" in fingerprints and not any(term in fingerprints["zh_TW"] for term in ("軟體", "設定", "連線", "應用程式")):

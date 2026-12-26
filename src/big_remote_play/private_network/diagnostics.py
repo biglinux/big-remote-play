@@ -6,22 +6,27 @@ router mapping is touched. Every network operation has a short timeout.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 import errno
+import html
 import http.client
 import ipaddress
 import json
 import re
 import socket
 import subprocess
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
+
+from .http import TimedResponse
 
 # Project heuristic for the latency label, documented in
 # docs/private-network-architecture.md. The measured value is always shown too.
 LATENCY_EXCELLENT_MS = 30.0
 LATENCY_GOOD_MS = 60.0
+
+NAME_LIMIT = 64
 
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")
 _OVERLAY_PREFIXES = ("tailscale", "zt", "ztr")
@@ -44,14 +49,21 @@ def classify_latency(milliseconds: float | None) -> str:
     return "high"
 
 
+def clean_name(name: str) -> str:
+    """A computer's name from the network, without control or direction characters, and short."""
+    return "".join(ch for ch in name if ch.isprintable()).strip()[:NAME_LIMIT]
+
+
 def valid_host(address: str) -> bool:
-    """A literal IP or a DNS name, never an option, URL or path."""
-    text = (address or "").strip().strip("[]")
+    """A literal IP (IPv6 also in brackets or with its interface) or a DNS name, never an option, URL or path."""
+    text = (address or "").strip()
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1]
     if not text or len(text) > 253 or text.startswith("-"):
         return False
     try:
-        ipaddress.ip_address(text.split("%")[0])
-        return True
+        zone = getattr(ipaddress.ip_address(text), "scope_id", None)
+        return zone is None or re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.:-]{0,14}", zone) is not None
     except ValueError:
         pass
     return re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,62})(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}))*\.?", text) is not None
@@ -80,10 +92,6 @@ def tcp_outcome(address: str, port: int, *, timeout: float = 1.5) -> str:
         return "error"
 
 
-def probe_tcp(address: str, port: int, *, timeout: float = 1.5) -> bool:
-    return tcp_outcome(address, port, timeout=timeout) == "open"
-
-
 @dataclass(frozen=True)
 class SunshineProbe:
     listening: bool
@@ -105,6 +113,7 @@ def probe_sunshine(address: str, port: int = SUNSHINE_DEFAULT_BASE_PORT, *, time
         return SunshineProbe(False)
     host = address.strip().strip("[]")
     connection = http.client.HTTPConnection(host, int(port), timeout=timeout)
+    connection.response_class = TimedResponse
     try:
         connection.request("GET", "/serverinfo", headers={"User-Agent": "BigRemotePlay"})
         response = connection.getresponse()
@@ -121,7 +130,7 @@ def probe_sunshine(address: str, port: int = SUNSHINE_DEFAULT_BASE_PORT, *, time
     return SunshineProbe(
         True,
         answered=answered,
-        hostname=match.group(1).strip() if match else "",
+        hostname=clean_name(html.unescape(match.group(1))) if match else "",
         uniqueid=unique.group(1) if unique else "",
         tcp="open",
         codec_modes=int(codecs.group(1)) if codecs else -1,
@@ -149,17 +158,19 @@ class NetworkFacts:
         return "none"
 
 
+UNREADABLE = (OSError, ValueError, subprocess.SubprocessError)
+
+
 def parse_ip_json(payload: str) -> NetworkFacts:
-    """Interpret ``ip -j addr`` output."""
-    try:
-        interfaces = json.loads(payload or "[]")
-    except ValueError:
-        return NetworkFacts()
+    """Interpret ``ip -j addr`` output; ``ValueError`` when it is not that."""
+    interfaces = json.loads(payload)
+    if not isinstance(interfaces, list):
+        raise ValueError("ip did not list the interfaces")  # noqa: TRY004 - an answer that is no JSON is one too
     ipv4: list[str] = []
     ipv6: list[str] = []
     overlay: list[str] = []
     cgnat = False
-    for interface in interfaces if isinstance(interfaces, list) else []:
+    for interface in interfaces:
         if not isinstance(interface, dict):
             continue
         name = str(interface.get("ifname") or "")
@@ -190,18 +201,8 @@ def parse_ip_json(payload: str) -> NetworkFacts:
 
 
 def local_network_facts(runner: Runner = subprocess.run) -> NetworkFacts:
-    try:
-        result = runner(["ip", "-j", "addr"], capture_output=True, text=True, timeout=3, check=False)
-    except (OSError, subprocess.SubprocessError):
-        return NetworkFacts()
-    return parse_ip_json(result.stdout if result.returncode == 0 else "")
-
-
-def is_cgnat_address(address: str) -> bool:
-    try:
-        return ipaddress.ip_address(address) in _CGNAT
-    except ValueError:
-        return False
+    """Raises one of :data:`UNREADABLE` when the interfaces cannot be read: that does not mean "no network"."""
+    return parse_ip_json(runner(["ip", "-j", "addr"], capture_output=True, text=True, timeout=3, check=True).stdout)
 
 
 def active_firewall(runner: Runner = subprocess.run, units: Sequence[str] = ("firewalld", "ufw")) -> str:

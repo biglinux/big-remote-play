@@ -16,11 +16,11 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.utils.i18n import _  # noqa: E402
+from big_remote_play.utils.i18n import _
 
-from .components import intro  # noqa: E402
+from .components import intro, wrap_button_text
 
 # The guide, readable on the phone itself (static page, no service).
 GUIDE_URL = "https://github.com/biglinux/big-remote-play/blob/main/docs/mobile-controls.md"
@@ -168,7 +168,7 @@ def _page(sections: tuple[Section, ...], heading: str, description: str, icon: s
         if section.description:
             group.set_description(section.description)
         for control in section.controls:
-            row = Adw.ActionRow(title=control.how, subtitle=control.what, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=control.how, subtitle=control.what)
             row.set_title_lines(0)
             row.set_subtitle_lines(0)
             group.add(row)
@@ -186,6 +186,7 @@ def _phone_guide() -> Gtk.Widget:
     box.append(intro(_("Read it on your phone"), _("Point the phone's camera at the code to open this guide there, while you play."), "brp-phone-symbolic"))
     box.append(qr_code(GUIDE_URL, size=200, description=_("QR code that opens the guide to Moonlight's controls")))
     link = Gtk.LinkButton(uri=GUIDE_URL, label=_("Open the guide in the browser"), halign=Gtk.Align.CENTER)
+    wrap_button_text(link)
     box.append(link)
     clamp = Adw.Clamp(maximum_size=640, child=box)
     scroll = Gtk.ScrolledWindow(vexpand=True, child=clamp)
@@ -196,7 +197,7 @@ def _phone_guide() -> Gtk.Widget:
 def controls_help_dialog() -> Adw.Dialog:
     dialog = Adw.Dialog(title=_("Shortcuts & Instructions"))
     dialog.add_css_class("brp-dialog")
-    dialog.set_content_width(620)
+    dialog.set_content_width(860)
     dialog.set_content_height(680)
     dialog.set_size_request(320, 300)
     stack = Adw.ViewStack()
@@ -205,25 +206,33 @@ def controls_help_dialog() -> Adw.Dialog:
         ("android", "Android", "brp-phone-symbolic", _page(android_sections(), _("Moonlight for Android"), _("Phones and tablets."), "brp-phone-symbolic")),
         (
             "apple",
-            _("iPhone and iPad"),
-            "brp-phone-symbolic",
-            _page(apple_sections(), _("Moonlight for iPhone and iPad"), _("Also Apple TV, whose remote moves the pointer and clicks."), "brp-phone-symbolic"),
+            "iPhone",
+            "brp-tablet-symbolic",
+            _page(apple_sections(), _("Moonlight for iPhone and iPad"), _("Also Apple TV, whose remote moves the pointer and clicks."), "brp-tablet-symbolic"),
         ),
         ("controller", _("Controllers"), "brp-input-gaming-symbolic", _page(controller_sections(), _("Controllers"), _("Gamepads on any device."), "brp-input-gaming-symbolic")),
         ("phone_guide", _("On the Phone"), "brp-help-browser-symbolic", _phone_guide()),
     )
     for name, title, icon, widget in pages:
         stack.add_titled_with_icon(widget, name, title, icon)
-    switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
-    header = Adw.HeaderBar(title_widget=switcher)
-    bottom = Adw.ViewSwitcherBar(stack=stack)
+    # Below: the header bar cuts the titles in most languages, whatever the width.
     toolbar = Adw.ToolbarView(content=stack)
-    toolbar.add_top_bar(header)
-    toolbar.add_bottom_bar(bottom)
-    # Narrow windows move the tabs to the bottom bar.
-    breakpoint = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 560sp"))
-    breakpoint.add_setter(header, "title-widget", Adw.WindowTitle(title=_("Shortcuts & Instructions")))
-    breakpoint.add_setter(bottom, "reveal", True)
-    dialog.add_breakpoint(breakpoint)
+    toolbar.add_top_bar(Adw.HeaderBar())
+    bar = Adw.ViewSwitcherBar(stack=stack, reveal=True)
+    toolbar.add_bottom_bar(bar)
+    # A fifth of a phone's width cuts the titles too: there, a list says them whole.
+    topics = Gtk.DropDown.new_from_strings([title for _name, title, _icon, _widget in pages])
+    topics.update_property([Gtk.AccessibleProperty.LABEL], [dialog.get_title()])
+    for edge in ("top", "bottom", "start", "end"):
+        getattr(topics, f"set_margin_{edge}")(6)
+    topics.set_visible(False)
+    names = [name for name, _title, _icon, _widget in pages]
+    topics.connect("notify::selected", lambda *_args: stack.set_visible_child_name(names[topics.get_selected()]))
+    stack.connect("notify::visible-child-name", lambda *_args: topics.set_selected(names.index(stack.get_visible_child_name())))
+    toolbar.add_bottom_bar(topics)
+    narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 560sp"))
+    narrow.add_setter(bar, "reveal", False)
+    narrow.add_setter(topics, "visible", True)
+    dialog.add_breakpoint(narrow)
     dialog.set_child(toolbar)
     return dialog

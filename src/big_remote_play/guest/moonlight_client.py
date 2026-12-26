@@ -1,21 +1,24 @@
 from __future__ import annotations
 
+import logging
+import os
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TextIO
-import logging
-import re
-import shutil
-import subprocess
-import secrets
-import threading
-import time
+from typing import Any, TextIO, cast
 
 from big_remote_play.guest.moonlight_audio import MoonlightAudioReport
+from big_remote_play.host.game_windows import process_parents
 from big_remote_play.utils.moonlight_config import paired_host_certificate
 
-_log = logging.getLogger(__name__)
+_log = logging.getLogger("big-remoteplay")
 
 
 # Logged by moonlight-common-c (never translated) once the video stream is
@@ -53,6 +56,15 @@ def _argv(command: str | list[str] | None) -> list[str]:
     return [command] if isinstance(command, str) else list(command)
 
 
+def _started_by(pid: int) -> list[int]:
+    """Every process below ``pid``."""
+    below = {pid}
+    parents = process_parents()
+    while found := {child for child, parent in parents.items() if parent in below} - below:
+        below |= found
+    return sorted(below - {pid})
+
+
 @dataclass(frozen=True)
 class StreamEnd:
     """How a running stream ended: Moonlight's error code and the worst delay."""
@@ -69,13 +81,30 @@ class MoonlightClient:
         self._pair_cancel = threading.Event()
         self._pair_lock = threading.Lock()
         self.logger = logger
-        self.moonlight_cmd: str | list[str] | None = moonlight_command()
         self.stream_confirmed = threading.Event()
         # Moonlight's sound messages for the current connection.
         self.audio = MoonlightAudioReport()
         self._end_lock = threading.Lock()
         self._stream_end: StreamEnd | None = None
         self._peak_latency_ms = 0
+
+    def _stop(self, process: subprocess.Popen[str], *, kill: bool = False) -> None:
+        """End Moonlight, also inside the Flatpak's sandbox.
+
+        The sandbox's outer process ends alone and leaves the program running.
+        ``flatpak run --die-with-parent`` is no way out: it follows the thread
+        that started it, so the stream would end with the connecting worker.
+        """
+        inside = _started_by(process.pid) if FLATPAK_ID in cast(list[str], process.args) else []
+        for pid in inside:
+            try:
+                os.kill(pid, signal.SIGKILL if kill else signal.SIGTERM)
+            except OSError:
+                pass  # it ended meanwhile
+        if kill:
+            process.kill()
+        elif not inside:
+            process.terminate()
 
     def note_line(self, line: str) -> None:
         """Remember a stream that ended by itself, from one line of output."""
@@ -131,9 +160,9 @@ class MoonlightClient:
                             if i["ifname"] != "lo" and "UP" in i["flags"]:
                                 clean_ip = f"{clean_ip}%{i['ifname']}"
                                 break
-                    except Exception:
+                    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
                         pass
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
 
         return clean_ip
@@ -151,14 +180,16 @@ class MoonlightClient:
         return f"[{clean}]:{port}" if ":" in clean else f"{clean}:{port}"
 
     def connect(self, ip: str, **kw: Any) -> bool:
-        if not self.moonlight_cmd or self.is_connected():
+        if self.is_connected():
             return False
-        moonlight_cmd = self.moonlight_cmd
+        moonlight_cmd = _argv(moonlight_command())
+        if not moonlight_cmd:
+            return False
 
         try:
             target_ip = self.target_address(ip, kw.get("port", 47989))
 
-            cmd = [*_argv(moonlight_cmd)]
+            cmd = [*moonlight_cmd]
             # Qt's own option places Moonlight's window; the stream then opens
             # on that screen (guest/local_screens.py). Only "WxH+X+Y" is accepted.
             geometry = str(kw.get("window_geometry") or "")
@@ -233,7 +264,7 @@ class MoonlightClient:
                 pass
 
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the caller tells the person it did not connect
             if self.logger:
                 self.logger.error(f"Error connecting: {e}")
             return False
@@ -260,37 +291,22 @@ class MoonlightClient:
         pairing = self._pair_process
         if pairing is not None and pairing.poll() is None:
             try:
-                pairing.terminate()
+                self._stop(pairing)
             except OSError:
                 pass
-        if not self.is_connected():
+        process = self.process  # another thread may clear it when the stream ends
+        if process is None or process.poll() is not None:
             return pairing is not None
         try:
-            if self.process:
-                self.process.terminate()
-                self.process.wait(timeout=5)
-            self.process = None
-            self.connected_host = None
-            return True
-        except Exception:
-            if self.process:
-                self.process.kill()
-                self.process = None
-                self.connected_host = None
-            return False
-
-    def probe_host(self, host_ip: str) -> bool:
-        if not self.moonlight_cmd:
-            return False
-        try:
-            target_ip = self._prepare_ip(host_ip)
-            # Aggressive timeout for probe
-            res = subprocess.run([*_argv(self.moonlight_cmd), "list", target_ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.5)
-            return res.returncode == 0
-        except Exception as e:
-            if self.logger:
-                self.logger.error(f"Probe error: {e}")
-            return False
+            self._stop(process)
+            process.wait(timeout=5)
+            stopped = True
+        except (OSError, subprocess.SubprocessError):
+            self._stop(process, kill=True)
+            stopped = False
+        self.process = None
+        self.connected_host = None
+        return stopped
 
     def pair(self, host_ip: str, on_pin_callback: Callable[[str], None] | None = None, *, port: int = 47989, cancel_event: threading.Event | None = None) -> bool:
         """Use the upstream --pin option, without parsing localized output.
@@ -298,7 +314,8 @@ class MoonlightClient:
         Pairing owns a separate process: it must never be reported as streaming
         or overwrite a running stream. Timeout/cancellation cannot become success.
         """
-        if not self.moonlight_cmd or not self._pair_lock.acquire(blocking=False):
+        moonlight_cmd = _argv(moonlight_command())
+        if not moonlight_cmd or not self._pair_lock.acquire(blocking=False):
             return False
         process = None
         try:
@@ -306,7 +323,7 @@ class MoonlightClient:
             if cancel_event is not None and cancel_event.is_set():
                 return False
             pin = f"{secrets.randbelow(10000):04d}"
-            command = [*_argv(self.moonlight_cmd), "pair", self.target_address(host_ip, port), "--pin", pin]
+            command = [*moonlight_cmd, "pair", self.target_address(host_ip, port), "--pin", pin]
             # Current Moonlight can finish pairing yet leave the process
             # running. The certificate it stores for the host appears (or
             # changes) only after the PIN was accepted, so that is the signal.
@@ -314,7 +331,7 @@ class MoonlightClient:
             process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
             self._pair_process = process
             if cancel_event is not None and cancel_event.is_set():
-                process.terminate()
+                self._stop(process)
                 return False
             if on_pin_callback:
                 on_pin_callback(pin)
@@ -342,45 +359,14 @@ class MoonlightClient:
                 if process is not None and process.poll() is None:
                     # A graceful stop lets Moonlight release its profile before
                     # the next command (list/stream) uses it.
-                    process.terminate()
+                    self._stop(process)
                     try:
                         process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
-                        process.kill()
+                        self._stop(process, kill=True)
                         process.wait(timeout=5)
             except (OSError, subprocess.SubprocessError):
                 pass
             finally:
                 self._pair_process = None
                 self._pair_lock.release()
-
-    def list_apps(self, host_ip, *, port: int = 47989):
-        if not self.moonlight_cmd:
-            return []
-
-        try:
-            target_ip = self.target_address(host_ip, port)
-            # Uses start_new_session=True instead of external setsid for better compatibility
-            r = subprocess.run([*_argv(self.moonlight_cmd), "list", target_ip], capture_output=True, text=True, timeout=5, start_new_session=True)
-
-            if self.logger:
-                self.logger.debug(f"List apps {host_ip} (target: {target_ip}) stdout: {r.stdout}")
-                if r.stderr:
-                    self.logger.error(f"List apps {host_ip} stderr: {r.stderr}")
-
-            if r.returncode == 0:
-                return [l.strip() for l in r.stdout.splitlines() if l.strip()]
-
-            # Check for explicit pairing error in stderr
-            err = (r.stderr or "").lower()
-            if "not paired" in err or "não foi pareado" in err or "unpaired" in err:
-                return None
-
-            return []  # Other error (timeout, connection refused, etc)
-        except Exception as e:
-            if self.logger:
-                self.logger.error(f"List apps error: {e}")
-            return []
-
-    def get_status(self):
-        return {"connected": self.is_connected(), "host": self.connected_host, "moonlight_cmd": self.moonlight_cmd}

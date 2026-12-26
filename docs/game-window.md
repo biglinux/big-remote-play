@@ -71,7 +71,7 @@ hardware encoder → Moonlight
   imported by another GPU's encoder.
 - **The title bar** is removed with crop metadata that the private screen
   applies (no copy). Fullscreen and borderless games have none.
-- **Sound:** only the game's sound is sent (Preferences → Audio → **Send only
+- **Sound:** only the game's sound is sent (Preferences → Sound → **Send only
   the game's sound**, on by default). Big Remote Play links the game's own
   playback into its private output and Sunshine records that output; other
   programs, notifications and calls are not sent, and this computer still
@@ -226,8 +226,11 @@ the helper was asked to stop, it then enters *reacquiring* instead of ending:
    mirror and gives the game the keyboard again.
 
 A share stopped from KDE while the window stays open is respected and not
-restarted. When no single window of the same game appears in time, sharing
-ends with the reason explained.
+restarted. When no window of the same game appears in time, sharing goes on
+with a black picture and waits for the game
+([when the game is closed](#when-the-game-is-closed)). It ends with the reason
+explained when two windows could be the game, when the game cannot be recognized
+again, or when Big Remote Play is closed.
 
 **No silent black picture.** After the mirror (re)connects or the size
 changes, a window that is shown but delivers no picture for 10 seconds
@@ -304,8 +307,8 @@ the new window, needs a real game and a person
 - A game that shows several top-level windows (a separate launcher, a video
   window) is shared one window at a time.
 - A game that opens a *different* program for fullscreen (a separate process
-  outside the game's process tree and without its identity) is not followed;
-  sharing stops and says why.
+  outside the game's process tree and without its identity) is not followed:
+  Share says that the game was closed and waits for it.
 - Exclusive fullscreen on an X11 desktop with a compositing manager (KDE
   Plasma X11) suspends compositing, so X11 Game Window stops then (privacy).
 - With Gamescope the Gamescope window is the one followed; a Gamescope restart

@@ -3,6 +3,8 @@
 
 The update is deterministic when ``SOURCE_DATE_EPOCH`` is set and transactional:
 project catalogs are replaced only after all merges and ``msgfmt`` checks pass.
+References name the source file without its line, and the template keeps its date
+while no message changes, so an edit elsewhere leaves the catalogs as they are.
 Python strings use ``_()``, ``ngettext()`` and ``pgettext()``; shell strings
 use ``gettext`` or ``eval_gettext``. Machine-readable ``BRP_DATA`` and
 ``BRP_PHASE`` markers are not translated.
@@ -10,12 +12,11 @@ use ``gettext`` or ``eval_gettext``. Machine-readable ``BRP_DATA`` and
 The desktop entry and the AppStream metainfo are generated from the templates
 in ``build-aux/i18n`` with the same catalogs (``msgfmt --desktop``/``--xml``),
 so menus and software centers show the user's language too.
-
-``--pot-only`` refreshes only the template, for reviewing new messages.
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import os
@@ -23,9 +24,8 @@ import re
 import shutil
 import subprocess
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCALE = ROOT / "locale"
@@ -43,6 +43,7 @@ METADATA = (
 )
 # English is the source language: its catalog would only repeat the template.
 METADATA_SKIPPED_LANGUAGES = {"en"}
+_POT_DATE = re.compile(r'^"POT-Creation-Date: [^"\\]*(?:\\.[^"\\]*)*\\n"$', re.MULTILINE)
 
 
 def _run(*args: str, cwd: Path = ROOT) -> None:
@@ -61,7 +62,7 @@ def _languages() -> list[str]:
 def _quoted(value: str) -> str:
     parsed = ast.literal_eval(value.strip())
     if not isinstance(parsed, str):
-        raise ValueError(value)
+        raise TypeError(value)
     return parsed
 
 
@@ -70,10 +71,10 @@ def _field_value(lines: list[str], field: str) -> str | None:
     for index, line in enumerate(lines):
         if line.startswith(prefix):
             value = _quoted(line[len(prefix) :])
-            index += 1
-            while index < len(lines) and lines[index].startswith('"'):
-                value += _quoted(lines[index])
-                index += 1
+            for following in lines[index + 1 :]:
+                if not following.startswith('"'):
+                    break
+                value += _quoted(following)
             return value
     return None
 
@@ -105,36 +106,32 @@ def _fill_english(path: Path) -> None:
             else:
                 lines = _replace_translation_field(lines, "msgstr[0] ", message_id)
                 lines = _replace_translation_field(lines, "msgstr[1] ", plural)
-            block = "\n".join(lines)
-        output.append(block)
+        output.append("\n".join(lines) if message_id else block)
     path.write_text("\n\n".join(output).rstrip() + "\n", encoding="utf-8")
 
 
 def _creation_date() -> str:
     raw = os.environ.get("SOURCE_DATE_EPOCH")
     if raw is None:
-        moment = datetime.now(timezone.utc)
+        moment = datetime.now(UTC)
     else:
         try:
-            moment = datetime.fromtimestamp(int(raw), timezone.utc)
+            moment = datetime.fromtimestamp(int(raw), UTC)
         except (ValueError, OverflowError) as error:
             raise ValueError("SOURCE_DATE_EPOCH must be an integer Unix timestamp") from error
     return moment.strftime("%Y-%m-%d %H:%M%z")
 
 
 def _normalize_pot_creation_date(path: Path) -> None:
-    text = path.read_text(encoding="utf-8")
-    replacement = f'"POT-Creation-Date: {_creation_date()}\\n"'
-    updated, count = re.subn(
-        r'^"POT-Creation-Date: [^"\\]*(?:\\.[^"\\]*)*\\n"$',
-        lambda _match: replacement,
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-    if count != 1:
+    """Keep the shipped template's date while its messages are the same."""
+    parts = _POT_DATE.split(path.read_text(encoding="utf-8"), maxsplit=1)
+    if len(parts) != 2:
         raise ValueError(f"could not normalize POT-Creation-Date in {path}")
-    path.write_text(updated, encoding="utf-8")
+    shipped = POT.read_text(encoding="utf-8") if POT.exists() else ""
+    if _POT_DATE.split(shipped, maxsplit=1) == parts:
+        path.write_text(shipped, encoding="utf-8")
+    else:
+        path.write_text(f'"POT-Creation-Date: {_creation_date()}\\n"'.join(parts), encoding="utf-8")
 
 
 def _extract_metadata(temporary: Path) -> list[Path]:
@@ -196,7 +193,9 @@ def _required_tools() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    pot_only = "--pot-only" in (sys.argv[1:] if argv is None else argv)
+    parser = argparse.ArgumentParser(description="Rebuild, merge, validate and compile every catalog.")
+    parser.add_argument("--pot-only", action="store_true", help="refresh only the template, for reviewing new messages")
+    pot_only = parser.parse_args(argv).pot_only
     _required_tools()
     languages = _languages()
     python_files = sorted(str(path.relative_to(ROOT)) for path in (ROOT / "src").rglob("*.py"))
@@ -248,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
             # stable key order without relying on the deprecated xgettext or
             # msgmerge sorting switches.
             "--sort-output",
+            "--add-location=file",
             f"--output-file={merged_pot}",
             str(python_pot),
             str(shell_pot),

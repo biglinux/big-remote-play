@@ -55,7 +55,14 @@ modules:
         grep -q "^__version__ = \"${version}\"$" /app/lib/big-remote-play/big_remote_play/__init__.py
       - install -d /app/share/big-remote-play
       - cp -r usr/share/big-remote-play/. /app/share/big-remote-play/
-      - install -Dm644 usr/share/metainfo/br.com.biglinux.remoteplay.metainfo.xml -t /app/share/metainfo/
+      - |
+        set -eu
+        version=$(python3 tools/release/build_version.py)
+        date=$(printf '%s' "$version" | sed -E 's/^(20)?([0-9]{2})\.([0-9]{2})\.([0-9]{2})$/20\2-\3-\4/')
+        metainfo=/app/share/metainfo/br.com.biglinux.remoteplay.metainfo.xml
+        install -Dm644 usr/share/metainfo/br.com.biglinux.remoteplay.metainfo.xml "$metainfo"
+        sed -i "s|version=\"0.0.0\" date=\"1970-01-01\"|version=\"${version}\" date=\"${date}\"|" "$metainfo"
+        grep -q "version=\"${version}\" date=\"${date}\"" "$metainfo"
       - install -Dm644 usr/share/applications/br.com.biglinux.remoteplay.desktop -t /app/share/applications/
       - desktop-file-edit --set-key=Exec --set-value=big-remote-play /app/share/applications/br.com.biglinux.remoteplay.desktop
       - install -Dm644 usr/share/big-remote-play/icons/big-remote-play.svg /app/share/icons/hicolor/scalable/apps/br.com.biglinux.remoteplay.svg
@@ -77,6 +84,7 @@ modules:
         install -Dm755 build-aux/flatpak/host-tool /app/libexec/host-tools/host-tool
         for tool in tailscale zerotier-cli systemctl pkexec sunshine moonlight-qt \
             moonlight pactl docker docker-compose pacman flatpak ip ping pkill \
-            avahi-browse lspci kscreen-doctor; do
+            avahi-browse avahi-resolve-address lspci nvidia-smi kscreen-doctor \
+            xrandr pgrep ps ss journalctl upnpc pw-dump pw-link paplay parecord; do
             ln -sf host-tool "/app/libexec/host-tools/${tool}"
         done

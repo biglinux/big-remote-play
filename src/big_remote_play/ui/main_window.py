@@ -1,36 +1,37 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GLib, Gio, Pango  # type: ignore
 import logging
+
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 _log = logging.getLogger("big-remoteplay")
 
-import threading
 import json
 import os
-from .host_view import HostView
-from .guest_view import GuestView
-from .components import icon_tile, name_icon_button, sidebar_heading
-from .service_status_card import ServiceStatusCard, provider_presentation, streaming_presentation, unknown_presentation
-from .task_activity import Activity, activity_text, connect_activity, network_activity, pill_class, share_activity
+import threading
+
+from big_remote_play import paths
 from big_remote_play.private_network.models import ProviderStatus
 from big_remote_play.utils.config import Config
-from big_remote_play.utils.network import NetworkDiscovery
-from big_remote_play.utils.system_check import SystemCheck
-from big_remote_play.utils.icons import create_icon_widget, create_logo_widget
 from big_remote_play.utils.i18n import _, ngettext, pgettext
+from big_remote_play.utils.icons import create_icon_widget, create_logo_widget
+from big_remote_play.utils.network import NetworkDiscovery
 from big_remote_play.utils.secure_io import secure_write_text
-from big_remote_play import paths
-import subprocess
-import shutil
+from big_remote_play.utils.system_check import SystemCheck
 
+from .components import icon_tile, name_icon_button, show_split_content, sidebar_heading
+from .guest_view import GuestView
+from .host_view import HostView
+from .network_common import Worker
+from .service_status_card import ServiceStatusCard, provider_presentation, streaming_presentation, unknown_presentation
+from .task_activity import Activity, activity_text, connect_activity, network_activity, pill_class, share_activity
 
 # ─── VPN Provider Config ───────────────────────────────────────────────────
 VPN_CONFIG_FILE = str(paths.CONFIG_DIR / "vpn_choice.json")
@@ -63,54 +64,37 @@ VPN_PROVIDERS = {
     },
 }
 
-# Service Definitions
 SERVICE_METADATA = {
     "sunshine": {
-        "name": "SUNSHINE",
         "full_name": _("Sunshine Game Stream Host"),
         "description": _("Sends your game to the other PC."),
         "icon": "brp-host-symbolic",
-        "type": "service",
-        "unit": "sunshine.service",
-        "user": True,
     },
     "moonlight": {
-        "name": "MOONLIGHT",
         "full_name": _("Moonlight Game Stream Client"),
         "description": _("Receives the game from the other PC."),
         "icon": "brp-client-symbolic",
-        "type": "app",
-        "bin": "moonlight-qt",
     },
     "tailscale": {
-        "name": "TAILSCALE",
         "full_name": _("Tailscale"),
         "description": _("Connects distant PCs as if they were in the same house."),
         "icon": "brp-tailscale-symbolic",
-        "type": "service",
-        "unit": "tailscaled.service",
-        "user": False,
     },
     "zerotier": {
-        "name": "ZEROTIER",
         "full_name": _("ZeroTier"),
         "description": _("Another way to connect distant PCs."),
         "icon": "brp-zerotier-symbolic",
-        "type": "service",
-        "unit": "zerotier-one.service",
-        "user": False,
     },
     "headscale": {
-        "name": "HEADSCALE",
         "full_name": "Headscale",
         "description": _("Use your own Headscale server. Advanced setup."),
         "icon": "brp-headscale-symbolic",
-        "type": "network",
     },
 }
 
-# Home remains a stable starting point; direct task destinations are shortcuts.
-BASE_NAVIGATION_PAGES = {
+# Home stays reachable for beginners and returning users alike.
+NAVIGATION_PAGES = {
+    "welcome": {"name": _("Home"), "icon": "brp-go-home-symbolic", "description": _("Home Page")},
     # TRANSLATORS: with context "navigation", Share and Connect name the two
     # main pages: the computer that shares a game and the one that connects to
     # it. Buttons that perform the action use the same words without context.
@@ -121,19 +105,17 @@ BASE_NAVIGATION_PAGES = {
 # The tasks whose sidebar entry carries a Running/Stopped state.
 ACTIVITY_PAGES = ("host", "guest", "vpn_selector")
 
-WELCOME_NAVIGATION_PAGE = {"welcome": {"name": _("Home"), "icon": "brp-go-home-symbolic", "description": _("Home Page")}}
-
 
 def load_vpn_choice():
     """Load saved VPN provider choice. Returns None if not set."""
     try:
         if os.path.exists(VPN_CONFIG_FILE):
-            with open(VPN_CONFIG_FILE, "r") as f:
+            with open(VPN_CONFIG_FILE) as f:
                 data = json.load(f)
                 choice = data.get("vpn_provider")
                 if choice in VPN_PROVIDERS:
                     return choice
-    except Exception:
+    except (OSError, ValueError, AttributeError):
         pass
     return None
 
@@ -162,6 +144,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.set_title("Big Remote Play")
         self.add_css_class("brp-window")
         self.config = config or Config()
+        self._settings_held = False
+        Config.on_save_failed = lambda: GLib.idle_add(self._settings_not_saved)
         self._restore_window_size()
 
         self.system_check = SystemCheck()
@@ -177,7 +161,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._vpn_choice = load_vpn_choice()  # None if not yet chosen
         self.provider_page = None
         self.zerotier_network_id = ""  # the ZeroTier network the card and the ZeroTier page show
-        self.network_advanced_mode = bool(self.config.get("network_advanced_mode", False))
         self._nav_page_by_row: dict[Gtk.ListBoxRow, str] = {}
         self._service_by_row: dict[Gtk.Widget, str] = {}
         self._status_rows: dict[str, ServiceStatusCard] = {}
@@ -191,6 +174,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._nav_state_labels: dict[str, Gtk.Label] = {}
         self._task_activity: dict[str, Activity] = {}
         self._activity_ticks = 0
+        self._role_worker = Worker()
+        self._service_worker = Worker()
 
         self._install_window_actions()
         self.setup_ui()
@@ -216,7 +201,7 @@ class MainWindow(Adw.ApplicationWindow):
             return fallback_dimension
         try:
             dimension = int(saved_dimension)
-        except (TypeError, ValueError):
+        except (OverflowError, ValueError):
             return fallback_dimension
         return max(minimum_dimension, min(dimension, maximum_dimension))
 
@@ -263,18 +248,40 @@ class MainWindow(Adw.ApplicationWindow):
         )
         self.config.set("window", saved_window_config)
 
+    def hold_settings(self, held: bool) -> None:
+        """Stop the pages from saving while the files they would write are replaced.
+
+        An edit still waiting to be saved goes to disk first, so that it is
+        kept if the replacement fails.
+        """
+        if held and self.host_view._save_timer_id is not None:
+            self.host_view.save_host_settings()
+        self._settings_held = held
+        self.host_view.loading_settings = self.guest_view.loading_settings = held
+
+    def _settings_not_saved(self) -> bool:
+        self.show_toast(_("Your settings could not be saved. They last until you close Big Remote Play. Check the permissions of {path} and the free disk space.").format(path=self.config.config_file))
+        return GLib.SOURCE_REMOVE
+
     def _shutdown_resources(self) -> None:
         """Flush local settings once, including application-menu Quit."""
         if getattr(self, "_resources_closed", False):
             return
         self._resources_closed = True
-        try:
-            self._save_window_size()
-        except Exception:
-            _log.exception("Could not save window size on shutdown")
+        Config.on_save_failed = None
+        self._role_worker.close()
+        self._service_worker.close()
+        if not self._settings_held:
+            try:
+                self._save_window_size()
+            except Exception:  # noqa: BLE001 - logged with its traceback
+                _log.exception("Could not save window size on shutdown")
         if self._status_timer_id:
             GLib.source_remove(self._status_timer_id)
             self._status_timer_id = None
+        # Leaving a page ends what it started: a sign-in, a join, a search.
+        for navigation in (self.home_navigation, self.network_navigation):
+            navigation.pop_to_page(navigation.get_navigation_stack().get_item(0))
         # One adapter failing cleanup must not prevent the other from flushing
         # its pending settings or cancelling in-flight UI operations.
         for name in ("host_view", "guest_view"):
@@ -282,7 +289,7 @@ class MainWindow(Adw.ApplicationWindow):
             if view is not None:
                 try:
                     view.cleanup()
-                except Exception:
+                except Exception:  # noqa: BLE001 - logged with its traceback
                     _log.exception("Could not clean up %s", name)
 
     def on_close_request(self, _window: Adw.ApplicationWindow) -> bool:
@@ -302,7 +309,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.split_view.set_max_sidebar_width(300)
         # A compact launch must reveal the selected page, not strand the user in
         # the navigation sidebar. In wide mode this property is inert.
-        self.split_view.set_show_content(True)
+        show_split_content(self.split_view)
 
         def add_compact_layout_setters(breakpoint: Adw.Breakpoint) -> None:
             breakpoint.add_setter(self.welcome_cards_box, "orientation", Gtk.Orientation.VERTICAL)
@@ -333,8 +340,12 @@ class MainWindow(Adw.ApplicationWindow):
         narrow.add_setter(self.welcome_main_box, "margin-end", 12)
         # At phone-like widths the words and the two decisions come first.
         narrow.add_setter(self.home_logo, "pixel-size", 64)
+        # The state goes under the title: side by side, long words do not fit.
+        narrow.add_setter(self.host_view.overview_hero_words, "orientation", Gtk.Orientation.VERTICAL)
+        narrow.add_setter(self.host_view.overview_state_label, "halign", Gtk.Align.START)
         for margin in ("margin-top", "margin-bottom", "margin-start", "margin-end"):
             narrow.add_setter(self.guest_view.content_clamp, margin, 12)
+            narrow.add_setter(self.host_view.content_clamp, margin, 12)
         narrow.connect("apply", self._on_compact_header_apply)
         narrow.connect("unapply", self._on_compact_header_unapply)
         self.add_breakpoint(narrow)
@@ -375,9 +386,14 @@ class MainWindow(Adw.ApplicationWindow):
         self.nav_list.set_margin_start(8)
         self.nav_list.set_margin_end(8)
         self.nav_list.add_css_class("navigation-sidebar")
-        self.nav_list.connect("row-selected", self.on_nav_selected)
+        # Moving the focus also selects a row, and only a chosen row opens its page.
+        self.nav_list.connect("row-activated", self.on_nav_activated)
+        self.nav_list.connect("row-selected", lambda _list, _row: self._mark_current_page())
         self.nav_list.set_header_func(self._nav_header)
-        self._refresh_nav_list()
+        for page_id, info in NAVIGATION_PAGES.items():
+            self.nav_list.append(self.create_nav_row(page_id, info))
+        self._refresh_task_activity()
+        self._mark_current_page()
 
         # Navigation and status scroll as one resilient column. The expanding
         # spacer keeps system readiness anchored near the bottom on tall screens.
@@ -414,42 +430,19 @@ class MainWindow(Adw.ApplicationWindow):
             return
         row.set_header(sidebar_heading(text))
 
-    def _navigation_pages(self) -> dict[str, dict]:
-        """Keep Home reachable for beginners and returning users alike."""
-        return {**WELCOME_NAVIGATION_PAGE, **BASE_NAVIGATION_PAGES}
-
     def _chosen_role(self) -> str | None:
         role = self.config.get("last_page")
         return role if role in self._ROLE_COMPONENTS else None
 
     def _remember_role(self, page_id: str) -> None:
-        """Remember the task without removing the guided starting point."""
-        if page_id not in self._ROLE_COMPONENTS or self.config.get("last_page") == page_id:
-            return
-        first_choice = self._chosen_role() is None
-        self.config.set("last_page", page_id)
-        if first_choice:
-            self._refresh_nav_list(select=page_id)
+        if page_id in self._ROLE_COMPONENTS and self.config.get("last_page") != page_id:
+            self.config.set("last_page", page_id)
 
-    def _refresh_nav_list(self, select: str | None = None):
-        while child := self.nav_list.get_first_child():
-            self.nav_list.remove(child)
-        self._nav_page_by_row.clear()
-        self._nav_state_labels.clear()
-        for pid, info in self._navigation_pages().items():
-            self.nav_list.append(self.create_nav_row(pid, info))
-        self._task_activity.clear()
-        self._refresh_task_activity()
-        self.nav_list.handler_block_by_func(self.on_nav_selected)
-        try:
-            for row, page in self._nav_page_by_row.items():
-                if page == (select or self.current_page):
-                    self.nav_list.select_row(row)
-                    break
-            else:
-                self.nav_list.select_row(self.nav_list.get_first_child())
-        finally:
-            self.nav_list.handler_unblock_by_func(self.on_nav_selected)
+    def _mark_current_page(self) -> None:
+        """The marked sidebar entry is the page on screen."""
+        for row, page_id in self._nav_page_by_row.items():
+            if page_id == self.current_page:
+                self.nav_list.select_row(row)
 
     def create_nav_row(self, page_id: str, page_info: dict) -> Gtk.ListBoxRow:
         """Creates navigation row in sidebar"""
@@ -612,7 +605,6 @@ class MainWindow(Adw.ApplicationWindow):
                 read_failed=getattr(self, "_network_read_failed", False),
             ),
         }
-        pages = self._navigation_pages()
         for page_id, activity in activities.items():
             label = self._nav_state_labels.get(page_id)
             if label is None or self._task_activity.get(page_id) is activity:
@@ -624,7 +616,7 @@ class MainWindow(Adw.ApplicationWindow):
             label.add_css_class(pill_class(activity))
             row = label.get_ancestor(Gtk.ListBoxRow)
             if row is not None:
-                info = pages.get(page_id, {})
+                info = NAVIGATION_PAGES[page_id]
                 # TRANSLATORS: accessible description of a sidebar entry: {description} explains the task, {state} is Running, Stopped…
                 description = _("{description}. {state}").format(description=info.get("description", ""), state=activity_text(activity))
                 row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [description])
@@ -644,7 +636,7 @@ class MainWindow(Adw.ApplicationWindow):
         icon.set_tooltip_text(text or None)
         row = icon.get_ancestor(Gtk.ListBoxRow)
         if row is not None:
-            description = self._navigation_pages().get("host", {}).get("description", "")
+            description = NAVIGATION_PAGES["host"]["description"]
             activity = self._task_activity.get("host")
             if activity is not None:
                 description = _("{description}. {state}").format(description=description, state=activity_text(activity))
@@ -883,7 +875,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         if isinstance(page, ProviderPage):
             self.provider_page = page
-            subtitle = state_text(page.state) if page.status is not None else _("Checking…")
+            subtitle = state_text(page.state) if page.status is not None or page.state.key == "attention" else _("Checking…")
             self.header_context_stacks["network"] = page.view_stack
             self.header_context_specs["network"] = (page.provider.display_name, subtitle, _("{name} sections").format(name=page.provider.display_name))
             self._set_header_context("network")
@@ -895,14 +887,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._set_header_title(page.get_title(), owner)
         else:
             self._set_header_title(_("Connect your devices"), "")
-
-    def set_network_advanced_mode(self, advanced: bool) -> None:
-        """Remember the disclosure level; a method's dialog follows it when opened again."""
-        advanced = bool(advanced)
-        if advanced == self.network_advanced_mode:
-            return
-        self.network_advanced_mode = advanced
-        self.config.set("network_advanced_mode", advanced)
 
     def _network_pages(self) -> Adw.NavigationView | None:
         """Connect your devices' navigation while it is on screen: its tools open there as pages, not dialogs."""
@@ -920,6 +904,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def show_api_access(self, *, focus: str = "", on_changed: Callable[[], None] | None = None) -> None:
         from big_remote_play.private_network.service import default_service
+
         from .api_access_dialog import ApiAccessDialog
 
         ApiAccessDialog(self, default_service(), show_toast=self.show_toast, on_changed=on_changed, focus=focus or self._vpn_choice or "", navigation=self._network_pages()).present()
@@ -936,6 +921,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def show_vpn_accounts(self) -> None:
         from big_remote_play.utils.vpn_accounts import VPNAccountManager
+
         from .vpn_accounts_dialog import VPNAccountsDialog
 
         def select(provider: str) -> None:
@@ -956,7 +942,7 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.present()
 
     # Page names of earlier versions: Set up (join) and the method's devices.
-    _PROVIDER_VIEWS = {"connect_private": "setup", "create_private": "devices", "overview": "devices"}
+    _PROVIDER_VIEWS: ClassVar[dict[str, str]] = {"connect_private": "setup", "create_private": "devices", "overview": "devices"}
 
     def _apply_vpn_selection(self, provider_id, *, add_account: bool = False, destination: str = "connect_private", auto_start: bool = False, prefill: dict | None = None):
         """Open a method's page: ``connect_private`` → its Set up step, otherwise its devices."""
@@ -978,7 +964,10 @@ class MainWindow(Adw.ApplicationWindow):
             self._network_return_page = self.current_page
         # Only remembered as the method last opened (older page names use it).
         self._vpn_choice = provider_id
-        save_vpn_choice(provider_id)
+        try:
+            save_vpn_choice(provider_id)
+        except OSError:
+            self._settings_not_saved()
         self.navigate_to("vpn_selector")
         self.network_navigation.pop_to_tag("providers")
         page = ProviderPage(self, ProviderId(provider_id), self.network_navigation)
@@ -1026,7 +1015,7 @@ class MainWindow(Adw.ApplicationWindow):
 
             try:
                 migrate_legacy_secrets()
-            except Exception as error:  # never break startup over a cleanup
+            except Exception as error:  # noqa: BLE001 - never break startup over a cleanup
                 _log.warning("Legacy network files were not migrated: %s", error)
 
         threading.Thread(target=run, daemon=True).start()
@@ -1052,10 +1041,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.home_logo.set_halign(Gtk.Align.CENTER)
         hero_content.append(self.home_logo)
         hero_copy = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, hexpand=True, valign=Gtk.Align.CENTER)
-        headline = Gtk.Label(label=_("Your games. Any screen. Anywhere."), xalign=0, wrap=True)
+        headline = Gtk.Label(label=_("Your games. Any screen. Anywhere."), xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.HEADING)
         headline.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         headline.add_css_class("title-1")
-        headline.set_accessible_role(Gtk.AccessibleRole.HEADING)
         hero_copy.append(headline)
         description = Gtk.Label(label=_("Play on another screen using this computer, or invite a friend to play with you."), xalign=0, wrap=True)
         description.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
@@ -1086,10 +1074,9 @@ class MainWindow(Adw.ApplicationWindow):
         hero.append(hero_content)
         main_box.append(hero)
 
-        self.home_question_label = Gtk.Label(label=_("Or choose what you want to do"), xalign=0, wrap=True)
+        self.home_question_label = Gtk.Label(label=_("Or choose what you want to do"), xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.HEADING)
         self.home_question_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self.home_question_label.add_css_class("title-3")
-        self.home_question_label.set_accessible_role(Gtk.AccessibleRole.HEADING)
         main_box.append(self.home_question_label)
 
         cards_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16, homogeneous=True)
@@ -1250,7 +1237,6 @@ class MainWindow(Adw.ApplicationWindow):
             self.navigate_to(target)
             return
         from big_remote_play.utils import dependencies
-        from .network_common import Worker
 
         ids = dependencies.ROLE_COMPONENTS[target]
 
@@ -1261,12 +1247,12 @@ class MainWindow(Adw.ApplicationWindow):
             else:
                 self._offer_installation(target)
 
-        self._role_worker = getattr(self, "_role_worker", None) or Worker()
-        self._role_worker.submit(lambda: dependencies.check(ids), checked, failed=lambda _error: self._offer_installation(target))
+        self._role_worker.submit(lambda: dependencies.check(ids), checked, failed=lambda _error: checked(()))
 
     def _offer_installation(self, target: str) -> None:
         """Install what the task needs, then open it: no second click."""
         from big_remote_play.utils import dependencies
+
         from .dependency_installer import InstallDialog
 
         if target == "host":
@@ -1303,24 +1289,22 @@ class MainWindow(Adw.ApplicationWindow):
         self._refresh_private_network_status()
 
     # Task -> (component that must exist, its name in the install prompt).
-    _ROLE_COMPONENTS = {"host": ("sunshine", "Sunshine"), "guest": ("moonlight", "Moonlight")}
+    _ROLE_COMPONENTS: ClassVar[dict[str, tuple[str, str]]] = {"host": ("sunshine", "Sunshine"), "guest": ("moonlight", "Moonlight")}
 
-    def on_nav_selected(self, _lb: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
-        if row and hasattr(self, "content_stack"):
-            pid = self._nav_page_by_row.get(row)
-            if pid:
-                if pid == "welcome":
-                    self.home_navigation.pop_to_tag("choices")
-                if pid == "vpn_selector":
-                    # The sidebar always starts at the list of methods.
-                    self.network_navigation.pop_to_tag("providers")
-                # The home cards offered to install what a task needs; reaching
-                # the same task from the sidebar must offer it too.
-                component = self._ROLE_COMPONENTS.get(pid)
-                if component is not None:
-                    self._activate_role(pid, *component)
-                    return
-                self.navigate_to(pid)
+    def on_nav_activated(self, _list: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
+        page_id = self._nav_page_by_row[row]
+        self._role_worker.cancel()  # the last choice is the one that counts
+        # The sidebar always starts at a page's beginning: Home's two choices, the list of methods.
+        if page_id == "welcome":
+            self.home_navigation.pop_to_tag("choices")
+        elif page_id == "vpn_selector":
+            self.network_navigation.pop_to_tag("providers")
+        if page_id in self._ROLE_COMPONENTS:
+            self._activate_role(page_id, *self._ROLE_COMPONENTS[page_id])
+        else:
+            self.navigate_to(page_id)
+        # The task may still be waiting for its component, or be refused.
+        self._mark_current_page()
 
     def navigate_to(self, pid: str) -> None:
         if pid == "change_vpn":
@@ -1334,21 +1318,13 @@ class MainWindow(Adw.ApplicationWindow):
         if self.content_stack.get_child_by_name(pid) is None:
             return
 
+        self._role_worker.cancel()
         network_page = pid == "vpn_selector"
         if network_page and self.current_page in ("host", "guest"):
             self._network_return_page = self.current_page
-        sidebar_pid = "vpn_selector" if network_page else pid
-        self.nav_list.handler_block_by_func(self.on_nav_selected)
-        try:
-            for row, page in self._nav_page_by_row.items():
-                if page == sidebar_pid:
-                    self.nav_list.select_row(row)
-                    break
-        finally:
-            self.nav_list.handler_unblock_by_func(self.on_nav_selected)
-
         self.content_stack.set_visible_child_name(pid)
         self.current_page = pid
+        self._mark_current_page()
         self.home_back_button.set_visible(False)
         self.network_back_button.set_visible(False)
         self.content_headerbar.set_show_back_button(True)
@@ -1365,7 +1341,7 @@ class MainWindow(Adw.ApplicationWindow):
         elif pid == "vpn_selector":
             self._on_network_page_changed()
         if self.split_view.get_collapsed():
-            self.split_view.set_show_content(True)
+            show_split_content(self.split_view)
 
     def check_system(self):
         def check():
@@ -1380,7 +1356,6 @@ class MainWindow(Adw.ApplicationWindow):
             r_zt = self.system_check.is_zerotier_running()
 
             def finish_system_check():
-                self.update_status(h_sun, h_moon)
                 self.update_server_status(r_sun, r_moon, r_tail, r_zt)
                 self.update_dependency_ui(h_sun, h_moon, h_tail, h_zt)
                 return False
@@ -1406,6 +1381,7 @@ class MainWindow(Adw.ApplicationWindow):
             if statuses is not None:
                 self._network_read_failed = False
                 self._network_statuses = {status.provider.value: status for status in statuses}
+                self.host_view.follow_private_networks(statuses)
                 for provider in self._NETWORK_SERVICES:
                     self._refresh_network_card(provider)
             elif not self._network_statuses:
@@ -1422,7 +1398,7 @@ class MainWindow(Adw.ApplicationWindow):
                 from big_remote_play.private_network.service import default_service
 
                 statuses = default_service().overview()
-            except Exception:
+            except Exception:  # noqa: BLE001 - logged with its traceback
                 _log.exception("Cannot refresh private network status")
             finally:
                 GLib.idle_add(finish, statuses)
@@ -1470,24 +1446,20 @@ class MainWindow(Adw.ApplicationWindow):
                 for service_id, running in states.items():
                     self._service_running[service_id] = running
                     self._refresh_service_state(service_id)
+                if "sunshine" in states:
+                    self.host_view.follow_sunshine(states["sunshine"])
             return False
 
         def check():
             states = None
             try:
                 states = {service_id: probes[service_id]() for service_id in wanted}
-            except Exception:
+            except Exception:  # noqa: BLE001 - logged with its traceback
                 _log.exception("Cannot refresh service status")
             finally:
                 GLib.idle_add(finish, states)
 
         threading.Thread(target=check, daemon=True).start()
-
-    def update_status(self, h_sun, h_moon):
-        # System readiness is reflected in the role cards and sidebar. Startup
-        # stays interruption-free; installation is offered when the user chooses
-        # a role that needs it.
-        return None
 
     def show_toast(self, m):
         if hasattr(self, "toast_overlay"):
@@ -1498,188 +1470,16 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             _log.info(m)
 
-    # ─────────────────────────────────────────────────────────────────────────
-    #  SERVICE CONTROL DIALOG
-    # ─────────────────────────────────────────────────────────────────────────
-
-    def _run_sunshine_action(self, action: str, dialog: Gtk.Window) -> None:
-        """Start/stop/restart Sunshine through its own manager, off the UI thread."""
-        from big_remote_play.host.sunshine_manager import SunshineHost
-
-        dialog.destroy()
-
-        def work() -> None:
-            server = SunshineHost()
-            if action == "stop":
-                server.stop()
-                ok, detail = True, None
-            elif action == "restart":
-                ok, detail = server.restart()
-            else:
-                ok, detail = server.start()
-            message = _("Action {action} sent to {service}").format(action=action, service=SERVICE_METADATA["sunshine"]["name"]) if ok else (detail or _("Sunshine is not running."))
-            GLib.idle_add(self.show_toast, message)
-            GLib.idle_add(self.check_system)
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def on_service_clicked(self, service_id, probe_result=None):
-        """Open service control dialog"""
-        meta = SERVICE_METADATA.get(service_id)
-        if not meta:
-            return
-
-        if service_id in ("tailscale", "zerotier", "headscale"):
-            # Its own dialog over Share or Connect: the task stays where it was.
+    def on_service_clicked(self, service_id: str) -> None:
+        """A private-network method opens its page; Sunshine and Moonlight open their dialog."""
+        if service_id in self._NETWORK_SERVICES:
             self.open_provider(service_id)
             return
+        from .streaming_service_dialog import StreamingServiceDialog, read_state
 
-        if probe_result is None:
+        meta = SERVICE_METADATA[service_id]
 
-            def probe_service():
-                running_checks = {
-                    "sunshine": self.system_check.is_sunshine_running,
-                    "moonlight": self.system_check.is_moonlight_running,
-                    "tailscale": self.system_check.is_tailscale_running,
-                    "zerotier": self.system_check.is_zerotier_running,
-                }
-                is_running = running_checks[service_id]()
-                is_enabled = False
-                has_unit = False
-                if meta["type"] == "service":
-                    base = ["systemctl"]
-                    if meta.get("user"):
-                        base.append("--user")
-                    try:
-                        # Some builds ship Sunshine without a systemd unit; the
-                        # start/enable buttons would silently do nothing there.
-                        has_unit = subprocess.run([*base, "cat", meta["unit"]], capture_output=True, timeout=5).returncode == 0
-                        if has_unit:
-                            is_enabled = subprocess.run([*base, "is-enabled", "--quiet", meta["unit"]], timeout=5).returncode == 0
-                    except (OSError, subprocess.SubprocessError):
-                        pass
-                GLib.idle_add(
-                    self.on_service_clicked,
-                    service_id,
-                    (is_running, is_enabled, has_unit),
-                )
+        def show(state) -> None:
+            StreamingServiceDialog(self, service_id, meta["full_name"], meta["description"], meta["icon"], state).present(self)
 
-            threading.Thread(target=probe_service, daemon=True).start()
-            return
-
-        is_running, is_enabled, has_unit = probe_result
-
-        dialog = Adw.Window(transient_for=self)
-        dialog.add_css_class("brp-dialog")
-        dialog.set_modal(True)
-        dialog.set_title(meta["full_name"])
-        dialog.set_default_size(400, -1)
-
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
-        content.set_margin_top(24)
-        content.set_margin_bottom(24)
-        content.set_margin_start(24)
-        content.set_margin_end(24)
-
-        icon = create_icon_widget(meta.get("icon", "brp-service-symbolic"), size=48)
-        icon.set_halign(Gtk.Align.CENTER)
-        content.append(icon)
-
-        title = Gtk.Label(label=meta["full_name"], wrap=True, justify=Gtk.Justification.CENTER)
-        title.add_css_class("title-2")
-        content.append(title)
-
-        desc = Gtk.Label(label=meta["description"])
-        desc.set_wrap(True)
-        desc.set_justify(Gtk.Justification.CENTER)
-        desc.add_css_class("dim-label")
-        content.append(desc)
-
-        status_box = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER)
-        dot = create_icon_widget("brp-media-record-symbolic", size=12, css_class=["status-dot", "status-online" if is_running else "status-offline"])
-        status_box.append(dot)
-        status_lbl = Gtk.Label(label=_("Running") if is_running else _("Stopped"))
-        status_box.append(status_lbl)
-        content.append(status_box)
-
-        actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-
-        def run_cmd(action, sid=service_id):
-            m = SERVICE_METADATA[sid]
-            cmd = []
-
-            def find_moonlight():
-                for b in ["moonlight-qt", "moonlight"]:
-                    if shutil.which(b):
-                        return b
-                return None
-
-            current_type = m["type"]
-            # Some builds ship Sunshine without a systemd unit. There, drive the
-            # server the way the rest of the app does instead of sending
-            # systemctl a unit name it cannot resolve.
-            if sid == "sunshine" and current_type == "service" and not has_unit:
-                self._run_sunshine_action(action, dialog)
-                return
-
-            if current_type == "service":
-                cmd = ["pkexec", "/usr/bin/systemctl"]
-                if m.get("user"):
-                    cmd = ["systemctl", "--user"]
-                cmd.append(action)
-                cmd.append(m["unit"])
-            else:
-                bin_name = m["bin"]
-                if sid == "moonlight":
-                    found = find_moonlight()
-                    if not found and action in ["start", "restart"]:
-                        self.show_toast(_("Moonlight not found"))
-                        return
-                    bin_name = found or bin_name
-
-                if action == "start":
-                    cmd = [bin_name]
-                elif action == "stop":
-                    cmd = ["pkill", "-x", bin_name]
-                elif action == "restart":
-                    try:
-                        subprocess.run(["pkill", "-x", bin_name], check=False, timeout=10)
-                    except Exception:
-                        pass
-                    cmd = [bin_name]
-
-            if cmd:
-                try:
-                    subprocess.Popen(cmd)
-                    name = m["name"]
-                    self.show_toast(_("Action {action} sent to {service}").format(action=action, service=name))
-                    dialog.destroy()
-                    GLib.timeout_add(1000, self.check_system)
-                except Exception as e:
-                    self.show_toast(_("Error executing command: {error}").format(error=e))
-
-        btn_main = Gtk.Button(label=_("Stop") if is_running else _("Start"))
-        btn_main.add_css_class("suggested-action" if not is_running else "destructive-action")
-        btn_main.connect("clicked", lambda b: run_cmd("stop" if is_running else "start"))
-        actions.append(btn_main)
-
-        # Restarting something that is stopped is just starting it, and the
-        # button above already does that.
-        if is_running:
-            btn_restart = Gtk.Button(label=_("Restart"))
-            btn_restart.connect("clicked", lambda b: run_cmd("restart"))
-            actions.append(btn_restart)
-
-        if meta["type"] == "service" and has_unit:
-            btn_enable = Gtk.Button(label=_("Disable") if is_enabled else _("Enable"))
-            btn_enable.connect("clicked", lambda b: run_cmd("disable" if is_enabled else "enable"))
-            actions.append(btn_enable)
-
-        content.append(actions)
-
-        tv = Adw.ToolbarView()
-        hb = Adw.HeaderBar()
-        tv.add_top_bar(hb)
-        tv.set_content(content)
-        dialog.set_content(tv)
-        dialog.present()
+        self._service_worker.submit(lambda: read_state(service_id, self.system_check), show)

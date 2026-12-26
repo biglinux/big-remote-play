@@ -80,8 +80,8 @@ def _commands(monkeypatch, **options):
             return 0
 
     monkeypatch.setattr(moonlight_client.subprocess, "Popen", lambda argv, **k: commands.append(argv) or Process())
+    monkeypatch.setattr(moonlight_client, "moonlight_command", lambda: "moonlight")
     client = moonlight_client.MoonlightClient()
-    client.moonlight_cmd = "moonlight"
     client.connect("192.0.2.10", **options)
     return commands[0]
 
@@ -98,7 +98,8 @@ def test_automatic_or_malformed_placement_adds_nothing(monkeypatch):
 
 
 # ── the row in Connect ──────────────────────────────────────────────────
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from test_sunshine_settings_page import wait_for
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -112,17 +113,28 @@ def test_the_chosen_screen_is_saved_and_used_for_the_next_connection(ui, monkeyp
 
     monkeypatch.setattr(module, "placement_supported", lambda environ=None: True)
     monkeypatch.setattr(module, "local_screens", lambda display=None, primary=None: _screens())
+    monkeypatch.setattr(module, "primary_connector", lambda: "DisplayPort-1")
     guest = ui.guest_view
     guest.refresh_local_screens()
-    assert guest.local_screen_row.get_sensitive()
+    wait_for(lambda: len(guest._local_screens) == len(_screens()))
     guest.local_screen_row.set_selected(2)
     assert guest.config.get("guest")["local_screen"] == "DisplayPort-1"
     assert guest.local_window_geometry() == "1280x720+7520+180"
-    # The screen is unplugged: Automatic now, the choice kept for later.
+    # The screen is unplugged: Moonlight places itself, and the choice stays for later.
     monkeypatch.setattr(module, "local_screens", lambda display=None, primary=None: _screens()[:1])
-    guest.refresh_local_screens()
-    assert guest.local_screen_row.get_selected() == 0 and guest.local_window_geometry() == ""
+    saves = []
+    with monkeypatch.context() as patch:
+        patch.setattr(guest, "save_guest_settings", lambda: saves.append(True))
+        guest.refresh_local_screens()
+        wait_for(lambda: len(guest._local_screens) == 1)
+    assert not saves
+    assert "DisplayPort-1" in guest.local_screen_row.get_selected_item().get_string()
+    assert guest.local_window_geometry() == ""
+    guest.audio_row.set_active(not guest.audio_row.get_active())
     assert guest.config.get("guest")["local_screen"] == "DisplayPort-1"
+    guest.local_screen_row.set_selected(0)
+    assert guest.config.get("guest")["local_screen"] == ""
+    assert "DisplayPort-1" not in guest.local_screen_row.get_subtitle()
 
 
 def test_wayland_explains_instead_of_offering_a_choice(ui, monkeypatch):

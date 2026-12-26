@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import Gtk
 
-from big_remote_play.utils import uri  # noqa: E402
+from big_remote_play.utils import uri
 
 
 class Launcher:
-    made: list = []
+    made: ClassVar[list] = []
 
     def __init__(self, address):
         self.address = address

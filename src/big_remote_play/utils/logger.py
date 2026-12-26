@@ -25,15 +25,12 @@ class Logger:
         self.log_dir.mkdir(parents=True, exist_ok=True)
 
         # Log file
-        log_file = self.log_dir / f"{name}_{datetime.now().strftime('%Y%m%d')}.log"
+        log_file = self.log_dir / f"{name}_{datetime.now().astimezone().strftime('%Y%m%d')}.log"
 
-        # Configure logger
-        self.logger = logging.getLogger(name)
-        self.logger.setLevel(logging.DEBUG if force_new else logging.INFO)
-
-        # One pair of handlers per logger: every Logger() used to open the log
-        # file again and leak the new handle when handlers already existed.
+        # One pair of handlers per logger, however many Logger() are made. The
+        # level, which set_verbose changes, is theirs too.
         if not self.logger.handlers:
+            self.logger.setLevel(logging.DEBUG if force_new else logging.INFO)
             formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
             fh = logging.FileHandler(log_file)
             fh.setLevel(logging.DEBUG)
@@ -73,10 +70,12 @@ class Logger:
             self.logger.setLevel(logging.INFO)
 
     def clear_old_logs(self):
-        """Removes old log files"""
-        # Remove ALL log files
+        """Remove every log file; the next record starts a new one."""
         try:
             for f in self.log_dir.glob("*.log"):
                 f.unlink()
-        except Exception:
+        except OSError:
             pass
+        for handler in self.logger.handlers:
+            if isinstance(handler, logging.FileHandler):
+                handler.close()  # it still held the deleted file, and opens a new one when needed

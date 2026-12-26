@@ -3,6 +3,7 @@
 ## Host input priority does not pause the other device
 
 - **Host input priority is not working — not allowed to notice…**: the desktop user cannot read input devices and the installed helper is missing or was refused. Install Big Remote Play from its package (it ships the PolicyKit rule that allows it for the person at the computer); a source checkout works only for members of the `input` group.
+- **Guests can still use the mouse and keyboard**: another program on this computer, usually a key remapper, holds Sunshine's mouse and keyboard, and only one program can. Close it, or tell it to leave Sunshine's devices alone, then stop and start sharing.
 - **Waiting for Sunshine's mouse and keyboard…**: Sunshine has not created its virtual devices yet, or uses its X11 fallback, which cannot be paused. Stop and start sharing.
 - A key the other person kept holding while paused has to be pressed again after the pause. Controllers are never paused, by design.
 
@@ -40,6 +41,10 @@ The installation runs through Pamac (or pacman with PolicyKit where Pamac is abs
 ## A device wants to connect, but nothing appears on the sharing computer
 
 The request dialog needs Sunshine's password to read the waiting devices. On a first Sunshine without any user, Big Remote Play creates the user `sunshine` with a random password and keeps it in the keyring. Otherwise, when **Needs attention** shows **Sunshine's password is needed to approve devices**, choose **Enter Sunshine password** once; when it shows **The system keyring did not answer**, unlock the keyring (KWallet or GNOME Keyring) and choose **Try the keyring again**. With an older Sunshine that does not list waiting devices, type the PIN in **Pair a new device** on **Overview**. Requests expire after two minutes: start pairing again on the other device. **Support → Common problems → The PIN does not appear** shows the current state. See [pairing requests](pairing-requests.md).
+
+## Share says “Sunshine's certificate changed”
+
+Sunshine proves who it is with a certificate, and Big Remote Play sends Sunshine's password only to the one it knows. A new certificate is accepted by itself when it is the one in your own Sunshine folder (`~/.config/sunshine/credentials/cacert.pem`, or the `cert` option), as after a reinstall. When that file cannot confirm it, devices cannot be approved until you choose **Trust the new certificate** in **Needs attention** or in **Support → Check this computer**. Do it only if you reinstalled or reset Sunshine, or if your Sunshine keeps its files in another folder: otherwise another program, or another person logged in to this computer, may be answering in its place.
 
 ## Connection history is empty
 
@@ -90,7 +95,7 @@ The network is private: its owner must authorize this computer. Send them the **
 
 ## ZeroTier says “Network code not found” or “The network has not answered yet”
 
-**Not found** comes from the network's controller: the network does not exist (a typo in a real owner's code, or a deleted network). **Has not answered yet** after a minute usually means the code points to no controller at all, so nobody can say “not found”; check the code, or choose **Cancel the request** so the computer stops trying.
+**Network code not found** comes from the network's controller: the network does not exist (a typo in a real owner's code, or a deleted network). **The network has not answered yet** after a minute usually means the code points to no controller at all, so nobody can say “not found”; check the code, or choose **Cancel the request** so the computer stops trying.
 
 ## Tailscale never shows “Select a tailnet”
 
@@ -122,7 +127,7 @@ Sunshine accepts one stream at a time unless its **Maximum Connected Clients** (
 
 ## An API credential is refused
 
-**API access → Test connection** explains whether the credential was refused (wrong, expired or revoked), lacks permission, or the service was unreachable. Replace it with a new one. Tailscale OAuth clients cannot share a single computer or invite people; use a Tailscale API access token for those.
+**API access → Test connection** explains whether the credential was refused (wrong, expired or revoked), lacks permission, or the service was unreachable. Replace it with a new one: it takes the old one's place only after the service accepts it. Without a connection to the service, **Remove** the old one first, then save the new one. Tailscale OAuth clients cannot share a single computer or invite people; use a Tailscale API access token for those.
 
 ## “No computer is waiting to pair” or “The stream did not start”
 
@@ -173,7 +178,7 @@ On the connecting computer, a host that Moonlight only contacted — listed, dis
 
 Set resolution and frame rate on the **connecting** PC under Image. Share's bitrate limit is a ceiling, not the requested video resolution. Its automatic mode leaves the request to the client. Check the selected display on the game PC.
 
-For sound, look at **Sound** under *Sharing now* on the game PC (Share → Overview), then open **Share → Preferences → Audio**:
+For sound, look at **Sound** under *Sharing now* on the game PC (Share → Overview), then open **Share → Preferences → Sound**:
 
 1. **Sound** says *Sending the sound this computer plays* while a device is connected: the game PC side works; look at the connecting computer. *Not sent: Sunshine's recording is muted…* means its recording was muted in a mixer three times during this session; press **Test** to turn it back on. *Not sent: Sunshine could not open this computer's sound* means Sunshine's log reports that the sound could not be opened; stop sharing and start again. Big Remote Play turns a recording that was saved as muted or turned down back up by itself and says so.
 2. Press **Test audio**. "The tone reached the shared sound" means the game PC side works; check the connecting computer's volume and its **Audio** settings. "System audio unavailable" means no output device was found: connect or enable one.
@@ -212,7 +217,7 @@ Sunshine gives each controller of the connecting computer a virtual controller o
 - **The other computer's controller is here**: Sunshine created it, and names it. If the game still ignores it, see the next item or check that the game window is in front: many games read a controller only while their window is active.
 - **No controller has arrived from the other computer** (20 seconds after the connection began): the other computer sent none. Connect the controller there before starting, and keep Moonlight's window in front; Moonlight sends only controllers it recognises.
 - **Sunshine could not create the controller**: restart the game PC once after installing or updating Sunshine, then connect again.
-- **Controllers are turned off**: turn on **Enable Gamepad Input** in **Share → Support → Advanced server settings**.
+- **Controllers are turned off**: turn on **Enable Gamepad Input** in **Share → Preferences → Advanced server settings**.
 
 It also says when something on the game PC keeps the controller out of the game:
 
@@ -223,7 +228,7 @@ If neither appears, check on the connecting computer that Moonlight sees the con
 
 ## Unable to save credentials
 
-Unlock or start the desktop's Secret Service keyring (KWallet on KDE, GNOME Keyring on GNOME). Every keyring call runs off the window and gives up after 10 seconds, so a locked or missing keyring never freezes Big Remote Play; after a call that did not answer, the keyring is not asked again for a minute unless you choose **Try the keyring again** or **Save in keyring**. A Sunshine password that works but cannot be saved is used until you close the app — **Preferences → Security and access** says *Kept only until you close Big Remote Play* and offers **Save in keyring**. The app never falls back to writing passwords into ordinary settings. Do not post passwords, tokens or the unredacted keyring error context publicly.
+Unlock or start the desktop's Secret Service keyring (KWallet on KDE, GNOME Keyring on GNOME). Every keyring call runs off the window and gives up after 10 seconds, so a locked or missing keyring never freezes Big Remote Play; after a call that did not answer, the keyring is not asked again for a minute unless you choose **Try the keyring again** or **Save in keyring**. A Sunshine password that works but cannot be saved is used until you close the app: **Preferences → Security and access** says *Kept only until you close Big Remote Play* and offers **Save in keyring**. On a system without any keyring it is kept in a file only your user can read ([pairing requests](pairing-requests.md#without-any-system-keyring)). The app never falls back to writing passwords into ordinary settings. Do not post passwords, tokens or the unredacted keyring error context publicly.
 
 ## Share says “Not responding” while sharing
 

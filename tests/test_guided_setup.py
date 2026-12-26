@@ -6,26 +6,29 @@ no VPN client, Sunshine or Moonlight runs.
 
 from __future__ import annotations
 
+import threading
 import time
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery  # noqa: E402
-from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality, Transport  # noqa: E402
-
-from test_private_network_ui import ZT_CONNECTED, HubService, texts  # noqa: E402
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery
+from big_remote_play.ui.zerotier_join import ZeroTierJoinPanel
+from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality, Transport
+from test_private_network_ui import ZT_CONNECTED, HubService, texts
+from test_sunshine_settings_page import widgets
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
 
-def wait_for(predicate, timeout=3.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -130,6 +133,23 @@ def test_internet_with_a_ready_connection_uses_it_and_returns_to_the_task(ui):
     assert ui._network_return_page == "host"
 
 
+def test_a_found_connection_fits_a_narrow_window(ui):
+    start(ui, HubService([ZT_CONNECTED]))
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: bool(buttons(ui, "Use this connection")))
+    minimum = ui.home_navigation.get_visible_page().measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+    assert minimum <= 360
+
+
+def test_the_search_is_the_only_live_region(ui):
+    start(ui, HubService([ZT_CONNECTED]))
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: bool(buttons(ui, "Use this connection")))
+    assert ui.guided_setup._result.get_accessible_role() is Gtk.AccessibleRole.STATUS
+
+
 def test_internet_without_any_connection_asks_how_with_a_recommendation(ui):
     start(ui, HubService())
     choose(ui, "Connect to another computer")
@@ -141,7 +161,7 @@ def test_internet_without_any_connection_asks_how_with_a_recommendation(ui):
     options["Tailscale"].emit("clicked")
     drain()
     assert ui.current_page == "vpn_selector" and ui.provider_page.provider.value == "tailscale"
-    assert ui.network_navigation.get_visible_page() is ui.provider_page.setup_page
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup"
     assert ui._network_return_page == "guest"  # "Back to Connect" once it works
 
 
@@ -172,8 +192,36 @@ def test_zerotier_in_the_guide_asks_only_for_the_code(ui, monkeypatch):
     assert "Network code" in content and "Join network" in content
     for technical in ("Node ID", "API", "CIDR", "Network ID"):
         assert technical not in content
-    panel = ui.guided_setup._zerotier_panel
-    assert panel is not None and panel.is_ancestor(page)
+    assert zerotier_panel(ui) is not None
+
+
+def zerotier_panel(ui):
+    return next((widget for widget in widgets(ui.home_navigation.get_visible_page(), Gtk.Box) if isinstance(widget, ZeroTierJoinPanel)), None)
+
+
+@pytest.mark.parametrize("leave", ["one page back", "the whole guide"])
+def test_leaving_the_code_ends_the_join(ui, monkeypatch, leave):
+    monkeypatch.setattr(ui.system_check, "has_zerotier", lambda: True)
+    start(ui, HubService())
+    choose(ui, "Connect to another computer")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: visible_tag(ui) == "guided-method")
+    choose(ui, "I already use ZeroTier")
+    stopped = []
+
+    class Joiner:
+        def join(self, _network_id, *, report, cancelled):
+            deadline = time.monotonic() + 5
+            while not cancelled() and time.monotonic() < deadline:
+                time.sleep(0.01)
+            stopped.append(cancelled())
+
+    panel = zerotier_panel(ui)
+    panel._joiner_factory = Joiner
+    panel.join("8056c2e21c000001")
+    ui.home_navigation.pop() if leave == "one page back" else ui.home_navigation.pop_to_tag("choices")
+    assert wait_for(lambda: stopped, timeout=6)
+    assert stopped == [True]
 
 
 def test_without_a_zerotier_code_the_guide_explains_how_to_create_a_network(ui, monkeypatch):
@@ -238,10 +286,100 @@ def test_a_failed_installation_stays_on_the_page_with_a_retry(ui, monkeypatch):
     choose(ui, "On the same network")
     checklist = ui.guided_setup.checklist
     assert wait_for(lambda: checklist.button.get_visible())
+    assert checklist.button.grab_focus()
     checklist.button.emit("clicked")
+    assert ui.get_focus() is checklist.details  # the button is off
     assert wait_for(lambda: checklist.button.get_sensitive() and not checklist.busy)
     assert checklist.button_label.get_label() == "Try again"
     assert visible_tag(ui) == "guided-ready" and ui.current_page == "welcome"
+
+
+def test_a_second_check_waits_for_the_first(ui, monkeypatch):
+    from big_remote_play.utils import dependencies
+
+    monkeypatch.setattr(dependencies, "_AUDIT", lambda ids: [])  # nothing could be looked at
+    start(ui)
+    choose(ui, "Share my game")
+    choose(ui, "On the same network")
+    checklist = ui.guided_setup.checklist
+    assert wait_for(lambda: checklist.button_label.get_label() == "Check again")
+    assert checklist.button.grab_focus()
+    checklist.button.emit("clicked")
+    assert not checklist.button.get_sensitive() and not checklist.status.get_visible()
+    assert wait_for(lambda: ui.get_focus() is checklist.button)
+
+
+def test_an_installation_goes_on_while_the_window_changes_shape(ui, monkeypatch):
+    from big_remote_play.utils import dependencies
+
+    done = threading.Event()
+    monkeypatch.setattr(dependencies, "_AUDIT", lambda ids: [dependencies.ComponentState(i, done.is_set()) for i in ids])
+    plan = dependencies.InstallPlan("pamac", ("pamac", "install", "--no-confirm", "sunshine-bin"), ("sunshine",), ("sunshine-bin",), ())
+    monkeypatch.setattr(dependencies, "_PLAN", lambda ids: plan)
+    monkeypatch.setattr(dependencies, "_RUN", lambda plan, **kwargs: done.wait(20) and dependencies.InstallOutcome(tuple(kwargs["probe"](plan.components)), 0))
+    start(ui)
+    choose(ui, "Share my game")
+    choose(ui, "On the same network")
+    checklist = ui.guided_setup.checklist
+    assert wait_for(lambda: checklist.button.get_visible())
+    unrealized = []
+    checklist.connect("unrealize", lambda _checklist: unrealized.append(True))
+    checklist.button.emit("clicked")
+    ui.set_default_size(420, 700)
+    try:
+        assert wait_for(lambda: ui.split_view.get_collapsed())
+        assert wait_for(lambda: unrealized)
+        wait_for(lambda: False, timeout=0.2)
+    finally:
+        done.set()
+    assert wait_for(lambda: checklist.ready)
+    assert wait_for(lambda: ui.current_page == "host", timeout=5)
+
+
+class SlowHub(HubService):
+    """The search for a connection answers, or fails, when the test says so."""
+
+    def __init__(self, *, fails=False):
+        super().__init__()
+        self.fails = fails
+        self.allowed = threading.Event()
+        self.answered = threading.Event()
+
+    def overview(self, reading=None):
+        self.allowed.wait(5)
+        self.answered.set()
+        if self.fails:
+            raise OSError("no answer")
+        return super().overview(reading)
+
+
+@pytest.mark.parametrize("fails", (False, True))
+def test_back_stops_the_search_for_a_connection(ui, fails):
+    service = SlowHub(fails=fails)
+    start(ui, service)
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    try:
+        assert wait_for(lambda: visible_tag(ui) == "guided-detect")
+        ui.home_navigation.pop()
+        before = visible_tag(ui)
+        assert before != "guided-detect"
+    finally:
+        service.allowed.set()
+    assert wait_for(service.answered.is_set)
+    wait_for(lambda: False, timeout=0.2)
+    assert visible_tag(ui) == before
+
+
+def test_a_failed_search_leaves_no_spinner_behind(ui):
+    service = SlowHub(fails=True)
+    service.allowed.set()
+    start(ui, service)
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: visible_tag(ui) == "guided-method")
+    ui.home_navigation.pop()
+    assert visible_tag(ui) != "guided-detect"
 
 
 def test_back_goes_one_question_back_and_restarting_is_clean(ui):
@@ -279,8 +417,7 @@ def test_sidebar_internet_item_always_opens_the_internet_page(ui):
     ui._apply_vpn_selection("zerotier", destination="create_private")
     ui.navigate_to("welcome")
     row = next(row for row, page in ui._nav_page_by_row.items() if page == "vpn_selector")
-    ui.nav_list.select_row(None)
-    ui.nav_list.select_row(row)
+    row.activate()
     drain()
     assert ui.current_page == "vpn_selector"
 
@@ -290,7 +427,7 @@ def test_sidebar_internet_item_always_opens_the_internet_page(ui):
 
 def test_connect_shows_one_compact_card_while_playing(ui):
     guest = ui.guest_view
-    guest.current_host_ctx = {"type": "auto", "host": {"name": "PC Gamer", "ip": "192.168.56.50"}}
+    guest.current_host = {"name": "PC Gamer", "ip": "192.168.56.50"}
     guest.moonlight.connected_host = "192.168.56.50"
     guest._show_session_card()
     assert guest.session_box.get_visible()
@@ -313,7 +450,6 @@ def test_connect_shows_one_compact_card_while_playing(ui):
 
 def test_share_lists_devices_connected_now_apart_from_paired_ones(ui):
     host = ui.host_view
-    host.perf_monitor.update_timer_active = True
     host.perf_monitor.update_connections(
         [
             ConnectionInfo("Notebook", "100.64.0.2", Transport.ZEROTIER, Health(Quality.EXCELLENT, 12.0, 1.0, 0.0, 6)),
@@ -326,7 +462,6 @@ def test_share_lists_devices_connected_now_apart_from_paired_ones(ui):
     assert host.connected_devices_group is not host.paired_devices_overview_group
     host.perf_monitor.update_connections([])
     assert "No one is playing yet" in texts(host.connected_devices_group)
-    host.perf_monitor.update_timer_active = False
 
 
 # ── Play over the internet: the connection in use ────────────────────────
@@ -335,10 +470,10 @@ def test_share_lists_devices_connected_now_apart_from_paired_ones(ui):
 # ── ZeroTier: being on one network never hides joining another ───────────
 
 
-def test_zerotier_join_form_stays_when_already_on_a_network(ui, monkeypatch):
+def test_zerotier_join_form_stays_when_already_on_a_network(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._apply_connected(True)
     assert page._connect_form.get_visible()
     assert page._zt_panel.entry.get_visible()

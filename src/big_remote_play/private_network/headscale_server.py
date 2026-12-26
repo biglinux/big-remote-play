@@ -14,24 +14,25 @@ GTK-free and blocking: call from a worker.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass, field, replace
 import http.client
 import ipaddress
 import json
 import os
-from pathlib import Path
 import socket
 import ssl
 import subprocess
 import time
 import urllib.parse
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
 
 from big_remote_play.utils.script_protocol import parse_script_line
-from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 from .diagnostics import tcp_outcome, valid_host
 from .dns_check import normalize_domain
+from .http import TimedResponse
 
 HELPER = "/usr/share/big-remote-play/scripts/headscale-server-helper.sh"
 LOCAL_API = "http://127.0.0.1:8080"
@@ -124,18 +125,10 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self._connect_host = connect_host
         self._tls_context = context
 
-    def connect(self) -> None:  # noqa: D401 - http.client API
+    def connect(self) -> None:
         sock = socket.create_connection((self._connect_host, self.port), self.timeout)
         # An IP address here is matched against the certificate's IP entries.
         self.sock = self._tls_context.wrap_socket(sock, server_hostname=self.host)
-
-
-def _is_ip(value: str) -> bool:
-    try:
-        ipaddress.ip_address(value)
-        return True
-    except ValueError:
-        return False
 
 
 def _issuer(cert: dict) -> str:
@@ -205,7 +198,7 @@ def check_server(
     if 200 <= status < 300:
         try:
             healthy = json.loads(body.decode("utf-8", errors="replace") or "{}").get("status") == "pass"
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, RecursionError):
             healthy = False
     if not healthy:
         return ServerCheck(
@@ -216,7 +209,7 @@ def check_server(
         status, body, _cert = (https_get or _https_get)(address, "/version", target)
         if 200 <= status < 300:
             version = str(json.loads(body.decode("utf-8", errors="replace")).get("version") or "")
-    except (OSError, ValueError, AttributeError, http.client.HTTPException, ssl.SSLError):
+    except (OSError, ValueError, AttributeError, RecursionError, http.client.HTTPException, ssl.SSLError):
         version = ""
     if version:
         details.append(f"version: {version}")
@@ -230,11 +223,13 @@ def _resolve(host: str, port: int) -> list[str]:
 def _https_get(address: ServerAddress, path: str, connect_host: str) -> tuple[int, bytes, dict]:
     context = ssl.create_default_context()
     connection = _PinnedHTTPSConnection(address.host, address.port, connect_host=connect_host or address.host, context=context, timeout=TIMEOUT)
+    connection.response_class = TimedResponse
     try:
         connection.request("GET", path, headers={"User-Agent": "BigRemotePlay", "Accept": "application/json"})
+        # Now: a server that ends the connection with its answer leaves no socket to ask.
+        cert = connection.sock.getpeercert()
         response = connection.getresponse()
         body = response.read(64 * 1024)
-        cert = connection.sock.getpeercert() if connection.sock is not None else {}
         return response.status, body, cert or {}
     finally:
         connection.close()
@@ -262,10 +257,8 @@ def _headscale_active() -> bool:
 def serves_here(server_url: str, *, config: Path = LOCAL_CONFIG, active: Callable[[], bool] = _headscale_active) -> str:
     """This computer's loopback API address when ``server_url`` is the Headscale running here, else ``""``.
 
-    Read without root: Headscale's configuration is world-readable. Reported
-    on 2026-11-17: the server set up here was later checked as "Another
-    server", and "Add this computer" asked for an API key the person did not
-    have, although Big Remote Play can create one here itself.
+    Read without root: Headscale's configuration is world-readable. For a
+    server that runs here Big Remote Play can create the API key itself.
     """
     if not server_url:
         return ""
@@ -280,12 +273,29 @@ def serves_here(server_url: str, *, config: Path = LOCAL_CONFIG, active: Callabl
     return listen if active() else ""
 
 
+HOSTS = Path("/etc/hosts")
+
+
+def pin_line(name: str) -> str:
+    """The line that the helper's ``hosts-pin`` adds: ``name`` leads to this computer."""
+    return f"127.0.0.1 {name} # big-remote-play headscale"
+
+
+def pinned_names(hosts: Path = HOSTS) -> tuple[str, ...]:
+    """The server names that ``hosts-pin`` leads to this computer. Read without root."""
+    try:
+        lines = hosts.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ()
+    return tuple(name for line in lines for name in line.split(" ")[1:2] if line == pin_line(name))
+
+
 @dataclass(frozen=True)
 class HelperResult:
     ok: bool
     result: str = ""  # the helper's RESULT marker: ok | not_installed | other_server | …
     data: dict = field(default_factory=dict)  # non-secret markers
-    secret: str = ""  # API_KEY, kept out of ``data`` and of every log line
+    secret: str = field(default="", repr=False)  # API_KEY, kept out of ``data`` and of every log line
     lines: tuple[str, ...] = ()
 
 
@@ -313,7 +323,7 @@ class LocalServer:
         if not self.available:
             return HelperResult(False, "not_available")
         try:
-            process = self._popen(self.argv(command, *args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+            process = self._popen(self.argv(command, *args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
         except OSError as error:
             return HelperResult(False, "error", lines=(str(error),))
         data: dict[str, str] = {}
@@ -345,9 +355,7 @@ def approve_here(server_url: str, user: str, code: str, *, local: LocalServer | 
     """Approve a waiting device on the Headscale running on this computer, through the PolicyKit helper.
 
     ``None`` when the server is not here or the helper is not installed: the
-    caller then shows the command for the server's owner. Reported
-    2026-11-17: without an API key the only way was a terminal, and the
-    command Headscale suggests says ``--user USERNAME``, a user that does not exist.
+    caller then shows the command for the server's owner.
     """
     local = local or LocalServer()
     here = here or serves_here
@@ -372,6 +380,7 @@ class SetupProgress:
     registrar: str = ""  # "" | digitalplat
     domain: str = ""  # host name of the server, ASCII
     server_ip: str = ""  # where the A record points: this computer's public IPv4 or the server's
+    port: int = 443  # of the server; one set up here always answers on 443
     server_ipv6: str = ""  # optional AAAA, only when IPv6 really reaches this computer
     nameservers: tuple[str, ...] = ()  # the two Cloudflare showed, when the person pasted them
     user: str = ""  # Headscale user that owns this computer
@@ -385,9 +394,7 @@ class SetupProgress:
     @property
     def server_url(self) -> str:
         host = self.domain or self.server_ip
-        if not host:
-            return ""
-        return f"https://[{host}]" if ":" in host else f"https://{host}"
+        return ServerAddress(host, self.port).url if host else ""
 
     @property
     def local_api(self) -> str:
@@ -425,16 +432,17 @@ class SetupProgress:
         """Everything but inviting another device: that one is optional."""
         return all(step in self.done for step in self.steps if step != "another_device")
 
-    def mark(self, step: str, *, now: float | None = None) -> "SetupProgress":
+    def mark(self, step: str, *, now: float | None = None) -> SetupProgress:
         if step not in STEPS:
             raise ValueError(step)
         return replace(self, done={**self.done, step: now if now is not None else time.time()})
 
-    def unmark(self, *steps: str) -> "SetupProgress":
+    def unmark(self, *steps: str) -> SetupProgress:
         return replace(self, done={key: value for key, value in self.done.items() if key not in steps})
 
 
-_FIELDS = {name for name in SetupProgress.__dataclass_fields__}
+# What the saved file may hold for each field; anything else counts as not saved.
+_FIELD_TYPES: dict[str, type | tuple[type, ...]] = {name: type(value) for name, value in asdict(SetupProgress()).items()} | {"has_domain": bool, "nameservers": list}
 
 
 class SetupStore:
@@ -442,6 +450,7 @@ class SetupStore:
 
     def __init__(self, path: Path | None = None) -> None:
         self._path = path
+        self._load_error: OSError | None = None
 
     @property
     def path(self) -> Path:
@@ -452,31 +461,28 @@ class SetupStore:
         return Path(paths.CONFIG_DIR) / "headscale-setup.json"
 
     def load(self) -> SetupProgress:
+        self._load_error = None
         try:
-            payload = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            payload = read_json_object(self.path) or {}
+        except OSError as error:
+            self._load_error = error
             return SetupProgress()
-        if not isinstance(payload, dict):
-            return SetupProgress()
-        values = {key: value for key, value in payload.items() if key in _FIELDS}
-        try:
-            progress = SetupProgress(**values)
-        except TypeError:
-            return SetupProgress()
-        done = {str(key): float(value) for key, value in (progress.done or {}).items() if key in STEPS and isinstance(value, (int, float))}
-        has_domain = progress.has_domain if isinstance(progress.has_domain, bool) else None
-        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers or ()), done=done, has_domain=has_domain)
+        progress = SetupProgress(**{key: value for key, value in payload.items() if isinstance(value, _FIELD_TYPES.get(key, ()))})
+        done = {str(key): float(value) for key, value in progress.done.items() if key in STEPS and isinstance(value, (int, float))}
+        port = progress.port if type(progress.port) is int and 1 <= progress.port <= 65535 else 443
+        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers), done=done, port=port)
 
     def save(self, progress: SetupProgress) -> None:
+        """``OSError`` also after the saved progress could not be read: it stays as it is."""
+        if self._load_error is not None:
+            raise self._load_error
         payload = asdict(progress)
         payload["nameservers"] = list(progress.nameservers)
         secure_write_text(str(self.path), json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
     def clear(self) -> None:
-        try:
-            self.path.unlink()
-        except FileNotFoundError:
-            pass
+        self.path.unlink(missing_ok=True)
+        self._load_error = None
 
 
 def web_ports_in_use(runner: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, ...]:
@@ -528,16 +534,18 @@ def preauth_key_kind(text: str) -> str:
 __all__ = [
     "DEFAULT_USER",
     "LOCAL_API",
+    "STEPS",
     "HelperResult",
     "LocalServer",
-    "approve_here",
-    "STEPS",
     "ServerAddress",
     "ServerCheck",
     "SetupProgress",
     "SetupStore",
+    "approve_here",
     "check_server",
     "parse_server_address",
+    "pin_line",
+    "pinned_names",
     "preauth_key_kind",
     "valid_host",
     "valid_user_name",

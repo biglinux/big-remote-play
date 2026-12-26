@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
-from pathlib import Path
 import shutil
+import stat
 import subprocess
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -104,6 +106,17 @@ def test_native_launcher_reports_missing_private_installation(tmp_path: Path) ->
     assert "pkgbuild" in completed.stderr.lower()
 
 
+def test_native_launcher_names_a_missing_python_module(tmp_path: Path) -> None:
+    launcher, private_root = _stage_launcher(tmp_path)
+    _write_test_application(private_root, tmp_path / "unused")
+    (private_root / "big_remote_play/app.py").write_text("import brp_module_nobody_has\n", encoding="utf-8")
+
+    completed = subprocess.run([str(launcher)], env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=15, check=False)
+
+    assert completed.returncode == 1
+    assert "brp_module_nobody_has" in completed.stderr and "Traceback" not in completed.stderr
+
+
 def test_native_launcher_never_hangs_when_the_display_cannot_be_opened(tmp_path: Path) -> None:
     """The window that explains a broken installation is optional, never a hang."""
     launcher, _private_root = _stage_launcher(tmp_path)
@@ -162,3 +175,57 @@ def test_private_wheel_installer_rejects_unsafe_or_abi_bound_content(tmp_path: P
 
     with pytest.raises(ValueError):
         INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+
+
+def _member(name: str, mode: int) -> zipfile.ZipInfo:
+    info = zipfile.ZipInfo(name)
+    info.create_system = 3
+    info.external_attr = mode << 16
+    return info
+
+
+@pytest.mark.parametrize(
+    "name,mode,reason",
+    [
+        ("big_remote_play/link.py", stat.S_IFLNK | 0o777, "symbolic links"),
+        ("big_remote_play/pipe", stat.S_IFIFO | 0o644, "member type"),
+        ("big_remote_play/app.py", stat.S_IFREG | 0o644, "duplicate"),
+    ],
+)
+def test_wheel_with_odd_member_refused(tmp_path: Path, name: str, mode: int, reason: str) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel)
+    with pytest.warns(UserWarning, match="Duplicate") if reason == "duplicate" else contextlib.nullcontext(), zipfile.ZipFile(wheel, "a") as archive:
+        archive.writestr(_member(name, mode), "app.py")
+
+    with pytest.raises(ValueError, match=reason):
+        INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+    assert not (tmp_path / "private").exists()
+
+
+def test_damaged_wheel_refused(tmp_path: Path) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel)
+    wheel.write_bytes(wheel.read_bytes().replace(b"return 0", b"return 1", 1))
+
+    with pytest.raises(ValueError, match="CRC"):
+        INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+
+
+def test_wheel_built_for_one_python_refused(tmp_path: Path) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel, {"big_remote_play-1.0.dist-info/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: false\n"})
+
+    with pytest.raises(ValueError, match="pure Python"):
+        INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+
+
+def test_existing_destination_is_kept(tmp_path: Path) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel)
+    destination = tmp_path / "private"
+    destination.mkdir()
+
+    with pytest.raises(FileExistsError):
+        INSTALLER.install_private_wheel(wheel, destination)
+    assert not list(destination.iterdir())

@@ -7,18 +7,21 @@ boundaries (D-Bus portal, KWin, X11, process groups) are replaced by fakes.
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import os
 import signal
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
+from typing import ClassVar
 
 import pytest
 from gi.repository import GLib
 
-from big_remote_play.host import game_windows, window_capture as wc
-from big_remote_play.host import x11_windows
+from big_remote_play.host import game_windows, x11_windows
+from big_remote_play.host import window_capture as wc
 
 UUID = "{11111111-2222-3333-4444-555555555555}"
 SOCKET = "brp-game-0123456789ab"
@@ -60,6 +63,12 @@ def test_spec_round_trips_and_cleans_free_text():
     assert parsed.identity == ""
     assert parsed.name == "Game[31mname"
     assert wc.Spec.from_mapping(parsed.to_mapping()) == parsed
+
+
+def test_a_program_name_with_a_space_identifies_its_game():
+    assert wc.Spec.from_mapping(spec(identity="exe:hollow knight.exe")).identity == "exe:hollow knight.exe"
+    for refused in ("exe:a/b", "exe:a\tb", "exe:a\nb", "exe:", "other:x"):
+        assert wc.Spec.from_mapping(spec(identity=refused)).identity == ""
 
 
 def test_private_screen_matches_the_game_in_device_pixels():
@@ -196,13 +205,31 @@ def test_restore_tokens_are_private_validated_and_bounded(tmp_path):
     assert oct(path.stat().st_mode & 0o777) == "0o600"
     assert wc.load_restore_token("steam:1", path) == "abc_DEF-123"
     wc.save_restore_token("steam:2", "has spaces", path)
-    assert wc.load_restore_token("steam:2", path) == ""
+    assert json.loads(path.read_text()) == {"steam:1": "abc_DEF-123"}
+    wc.save_restore_token("steam:3", "refused", path)
+    wc.save_restore_token("steam:3", "", path)
+    assert json.loads(path.read_text()) == {"steam:1": "abc_DEF-123"}
     assert wc.load_restore_token("", path) == ""
     for index in range(80):
         wc.save_restore_token(f"steam:{index + 10}", "t", path)
     assert len(json.loads(path.read_text())) == 64
+    path.write_text('{"steam:1": "has spaces", "steam:2": 7}')
+    assert wc.load_restore_token("steam:1", path) == wc.load_restore_token("steam:2", path) == ""
     path.write_text("[not a map")
     assert wc.load_restore_token("steam:1", path) == ""
+
+
+def test_an_unread_or_damaged_permission_file_is_never_lost(tmp_path):
+    path = tmp_path / "tokens.json"
+    path.write_text('{"steam:1": "kept"}')
+    path.chmod(0)
+    wc.save_restore_token("steam:2", "new", path)
+    path.chmod(0o600)
+    assert json.loads(path.read_text()) == {"steam:1": "kept"}
+    path.write_text("[not a map")
+    wc.save_restore_token("steam:2", "new", path)
+    assert json.loads(path.read_text()) == {"steam:2": "new"}
+    assert [file.read_text() for file in tmp_path.glob("tokens.json.corrupt-*")] == ["[not a map"]
 
 
 # ── portal answers ──────────────────────────────────────────────────────────
@@ -312,11 +339,12 @@ def session(backend="kwin", **extra):
     item.pipeline = FakePipeline()
     item.portal = None
     item.compositor = FakeCompositor()
-    item.ended = False
+    item.ended = item.stop_asked = False
     item.reason = "stopped"
     item.started_at = time.time()
     item._decorated = True
     item._buffer_width = item._buffer_height = 0
+    item._unverified, item._new_token = False, ""
     item._kwin_misses = 0
     item._fd = -1
     item._frames = item._frames_seen = 0
@@ -355,6 +383,51 @@ def test_closed_window_stops_the_picture_at_once_and_never_shows_anything_else(m
     state = wc.read_state()
     assert state["state"] == "ended" and state["reason"] == "window-closed"
     assert not wc.helper_running(state)
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_a_picture_of_another_window_is_never_shown(monkeypatch, late):
+    """The person can pick another window in KDE's dialog, which may draw its first picture late."""
+    saved = []
+    monkeypatch.setattr(wc, "save_restore_token", lambda identity, token, path=None: saved.append(token))
+    monkeypatch.setattr(game_windows, "kwin_windows", lambda timeout_ms=4000: [])
+    monkeypatch.setattr(wc.CaptureSession, "_leave_if_asked", lambda self: None)
+    item = session(_new_token="other")  # a 16:9 window with a title bar
+    if late:
+        clock = itertools.count(step=6.0)
+        monkeypatch.setattr(wc, "time", SimpleNamespace(monotonic=clock.__next__, time=time.time, sleep=lambda _seconds: None))
+        item._verify_window()
+        assert not item.ended and saved == []
+        item._picture_size(1024, 768)
+        assert item.ended and item.reason == "different-window" and item.pipeline is None
+    else:
+        item._buffer_width, item._buffer_height = 1024, 768
+        with pytest.raises(wc.CaptureError) as error:
+            item._verify_window()
+        assert error.value.reason == "different-window"
+    assert saved == [""]  # and the permission of an earlier share, which now means this window, is forgotten
+
+
+def test_the_chosen_window_seen_late_keeps_its_permission(monkeypatch):
+    saved = []
+    monkeypatch.setattr(wc, "save_restore_token", lambda identity, token, path=None: saved.append((identity, token)))
+    bigger = raw(UUID, 4242, width=1024, height=768, fullscreen=True)  # it changed shape before it drew
+    monkeypatch.setattr(game_windows, "kwin_windows", lambda timeout_ms=4000: [bigger])
+    item = session(_unverified=True, _new_token="token")
+    item._picture_size(1024, 768)
+    assert not item.ended and saved == [("steam:750920", "token")]
+    item._picture_size(1024, 768)
+    assert len(saved) == 1
+
+
+def test_a_reused_pid_of_the_helper_is_left_alone():
+    other = _sleeper()
+    try:
+        wc.stop_helper({"state": "running", "pid": other.pid, "pgid": other.pid, "socket": SOCKET})
+        assert other.poll() is None
+    finally:
+        other.kill()
+        other.wait()
 
 
 def test_kwin_briefly_silent_is_tolerated_then_ends(monkeypatch):
@@ -514,6 +587,14 @@ def test_unconfirmed_window_times_out_as_not_confirmed(monkeypatch):
     assert error.value.reason == "portal-cancelled"
 
 
+def test_the_wait_for_a_window_ends_when_it_is_cancelled(monkeypatch):
+    waits = []
+    monkeypatch.setattr(wc.select, "select", lambda readers, *_args: waits.append(True) or ([], [], []))
+    with pytest.raises(wc.CaptureError):
+        wc.start_helper(wc.Spec.from_mapping(spec()), timeout=1, cancelled=lambda: bool(waits), popen=fake_popen("", alive=True))
+    assert len(waits) == 1
+
+
 def _sleeper(*argv: str) -> subprocess.Popen:
     return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", *argv], start_new_session=True)
 
@@ -530,6 +611,75 @@ def test_left_over_private_screen_is_stopped_only_when_it_is_ours():
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
+
+
+def test_a_process_that_outlives_its_leader_is_ended_too():
+    """dbus-run-session goes at once; a private screen that hangs would stay for good."""
+    code = (
+        "import signal, subprocess, sys;"
+        "child = subprocess.Popen([sys.executable, '-c', 'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)'], stdout=subprocess.PIPE);"
+        "child.stdout.readline(); print(child.pid, flush=True); signal.pause()"
+    )
+    leader = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        child = int(leader.stdout.readline())
+        wc.stop_process_group(leader.pid, wait=leader.wait, grace=0.5)
+        assert leader.returncode == -signal.SIGTERM
+        deadline = time.monotonic() + 5
+        while wc.Path(f"/proc/{child}").exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert not wc.Path(f"/proc/{child}").exists()
+    finally:
+        leader.stdout.close()
+        try:
+            os.killpg(leader.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+STARTING_HELPER = """
+import subprocess, sys, time
+from big_remote_play.host import window_capture as wc
+from test_window_capture import FakeGio
+
+def compositor(self, width, height):
+    self.compositor = subprocess.Popen(["sleep", "60"], start_new_session=True)
+    print("waiting", self.compositor.pid, flush=True)
+    time.sleep(60)
+
+def portal(self, *args, **kwargs):
+    print("waiting", 0, flush=True)
+    return wc._Portal._request(self, "Start", "(osa{sv})", ["/s", "", {}], 60)
+
+wc.CaptureSession._live_spec = lambda self, spec: spec
+wc.CaptureSession._game_family = lambda self: (frozenset(), 0)
+wc.CaptureSession._start_compositor = compositor
+wc.isolated_render_node = lambda **_kw: ""
+wc._Portal.open = portal if sys.argv[1] == "portal" else lambda self, *args, **kwargs: (1, -1, "")
+real_init = wc._Portal.__init__
+wc._Portal.__init__ = lambda self, _gio, GLib, closed: real_init(self, FakeGio, GLib, closed)
+sys.exit(wc.run())
+"""
+
+
+@pytest.mark.parametrize("stage", ["portal", "screen"])
+def test_a_stop_while_starting_leaves_nothing_behind(stage):
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(path for path in sys.path if path))
+    helper = subprocess.Popen([sys.executable, "-c", STARTING_HELPER, stage], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+    try:
+        helper.stdin.write(json.dumps(spec()) + "\n")
+        helper.stdin.close()
+        _word, screen = helper.stdout.readline().split()
+        time.sleep(0.2)  # the wait itself has begun
+        helper.terminate()
+        assert helper.wait(timeout=10) == 1
+        assert json.loads(helper.stdout.readline()) == {"state": "failed", "reason": "stopped"}
+        assert wc.read_state()["reason"] == "stopped"
+        assert screen == "0" or not wc.Path(f"/proc/{screen}").exists()
+    finally:
+        helper.kill()
+        helper.wait()
+        helper.stdout.close()
 
 
 def test_helper_run_answers_failed_for_a_bad_spec(tmp_path):
@@ -586,11 +736,10 @@ def test_a_game_that_stops_drawing_is_reported_once_and_resuming_too(caplog):
         assert caplog.text.count("no new picture") == 1
 
 
-def _fake_sunshine(socket: str) -> subprocess.Popen:
-    """A process named "sunshine" whose WAYLAND_DISPLAY is ``socket``."""
-    code = "import ctypes, time; ctypes.CDLL(None).prctl(15, b'sunshine', 0, 0, 0); time.sleep(30)"
-    env = dict(os.environ, WAYLAND_DISPLAY=socket)
-    process = subprocess.Popen([sys.executable, "-c", code], env=env)
+def _fake_sunshine() -> subprocess.Popen:
+    """A process named "sunshine" that, like the packaged one, keeps its environment to itself."""
+    code = "import ctypes, time; libc = ctypes.CDLL(None); libc.prctl(4, 0, 0, 0, 0); libc.prctl(15, b'sunshine', 0, 0, 0); time.sleep(30)"
+    process = subprocess.Popen([sys.executable, "-c", code], env=dict(os.environ, WAYLAND_DISPLAY=SOCKET))
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline and wc.Path(f"/proc/{process.pid}/comm").read_text().strip() != "sunshine":
         time.sleep(0.05)
@@ -598,17 +747,31 @@ def _fake_sunshine(socket: str) -> subprocess.Popen:
 
 
 def test_the_capture_stops_only_the_sunshine_of_its_private_screen():
-    ours, desktop = _fake_sunshine(SOCKET), _fake_sunshine("wayland-0")
+    ours, desktop = _fake_sunshine(), _fake_sunshine()
     try:
-        assert wc.stop_private_sunshine(SOCKET, grace=5) == 1
+        assert not wc.stop_private_sunshine(SOCKET)  # none was started for it
+        wc.record_private_sunshine(desktop.pid, "brp-game-ffffffffffff")
+        assert not wc.stop_private_sunshine(SOCKET)
+        wc.record_private_sunshine(ours.pid, SOCKET)
+        assert wc.stop_private_sunshine(SOCKET)
         assert ours.wait(timeout=5) == -signal.SIGTERM
         assert desktop.poll() is None
-        assert wc.stop_private_sunshine("wayland-0") == 0  # not a private screen name
     finally:
         for process in (ours, desktop):
             if process.poll() is None:
                 process.kill()
                 process.wait()
+
+
+def test_a_later_process_with_the_recorded_pid_is_left_alone():
+    later = _fake_sunshine()
+    try:
+        wc.write_state({"pid": later.pid, "started": "1", "socket": SOCKET}, wc._sunshine_file())
+        assert not wc.stop_private_sunshine(SOCKET)
+        assert later.poll() is None
+    finally:
+        later.kill()
+        later.wait()
 
 
 def test_without_the_application_the_capture_ends_its_sunshine_after_the_hold(monkeypatch):
@@ -651,6 +814,7 @@ def test_the_same_games_only_new_window_is_found():
         ([raw(NEW_UUID, 5000, app_id="firefox")], "none"),  # another program: never shown
         ([raw(NEW_UUID, 4242, minimized=True)], "none"),  # no picture yet
         ([raw(NEW_UUID, 4242), raw(OTHER_UUID, 4242)], "ambiguous"),  # a launcher and the game: never guessed
+        ([raw(NEW_UUID, 4242), raw(OTHER_UUID, 4242, app_id="the.launcher")], "ambiguous"),
     ],
 )
 def test_no_window_or_two_candidates_are_never_guessed(windows, verdict):
@@ -680,7 +844,7 @@ def test_helper_counts_as_running_while_it_looks_for_the_new_window(monkeypatch)
 
 
 class FakePortal:
-    instances: list = []
+    instances: ClassVar[list] = []
 
     def __init__(self, *_args):
         self.closed = False
@@ -693,6 +857,9 @@ class FakePortal:
     def open_remote(self):
         self.remotes += 1
         return 32
+
+    def stop_waiting(self):
+        return False
 
     def close(self):
         self.closed = True
@@ -713,6 +880,80 @@ def reacquiring_session(monkeypatch, windows):
     item._use_fast_refresh = lambda width, height: resized.append((width, height)) or True
     assert item._check() is True and item.phase == "reacquiring"
     return item, mirrors, activated, resized
+
+
+def test_a_window_that_never_drew_is_not_asked_for_again(monkeypatch):
+    """Its permission is not in the file yet: without it KDE would ask in the middle of the share."""
+    asked = []
+    monkeypatch.setattr(FakePortal, "open", lambda self, token, *, timeout=0: asked.append(token) or (66, 31, "next"))
+    item, _mirrors, _activated, _resized = reacquiring_session(monkeypatch, [raw(NEW_UUID, 4242)])
+    item._new_token = "pending"
+    item._reacquire_tick()
+    assert asked == ["pending"] and item._new_token == "next"
+
+
+def test_nothing_waits_for_the_portal_after_a_stop():
+    asked = wc._Portal(FakeGio, GLib, lambda: None)
+    asked.stop_waiting()
+    started = time.monotonic()
+    with pytest.raises(wc.CaptureError):
+        asked._request("Start", "(osa{sv})", ["/s", "", {}], 2)
+    assert time.monotonic() - started < 1
+
+
+def test_a_stop_together_with_the_portals_answer_is_kept(monkeypatch):
+    """The answer came first, so the wait itself succeeded."""
+    item = session()
+    item.portal = SimpleNamespace(stop_waiting=lambda: True)
+    item._live_spec = lambda spec: spec
+    item._open_portal = lambda _timeout: item.interrupt_start() or 66
+    item._start_compositor = lambda *_size: pytest.fail("a private screen was started")
+    with pytest.raises(wc._StopAsked):
+        item.start()
+
+    item, mirrors, _activated, _resized = reacquiring_session(monkeypatch, [raw(NEW_UUID, 4242)])
+    monkeypatch.setattr(FakePortal, "open", lambda self, token, *, timeout=0: item._on_signal() and (66, os.open(os.devnull, os.O_RDONLY), "next"))
+    item._reacquire_tick()
+    assert item.ended and item.reason == "stopped" and mirrors == []
+
+
+def test_a_second_signal_does_not_interrupt_the_teardown(monkeypatch):
+    handlers = {}
+    after = []
+
+    class Starting:
+        def __init__(self, _spec, *, emit):
+            self.stop_asked = False
+
+        def start(self):
+            try:
+                handlers[signal.SIGTERM](signal.SIGTERM, None)
+            finally:
+                after.append(dict(handlers))
+
+        def interrupt_start(self):
+            self.stop_asked = True
+            raise wc._StopAsked
+
+        def teardown(self):
+            pass
+
+    monkeypatch.setattr(wc.signal, "signal", handlers.__setitem__)
+    monkeypatch.setattr(wc, "CaptureSession", Starting)
+    assert wc.run(stdin=io.StringIO(json.dumps(spec()) + "\n"), stdout=io.StringIO()) == 1
+    assert after == [dict.fromkeys(wc.STOP_SIGNALS, signal.SIG_IGN)]
+
+
+def test_a_stop_ends_the_wait_for_the_portal_at_once(monkeypatch):
+    waiting = wc._Portal(FakeGio, GLib, lambda: None)
+    item, mirrors, _activated, _resized = reacquiring_session(monkeypatch, [raw(NEW_UUID, 4242)])
+    waiting.open = lambda *_args, **_kw: waiting._request("Start", "(osa{sv})", ["/s", "", {}], 3)
+    monkeypatch.setattr(wc, "_Portal", lambda *_args: waiting)
+    GLib.timeout_add(50, lambda: item._on_signal() and False)
+    started = time.monotonic()
+    item._reacquire_tick()
+    assert time.monotonic() - started < 2
+    assert item.ended and item.reason == "stopped" and mirrors == []
 
 
 def test_a_game_that_replaces_its_window_keeps_being_shared(monkeypatch):
@@ -786,21 +1027,6 @@ def test_a_minimized_or_drawing_game_is_not_a_dead_stream(monkeypatch):
     item._awaiting_since = time.monotonic() - wc.FIRST_PICTURE_SECONDS - 1
     monkeypatch.setattr(game_windows, "kwin_window_info", lambda uuid, connection=None: {"minimized": False})
     assert item._check() is True and item._awaiting_since is None
-
-
-def test_an_intel_chipset_is_not_intel_graphics():
-    """Seen on a Xeon + Radeon RX 580 machine: "VAAPI (Intel Quick Sync)" was offered."""
-    from big_remote_play.ui.host_view import display_controllers
-
-    lspci = (
-        "00:1f.3 SMBus: Intel Corporation C610/X99 series chipset SMBus Controller (rev 05)\n"
-        "00:14.0 USB controller: Intel Corporation C610/X99 series chipset USB xHCI Host Controller\n"
-        "03:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Polaris 20 XL [Radeon RX 580 2048SP]\n"
-        "01:00.0 3D controller: NVIDIA Corporation GP107M [GeForce GTX 1050 Ti Mobile]\n"
-    )
-    graphics = display_controllers(lspci)
-    assert "intel" not in graphics
-    assert "radeon" in graphics and "nvidia" in graphics
 
 
 def test_off_screen_redirection_is_refused_without_an_x_server():

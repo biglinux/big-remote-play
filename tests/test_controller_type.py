@@ -1,6 +1,6 @@
 """The controller Sunshine makes for the other device's own controls.
 
-Seen on 2026-11-19: with Sunshine's automatic choice (an Xbox Series controller
+With Sunshine's automatic choice (an Xbox Series controller
 over Bluetooth HID) Double Dragon Gaiden, run through Proton, took only the
 Guide button; as an Xbox 360 controller every button worked. A controller left
 by Sunshine also became player 1 ahead of the on-screen controller.
@@ -13,8 +13,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from big_remote_play.host import touch_control  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import touch_control
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -45,6 +45,7 @@ def test_only_sunshines_own_controller_counts_as_the_phones():
     # The on-screen controller and Sunshine's absolute mouse (it has a js node) are not it.
     assert not touch_control.sunshine_gamepad_present(OTHERS)
     assert not touch_control.sunshine_gamepad_present("")
+    assert not touch_control.sunshine_gamepad_present('N: Name="Sunshine Mouse"\nH: Handlers=mouse0 event5\n')
 
 
 def test_sharing_writes_the_chosen_controller_type(ui):

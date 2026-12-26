@@ -3,7 +3,6 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-
 MODULE = Path(__file__).resolve().parents[1] / "tools" / "i18n" / "check_untranslated_human_text.py"
 spec = importlib.util.spec_from_file_location("check_untranslated_human_text", MODULE)
 assert spec and spec.loader

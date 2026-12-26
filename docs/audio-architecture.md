@@ -6,7 +6,7 @@ How the game PC's sound reaches the other computer, what Big Remote Play changes
 
 **The other computer hears what this computer plays. The microphone is not part of the stream unless the person turns on Microphone.**
 
-Sunshine records the *monitor* of an output — a copy of the sound going to a device — and never a microphone, line-in or other input. Big Remote Play never configures a microphone for Sunshine, never loops a microphone into a device and never enables microphone monitoring. With **Preferences → Audio → Microphone** on (off by default), the default microphone is linked into Big Remote Play's own output, which Sunshine records as a monitor; see [Microphone and Voice calls](#microphone-and-voice-calls-the-persons-choice). Voice chat keeps working in its own apps either way.
+Sunshine records the *monitor* of an output — a copy of the sound going to a device — and never a microphone, line-in or other input. Big Remote Play never configures a microphone for Sunshine, never loops a microphone into a device and never enables microphone monitoring. With **Preferences → Sound → Microphone** on (off by default), the default microphone is linked into Big Remote Play's own output, which Sunshine records as a monitor; see [Microphone and Voice calls](#microphone-and-voice-calls-the-persons-choice). Voice chat keeps working in its own apps either way.
 
 One kind of playback is kept out as well, unless **Voice calls** is on: a **voice call**. A call program plays the voices of everyone in the call, including the person connecting, so the monitor carried their own voice back to them. See [Voice calls](#voice-calls-stay-out-of-the-stream).
 
@@ -85,7 +85,7 @@ Links carry `big-remote-play.owner=<session token>`. Their ids and exact port na
 
 ## Microphone and Voice calls: the person's choice
 
-**Preferences → Audio** has two switches, both off by default and saved in the
+**Preferences → Sound** has two switches, both off by default and saved in the
 `host` settings (`audio_send_microphone`, `audio_send_calls`; only an explicit
 `true` turns one on). The start worker passes them to `AudioRoutingSession`,
 and a change while sharing calls `set_options` and asks the watcher for a
@@ -125,7 +125,7 @@ With **Game Window** the picture is one game; by default the sound is too. It us
 
 Measured on 2026-10-02 in an isolated PipeWire 1.6.8 + WirePlumber instance (no real device): a "game" process (660 Hz) and another program (1000 Hz) playing to the same output, and a capture with Sunshine's names. Before: both tones at −20 dB in the capture. With only the game: the game at −20.0 dB, the other program at −305 dB (digital silence), this computer's output still both at −20 dB. After the end: the capture back on the output monitor, the private output removed.
 
-The first fraction of a second of a new connection (until the next check, about 0.4 s) is recorded from the output, because Sunshine opens its recording on the output monitor itself. The setting **Send only the game's sound** in Preferences → Audio turns this off; Full Desktop always sends everything this computer plays.
+The first fraction of a second of a new connection (until the next check, about 0.4 s) is recorded from the output, because Sunshine opens its recording on the output monitor itself. The setting **Send only the game's sound** in Preferences → Sound turns this off; Full Desktop always sends everything this computer plays.
 
 ## Session lifecycle
 

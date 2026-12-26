@@ -2,6 +2,7 @@
 """Single source of truth for Big Remote Play build-date versions."""
 
 from __future__ import annotations
+
 import datetime as _dt
 import os as _os
 import re as _re
@@ -19,8 +20,8 @@ def build_datetime(env: dict[str, str] | None = None) -> _dt.datetime:
             raise ValueError("SOURCE_DATE_EPOCH must be an integer Unix timestamp") from exc
         if value < 0:
             raise ValueError("SOURCE_DATE_EPOCH must not be negative")
-        return _dt.datetime.fromtimestamp(value, tz=_dt.timezone.utc)
-    return _dt.datetime.now(tz=_dt.timezone.utc)
+        return _dt.datetime.fromtimestamp(value, tz=_dt.UTC)
+    return _dt.datetime.now(tz=_dt.UTC)
 
 
 def build_version(env: dict[str, str] | None = None) -> str:

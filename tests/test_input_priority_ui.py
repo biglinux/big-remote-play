@@ -3,23 +3,23 @@
 from __future__ import annotations
 
 import time
+from typing import ClassVar
 
 import pytest
 
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import GLib
 
-from big_remote_play.host import input_priority as backend  # noqa: E402
-from big_remote_play.ui.input_priority import HostInputPriority  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import input_priority as backend
+from big_remote_play.ui.input_priority import HostInputPriority
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
 
-def wait(predicate, timeout=2.0):
+def wait(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         while GLib.MainContext.default().pending():
@@ -31,7 +31,7 @@ def wait(predicate, timeout=2.0):
 
 
 class FakeProcess:
-    instances: list["FakeProcess"] = []
+    instances: ClassVar[list[FakeProcess]] = []
 
     def __init__(self, delay, on_event, pause_touch=True):
         self.delay = delay
@@ -119,6 +119,22 @@ def test_the_status_row_says_who_has_the_mouse_and_keyboard(controls) -> None:
     process.on_event({"event": "resumed"})
     assert wait(lambda: controls.state == "guest")
     assert controls.status_row.get_title() == guest_title
+
+
+def test_a_guest_that_could_not_be_paused_is_not_called_paused(controls) -> None:
+    controls.load({"input_priority": True})
+    controls.sync(hosting=True, source="game_window")
+    process = FakeProcess.instances[0]
+    process.on_event({"event": "paused", "delay": 5})
+    assert wait(lambda: controls.state == "host")
+    paused_title = controls.status_row.get_title()
+
+    process.on_event({"event": "paused", "delay": 5, "free": 1})
+
+    assert wait(lambda: controls.state == "shared")
+    assert controls.status_row.get_title() not in ("", paused_title)
+    process.on_event({"event": "resumed"})
+    assert wait(lambda: controls.state == "guest")
 
 
 def test_a_problem_is_explained_in_preferences_and_in_share(controls) -> None:

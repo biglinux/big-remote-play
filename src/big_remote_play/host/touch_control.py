@@ -23,13 +23,15 @@ Nothing here changes the phone: Moonlight's settings stay the person's own.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 import logging
 import os
-from pathlib import Path
 import shutil
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+from big_remote_play.utils.sunshine_conf import is_on
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -38,10 +40,6 @@ _log = logging.getLogger("big-remoteplay")
 AUTOMATIC, MOUSE, TOUCH, GAMEPAD, HYBRID = "automatic", "mouse", "touch", "gamepad", "hybrid"
 MODES = (AUTOMATIC, MOUSE, TOUCH, GAMEPAD, HYBRID)
 DEFAULT_MODE = AUTOMATIC
-
-# Sunshine's virtual touchscreen (libvirtualhid). The older inputtino name
-# ("Touch passthrough") normalised to the whole desktop and is not used.
-SUNSHINE_TOUCHSCREEN = "libvirtualhid Touchscreen"
 
 
 def normalize_mode(value: object) -> str:
@@ -70,9 +68,9 @@ def sunshine_settings(mode: str) -> dict[str, str]:
 # Sunshine's ``gamepad`` option: the controller the other device's own
 # controls (a phone's on-screen controller, a controller held there) become
 # here. Sunshine's own default, auto, makes an Xbox Series controller over
-# Bluetooth HID, which some games run through Proton cannot read (seen on
-# 2026-11-19: Double Dragon Gaiden took only the Guide button, which Steam
-# handles itself); the Xbox 360 controller is the one nearly every game reads.
+# Bluetooth HID, which some games run through Proton cannot read (they get only
+# the Guide button, which Steam handles itself); the Xbox 360 controller is the
+# one nearly every game reads.
 GAMEPAD_TYPES = ("x360", "xone", "xseries", "switch", "auto")
 DEFAULT_GAMEPAD = "x360"
 
@@ -105,9 +103,8 @@ def read_input_devices(path: Path = Path("/proc/bus/input/devices")) -> str:
 
 
 # Desktops whose compositor drops touch devices. wlmaker 0.8 ignores
-# WLR_INPUT_DEVICE_TOUCH (src/input/manager.c); measured on 2026-11-17: a
-# phone sending native touch moved nothing at all there, while Sunshine's
-# relative and absolute mice reached it.
+# WLR_INPUT_DEVICE_TOUCH (src/input/manager.c): a phone sending native touch
+# moves nothing there, while Sunshine's relative and absolute mice reach it.
 TOUCHLESS_DESKTOPS = frozenset({"wlmaker"})
 
 
@@ -146,8 +143,7 @@ def remote_touch_mode(mode: str, *, ignores_touch: bool = False) -> str:
     mode = normalize_mode(mode)
     if mode == HYBRID and ignores_touch:
         # "mouse": exclusive that keeps reading the phone with the keyboard and
-        # the controller hidden, every finger then being the pointer. Reported
-        # 2026-11-17: hiding both on wlmaker stopped the phone's mouse.
+        # the controller hidden, every finger then being the pointer.
         return "mouse"
     return {GAMEPAD: "exclusive", HYBRID: "shared", TOUCH: "off", MOUSE: "off"}.get(mode, "exclusive")
 
@@ -163,8 +159,7 @@ def priority_pauses_touch(mode: str) -> bool:
 
 def native_touch_enabled(config: Mapping[str, str]) -> bool:
     """Sunshine's ``native_pen_touch`` (enabled when absent)."""
-    value = str(config.get("native_pen_touch", "enabled")).strip().lower()
-    return value not in ("disabled", "false", "0", "off", "no")
+    return is_on(str(config.get("native_pen_touch", "enabled")))
 
 
 def sunshine_touchscreens(sys_root: Path = Path("/sys/class/input")) -> list[str]:
@@ -236,13 +231,13 @@ class BigKeyboard:
 
     def _connection(self):
         if self._bus is None:
-            from gi.repository import Gio  # type: ignore
+            from gi.repository import Gio
 
             self._bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         return self._bus
 
     def _call(self, method: str, args, reply: str | None):
-        from gi.repository import Gio, GLib  # type: ignore
+        from gi.repository import Gio, GLib
 
         return self._connection().call_sync(
             BUS_NAME,
@@ -257,14 +252,14 @@ class BigKeyboard:
         )
 
     def running(self) -> bool:
-        from gi.repository import GLib  # type: ignore
+        from gi.repository import GLib
 
         try:
             reply = self._connection().call_sync(
                 "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", GLib.Variant("(s)", (BUS_NAME,)), GLib.VariantType("(b)"), 0, self._timeout, None
             )
             return bool(reply.unpack()[0])
-        except Exception as error:  # no session bus
+        except Exception as error:  # noqa: BLE001 - no session bus
             _log.debug("big-keyboard: %s", error)
             return False
 
@@ -275,19 +270,19 @@ class BigKeyboard:
             return ControllerStatus(installed=True)
         try:
             described = self._call("DescribeAll", None, "(a{s(bgav)})").unpack()[0]
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - GLib.Error, or a reply of another shape
             _log.warning("big-keyboard: cannot read its state: %s", error)
             return ControllerStatus(installed=True, running=True)
         return parse_actions(described)
 
     def _activate(self, name: str, parameter=None) -> None:
-        from gi.repository import GLib  # type: ignore
+        from gi.repository import GLib
 
         params = [parameter] if parameter is not None else []
         self._call("Activate", GLib.Variant("(sava{sv})", (name, params, {})), None)
 
     def _set_state(self, name: str, value) -> None:
-        from gi.repository import GLib  # type: ignore
+        from gi.repository import GLib
 
         self._call("SetState", GLib.Variant("(sva{sv})", (name, value, {})), None)
 
@@ -311,11 +306,11 @@ class BigKeyboard:
 
     def _state(self, name: str):
         """The current state of one action, or None."""
-        from gi.repository import GLib  # type: ignore
+        from gi.repository import GLib
 
         try:
             _enabled, _type, state = self._call("Describe", GLib.Variant("(s)", (name,)), "((bgav))").unpack()[0]
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - GLib.Error, or a reply of another shape
             _log.debug("big-keyboard: %s", error)
             return None
         return state[0] if state else None
@@ -326,7 +321,7 @@ class BigKeyboard:
         An older big-keyboard ignores "mouse" (its state does not change):
         then "exclusive", the closest mode it has, is set instead.
         """
-        from gi.repository import GLib  # type: ignore
+        from gi.repository import GLib
 
         used = ""
         if remote_touch in ("off", "exclusive", "shared", "mouse"):
@@ -344,7 +339,7 @@ class BigKeyboard:
         self._activate("show" if visible else "hide")
 
     def show(self, visible: bool) -> None:
-        from gi.repository import GLib  # type: ignore
+        from gi.repository import GLib
 
         self._activate("set-gamepad", GLib.Variant("b", visible))
 

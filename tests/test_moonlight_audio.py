@@ -12,8 +12,7 @@ import logging
 from big_remote_play.guest import moonlight_audio
 from big_remote_play.guest.moonlight_audio import MoonlightAudioReport, check_playback, classify_line, moonlight_playback
 from big_remote_play.utils.audio import AudioManager
-
-from test_audio import HDMI, FakePulse, Stream  # noqa: E402  (the fake sound server)
+from test_audio import HDMI, FakePulse, Stream
 
 MOONLIGHT = {"application.name": "Moonlight", "application.process.binary": "moonlight", "media.name": "Playback"}
 
@@ -138,8 +137,8 @@ def test_the_client_counts_moonlight_sound_messages_and_collapses_loss_lines(mon
         error = info
 
     monkeypatch.setattr(moonlight_client.subprocess, "Popen", lambda *a, **k: Process())
+    monkeypatch.setattr(moonlight_client, "moonlight_command", lambda: "moonlight")
     client = moonlight_client.MoonlightClient(logger=Logger())
-    client.moonlight_cmd = "moonlight"
     assert client.connect("192.0.2.10")
     assert client.wait_for_stream(2)
     assert client.audio.seen(moonlight_audio.RECEIVED)

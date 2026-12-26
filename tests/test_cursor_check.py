@@ -81,6 +81,9 @@ def test_a_run_without_any_encoder_says_no_picture_can_be_sent():
     assert report.no_picture and not report.lost
     healthy = "Info: Sunshine version: 2026.914\n" + KMS_OK
     assert not read_cursor_report(log + healthy, session="wayland", desktop="gnome").no_picture  # a later run worked
+    recovered = log + "Info: Found H.264 encoder: h264_vaapi [vaapi]\n"  # asked again when a device connected
+    assert not read_cursor_report(recovered, session="wayland", desktop="gnome").no_picture
+    assert read_cursor_report(recovered + log.partition("\n")[2], session="wayland", desktop="gnome").no_picture
 
 
 def test_frames_the_gpu_encoder_cannot_import_are_a_black_stream():

@@ -11,10 +11,13 @@ one network is never offered for another.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-import time
 
+from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
+
+from .http import parse_timestamp
 from .models import ConnectionState, PeerDevice, ProviderId, ProviderStatus
 
 TAILSCALE_MACHINES = "https://login.tailscale.com/admin/machines"
@@ -28,14 +31,16 @@ class ProviderDevice:
     id: str  # what the provider's API removes (device id, node id, member id); "" when unknown
     name: str
     address: str  # the private address to copy; "" when the provider has none for it
-    online: bool | None = None
+    online: bool | None = None  # for a ZeroTier member: seen in the last few minutes
     last_seen: float | None = None  # epoch seconds, when the provider says
     is_local: bool = False
+    seen_only: bool = False  # the provider says when it was seen, never whether it is online
     removable: bool = False
     os: str = ""
     waiting: bool = False  # joined, not approved yet
     sunshine: bool | None = None  # shared games when last searched (None: never searched)
     found: bool = False  # known from a search of the network, not from the provider
+    port: int = SUNSHINE_DEFAULT_BASE_PORT  # where it answered that search
 
 
 @dataclass(frozen=True)
@@ -60,24 +65,6 @@ class DeviceListing:
     @property
     def local(self) -> ProviderDevice | None:
         return next((device for device in self.devices if device.is_local), None)
-
-
-def parse_timestamp(value: str) -> float | None:
-    """RFC 3339 as both APIs write it (``2026-10-06T12:00:00Z``), else ``None``."""
-    if not value:
-        return None
-    text = value.strip().replace("Z", "+00:00")
-    if "." in text:
-        head, _dot, tail = text.partition(".")
-        digits = "".join(ch for ch in tail if ch.isdigit())
-        zone = tail[len(digits) :]
-        text = f"{head}.{digits[:6]}{zone}"
-    try:
-        from datetime import datetime
-
-        return datetime.fromisoformat(text).timestamp()
-    except ValueError:
-        return None
 
 
 def _ordered(devices: Iterable[ProviderDevice]) -> tuple[ProviderDevice, ...]:
@@ -129,7 +116,7 @@ def tailnet_listing(status: ProviderStatus, api_devices: Sequence | None = None,
         devices.append(_peer(status.self_device, local=True))
     for peer in status.peers:
         item = match(peer)
-        seen = parse_timestamp(str(getattr(item, "last_seen", "") or "")) if item is not None else None
+        seen = parse_timestamp(getattr(item, "last_seen", None))
         devices.append(_peer(peer, device_id=api_id(item) if item is not None else "", removable=item is not None, last_seen=seen))
     can_remove = api_devices is not None
     return DeviceListing(provider, _ordered(devices), can_remove=can_remove, manage_url=TAILSCALE_MACHINES if provider is ProviderId.TAILSCALE else "", problem=api_problem)
@@ -154,19 +141,22 @@ def _found_devices(found: Sequence, skip: set[str], clock: float) -> list[Provid
                 last_seen=computer.seen or None,
                 sunshine=computer.sharing,
                 found=True,
+                port=computer.port,
             )
         )
     return devices
 
 
-def zerotier_listing(status: ProviderStatus, network_id: str = "", members: Sequence | None = None, *, api_problem: str = "", now: float | None = None, found: Sequence = ()) -> DeviceListing:
+def zerotier_listing(
+    status: ProviderStatus, network_id: str = "", members: Sequence | None = None, *, api_problem: str = "", now: float | None = None, found: Sequence = (), manage_url: str = ""
+) -> DeviceListing:
     """One ZeroTier network: its members from Central when an API token is
     configured, otherwise this computer and the computers a search of the
     network found (the local service knows no members). ``found`` holds
     ``discovery.FoundComputer`` of this network only."""
     networks = tuple(NetworkChoice(network.network_id, network.name or network.network_id) for network in status.networks)
     chosen = network_id if any(choice.network_id == network_id for choice in networks) else (networks[0].network_id if networks else "")
-    url = ZEROTIER_NETWORK.format(network_id=chosen) if chosen else "https://my.zerotier.com"
+    url = manage_url or (ZEROTIER_NETWORK.format(network_id=chosen) if chosen else "https://my.zerotier.com")
     if not chosen:
         return DeviceListing(ProviderId.ZEROTIER, manage_url=url, networks=networks, problem=api_problem)
     membership = next(network for network in status.networks if network.network_id == chosen)
@@ -184,12 +174,13 @@ def zerotier_listing(status: ProviderStatus, network_id: str = "", members: Sequ
     if members is None:
         devices = [own, *_found_devices(found, {own.address}, clock)]
         return DeviceListing(ProviderId.ZEROTIER, _ordered(devices), complete=False, manage_url=url, networks=networks, network_id=chosen, problem=api_problem)
-    sharing = {computer.address: computer.sharing for computer in found}
+    by_address = {computer.address: computer for computer in found}
     devices = [own]
     for member in members:
         if member.node_id == own_node or getattr(member, "rejected", False):
             continue
         addresses = tuple(getattr(member, "ip_assignments", ()) or ())
+        computer = next((by_address[a] for a in addresses if a in by_address), None)
         devices.append(
             ProviderDevice(
                 id=member.node_id,
@@ -197,9 +188,11 @@ def zerotier_listing(status: ProviderStatus, network_id: str = "", members: Sequ
                 address=next((a for a in addresses if ":" not in a), "") or (addresses[0] if addresses else ""),
                 online=member.recently_seen(clock) if member.authorized else None,
                 last_seen=member.last_seen,
+                seen_only=True,
                 removable=True,
                 waiting=not member.authorized,
-                sunshine=next((sharing[a] for a in addresses if a in sharing), None),
+                sunshine=computer.sharing if computer is not None else None,
+                port=computer.port if computer is not None else SUNSHINE_DEFAULT_BASE_PORT,
             )
         )
     return DeviceListing(ProviderId.ZEROTIER, _ordered(devices), can_remove=True, manage_url=url, networks=networks, network_id=chosen, problem=api_problem)
@@ -242,4 +235,4 @@ def simple_state(status: ProviderStatus) -> SimpleState:
     return SimpleState("off", "not_set_up")
 
 
-__all__ = ["DeviceListing", "NetworkChoice", "ProviderDevice", "SimpleState", "parse_timestamp", "simple_state", "tailnet_listing", "zerotier_listing"]
+__all__ = ["DeviceListing", "NetworkChoice", "ProviderDevice", "SimpleState", "simple_state", "tailnet_listing", "zerotier_listing"]

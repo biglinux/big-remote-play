@@ -13,9 +13,9 @@ private and only travel to the desktop's notification.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
-import unicodedata
 
 from big_remote_play.utils.connection_health import ConnectionInfo, Transport, valid_address
 
@@ -101,4 +101,4 @@ class ConnectionNotices:
         self._seen.clear()
 
 
-__all__ = ["ConnectionNotice", "ConnectionNotices", "MAX_NAME_LENGTH", "clean_name", "session_key"]
+__all__ = ["MAX_NAME_LENGTH", "ConnectionNotice", "ConnectionNotices", "clean_name", "session_key"]

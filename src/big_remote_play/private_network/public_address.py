@@ -23,9 +23,9 @@ one the internet sees.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+import http.client
 import ipaddress
+import logging
 import re
 import secrets
 import socket
@@ -33,9 +33,13 @@ import struct
 import subprocess
 import threading
 import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 
-from .diagnostics import NetworkFacts, local_network_facts
+from .diagnostics import UNREADABLE, NetworkFacts, local_network_facts
 from .http import _default_transport
+
+_log = logging.getLogger("big-remoteplay")
 
 STUN_SERVERS: tuple[tuple[str, int], ...] = (("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302))
 # Cloudflare's public resolver answers the trace over HTTPS with a valid
@@ -163,7 +167,7 @@ def https_lookup(url: str, *, transport=None, timeout: float = TIMEOUT) -> str:
     send = transport or _default_transport
     try:
         status, payload = send("GET", url, {"User-Agent": "BigRemotePlay", "Accept": "text/plain, application/json"}, None, timeout)
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return ""
     if not 200 <= status < 300 or len(payload) > 4096:
         return ""
@@ -196,6 +200,15 @@ class PublicAddressReport:
         return bool(self.ipv4 or self.ipv6)
 
 
+def _reported(address: str) -> str:
+    """The address a router answered; ``""`` for none, which 0.0.0.0 also says (no internet link, bridge mode)."""
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return ""
+    return "" if parsed.is_unspecified else str(parsed)
+
+
 def router_external_address(runner: Callable[..., subprocess.CompletedProcess] = subprocess.run, *, which: Callable[[str], str | None] | None = None) -> str:
     """The internet address the router reports through UPnP, ``""`` when it cannot tell."""
     import shutil
@@ -214,13 +227,8 @@ def router_external_address(runner: Callable[..., subprocess.CompletedProcess] =
         from big_remote_play.host import router_ports
 
         state, _local = router_ports.locate()
-        return state.external_ip if state.found and address_kind(state.external_ip) else ""
-    if not match:
-        return ""
-    try:
-        return str(ipaddress.ip_address(match.group(1)))
-    except ValueError:
-        return ""
+        return _reported(state.external_ip) if state.found else ""
+    return _reported(match.group(1)) if match else ""
 
 
 def assess_cgnat(public_ipv4: str, facts: NetworkFacts, router_external: str) -> tuple[bool | None, str]:
@@ -267,7 +275,11 @@ def detect_public_addresses(
         ipv6, source6 = "", ""
     if ipv4 and ":" in ipv4:
         ipv4, source4 = "", ""
-    local = facts()
+    try:
+        local = facts()
+    except UNREADABLE as error:
+        _log.warning("The network of this computer could not be read: %s", error)
+        local = NetworkFacts()
     external = router()
     cgnat, reason = assess_cgnat(ipv4, local, external)
     return PublicAddressReport(

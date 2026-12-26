@@ -24,9 +24,9 @@ def _hashes(root: Path) -> dict[str, str]:
     return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
 
-def _run_update(root: Path) -> None:
+def _run_update(root: Path, date: int = 1789862400) -> None:
     environment = os.environ.copy()
-    environment["SOURCE_DATE_EPOCH"] = "1789862400"
+    environment["SOURCE_DATE_EPOCH"] = str(date)
     subprocess.run(
         [sys.executable, "tools/i18n/update_catalogs.py"],
         cwd=root,
@@ -61,7 +61,9 @@ def test_catalog_update_is_idempotent_and_keeps_regional_variants(tmp_path: Path
 
     _run_update(copy)
     first = _hashes(copy)
-    _run_update(copy)
+    moved = copy / "src/big_remote_play/ui/host_view.py"
+    moved.write_text("# a line that moves every message below it\n" + moved.read_text())
+    _run_update(copy, date=1789948800)
     second = _hashes(copy)
 
     assert first == second

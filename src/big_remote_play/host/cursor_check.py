@@ -31,9 +31,10 @@ user) — see :func:`big_remote_play.host.controllers.unusable_devices`.
 
 from __future__ import annotations
 
+import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-import os
 from pathlib import Path
 
 # What Sunshine writes when the cursor cannot be captured with KMS.
@@ -54,19 +55,19 @@ _BACKENDS = {
     "Screencasting with XDG portal": "portal",
     "Screencasting with KWin ScreenCast": "kwin",
 }
-# Not a log line: KMS chosen in an X11 session. Sunshine logged "Found cursor
-# plane" and no error, yet the stream had no pointer (X11, amdgpu, three
-# monitors, Sunshine 2026.914, checked frame by frame on 2026-11-05).
+# Not a log line: KMS chosen in an X11 session. Sunshine (2026.914, amdgpu, three
+# monitors) logs "Found cursor plane" and no error, yet the stream has no pointer.
 KMS_ON_X11 = "kms-on-x11"
 
 LOG_TAIL_BYTES = 256 * 1024
-# The run started but no picture can ever be sent (every encoder failed,
-# usually because no capture could open). Seen on a hybrid Intel/NVIDIA
-# notebook when the desktop's screen-sharing questions were answered after
-# Sunshine had already given up its capture permission (2026-11-04).
+# Sunshine probes again when a device connects: an encoder found later ends the failure.
+_ENCODER_FOUND = re.compile(r"Found (?:H\.264|HEVC|AV1) encoder")
 IMPORT_FAILED_MARKER = "Couldn't import RGB Image"
 # One failure can happen while a stream resizes; dozens mean no frame is sent.
 IMPORT_FAILED_REPEATS = 20
+# The run started but no picture can ever be sent: every encoder failed, usually
+# because no capture could open (the desktop's screen-sharing questions answered
+# after Sunshine gave up its capture permission).
 NO_PICTURE_MARKERS = (
     "Unable to find display or encoder during startup",
     "Video failed to find working encoder",
@@ -111,19 +112,21 @@ def capture_with_pointer(session: str, desktop: str) -> str:
     return ""
 
 
+def latest_run(log_text: str) -> str:
+    """Sunshine appends every run to the same log, each starting with its version."""
+    return log_text[max(0, log_text.rfind("Sunshine version:")) :]
+
+
 def read_cursor_report(log_text: str, *, session: str, desktop: str, configured: str = "") -> CursorReport:
     """What the latest Sunshine run says about the pointer, and what to use instead.
 
-    Only the current run counts (Sunshine appends every run to the same log,
-    each starting with "Sunshine version:"), and within it only the lines
-    after the last "Screencasting with …" choice, so a problem of an earlier
-    capture or run is not reported after it was fixed.
+    Only the current run counts, and within it only the lines after the last
+    "Screencasting with …" choice, so a problem of an earlier capture or run is
+    not reported after it was fixed.
     """
-    run = log_text.rfind("Sunshine version:")
-    if run > 0:
-        log_text = log_text[run:]
-    no_picture = any(marker in log_text for marker in NO_PICTURE_MARKERS)
-    if no_picture:
+    log_text = latest_run(log_text)
+    failure = max(log_text.rfind(marker) for marker in NO_PICTURE_MARKERS)
+    if failure >= 0 and _ENCODER_FOUND.search(log_text, failure) is None:
         return CursorReport(no_picture=True)
     if log_text.count(IMPORT_FAILED_MARKER) >= IMPORT_FAILED_REPEATS:
         return CursorReport(no_picture=True, import_failed=True)

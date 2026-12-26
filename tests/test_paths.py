@@ -8,8 +8,8 @@ from big_remote_play import paths
 
 
 def test_script_path_resolves_existing_bundled_script() -> None:
-    p = paths.script_path("drop_guest.sh")
-    assert p.endswith("drop_guest.sh")
+    p = paths.script_path("configure_firewall.sh")
+    assert p.endswith("configure_firewall.sh")
     assert os.path.exists(p)
 
 

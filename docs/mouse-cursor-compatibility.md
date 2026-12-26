@@ -58,7 +58,7 @@ The app never changes the desktop's own cursor settings (`KWIN_FORCE_SW_CURSOR`,
 | Missing only in some games | The game hides or confines the pointer itself | Nothing to fix on the sharing computer |
 | Works on X11, missing on Wayland | KMS on a driver whose cursor plane is not readable | **Use it** (KWin or portal) |
 | Missing only with Game Window | The window stream embeds the pointer only when the portal offers it (`window_capture.py`) | See [Game Window](game-window.md) |
-| Appears after moving this computer's own mouse | Upstream [Sunshine #5293](https://github.com/LizardByte/Sunshine/issues/5293) describes this on **Windows 11** (DWM cursor); no Linux reproduction is known | Not addressed by the app |
+| Appears after moving this computer's own mouse | Upstream [Sunshine #5293](https://github.com/SunshineStream/Sunshine/issues/5293) describes this on **Windows 11** (DWM cursor); no Linux reproduction is known | Not addressed by the app |
 
 ## Checked with real streams (2026-11-04)
 
@@ -68,7 +68,7 @@ Sunshine 2026.914 (`cap_sys_admin` set by the package) in live sessions of BigLi
 |---|---|---|---|---|
 | KDE Plasma, Wayland | KMS | `No KMS cursor plane found` | not visible (moves things) | `kwin`: visible, follows the mouse, clicks work |
 | GNOME, Wayland | KMS | `No KMS cursor plane found` | not visible (moves things) | `portal`: visible, follows the mouse, clicks work |
-| WindowMaker, X11 (development PC, AMD RX 9060 XT) | KMS | `Found cursor plane [105]` | not affected | — |
+| WindowMaker, X11 (development PC, AMD RX 9060 XT) | KMS | `Found cursor plane [105]` | not visible, without any error in the log | `x11`, the default there: visible |
 | GNOME, Wayland, hybrid Intel HD 630 + GTX 1050 Ti (real notebook) | KMS + NVENC | `Found cursor plane [56]` | no picture at all: `Couldn't find monitor [0]` (see below) | — |
 
 The two Wayland desktops showed the reported symptom with Sunshine's own automatic choice, and the capture the app recommends fixed it on both. The app's diagnosis appeared in **Needs attention** in both sessions. A virtual GPU has no hardware cursor plane at all, so these runs reproduce the cause but not every real driver: a real AMD, Intel or NVIDIA card may or may not expose a readable cursor plane under KWin or Mutter. Run the [release acceptance](release-testing.md) matrix on real hardware before calling a given driver fixed.

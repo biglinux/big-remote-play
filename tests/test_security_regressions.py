@@ -5,19 +5,12 @@ from __future__ import annotations
 import json
 import re
 import stat
-import importlib
-import sys
 from pathlib import Path
 
+from big_remote_play.ui import private_network_view
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def _import_private_network_view(tmp_path: Path, monkeypatch):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    sys.modules.pop("big_remote_play.ui.private_network_view", None)
-    return importlib.import_module("big_remote_play.ui.private_network_view")
 
 
 def test_icu_repair_script_is_not_shipped() -> None:
@@ -109,7 +102,6 @@ def test_stop_hosting_does_not_broad_kill_sunshine() -> None:
 
 
 def test_history_never_saves_credentials(tmp_path: Path, monkeypatch) -> None:
-    private_network_view = _import_private_network_view(tmp_path, monkeypatch)
 
     backend = InMemorySecretBackend()
     monkeypatch.setattr(private_network_view, "_SECRET_STORE", SecretStore(backend))

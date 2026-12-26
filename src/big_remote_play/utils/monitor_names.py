@@ -1,7 +1,6 @@
 """A name a person recognises for each connected screen.
 
-GTK does not always know it. Measured on the maintainer's three-monitor PC
-(2026-11-17):
+GTK does not always know it:
 
 - wlroots compositors (wlmaker) send ``Unknown`` as both the manufacturer and
   the model, while the description carries the real name with the serial
@@ -9,8 +8,7 @@ GTK does not always know it. Measured on the maintainer's three-monitor PC
 - GDK on X11 gives no manufacturer and repeats the connector as the model
   (``DP-1``).
 
-Joining those fields showed *Unknown Unknown* in Share → Image and capture →
-Screen. The screen's own EDID is the reliable source: its display-name
+The screen's own EDID is the reliable source: its display-name
 descriptor (``LG ULTRAWIDE``) and its three-letter vendor code (``GSM``). The
 kernel exposes it, readable by the user, under ``/sys/class/drm``.
 
@@ -20,9 +18,9 @@ reads sysfs.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
-import re
 
 from big_remote_play.utils.i18n import _
 
@@ -159,14 +157,14 @@ def gdk_monitor_label(monitor, edids: dict[str, bytes] | None = None, *, kernel_
     connector = ""
     try:
         connector = monitor.get_connector() or ""
-    except Exception:
+    except Exception:  # noqa: BLE001 - a screen unplugged meanwhile has no name
         connector = ""
 
     def read(getter: str) -> str:
         method = getattr(monitor, getter, None)
         try:
             return str(method() or "") if callable(method) else ""
-        except Exception:
+        except Exception:  # noqa: BLE001 - a screen unplugged meanwhile has no name
             return ""
 
     edids = edids if edids is not None else connector_edids()

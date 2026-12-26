@@ -27,13 +27,13 @@ Signs that you are behind CGNAT:
 - the WAN address differs from the public address that “what is my IP” websites show;
 - you are on mobile data or a hotspot.
 
-Big Remote Play shows “Possible CGNAT” when this computer itself has a carrier-grade address. It cannot see your router's WAN address, so “not detected” does not prove there is no CGNAT upstream.
+Big Remote Play shows “Possible CGNAT” when this computer itself has a carrier-grade address. It sees your router's WAN address only while it opens the game ports there ([UPnP](#upnp-big-remote-play-opens-the-ports-and-checks-them)); otherwise “not detected” does not prove there is no CGNAT upstream.
 
 **Fix:** use a private network (it works through CGNAT), or ask your provider for a public IPv4 address. Port forwarding will not help.
 
 ## IPv6
 
-If both computers have global IPv6 addresses, a private network often finds a **direct** path even behind CGNAT. For direct access without a VPN you would need to allow the Sunshine ports in the router's IPv6 firewall for this one computer. Big Remote Play never changes router or IPv6 firewall settings.
+If both computers have global IPv6 addresses, a private network often finds a **direct** path even behind CGNAT. For direct access without a VPN you would need to allow the Sunshine ports in the router's IPv6 firewall for this one computer. Big Remote Play never changes the router's IPv6 firewall; the only router setting it touches is the optional [UPnP](#upnp-big-remote-play-opens-the-ports-and-checks-them) forwarding of the game ports.
 
 ## Direct access without a VPN (advanced)
 
@@ -49,13 +49,13 @@ This exposes Sunshine's streaming ports to the whole internet. Keep Sunshine upd
 
    If you changed Sunshine's port, every number moves with it (TCP base−5, base, base+21; UDP base+9 to base+11).
 3. **Never forward 47990** (base+1). It is Sunshine's administration panel.
-4. **Allow the same ports in the computer's firewall.** In Share → Advanced, Big Remote Play can add the rules after showing you the exact list; the rules are permanent and the administration port stays closed.
+4. **Allow the same ports in the computer's firewall.** In **Share → Preferences → Network and access**, Big Remote Play can add the rules after showing you the exact list; the rules are permanent with firewalld or ufw, and last until the next restart on a computer with neither (Share says so). The administration port stays closed.
 5. **Test from a different network**, for example a phone on mobile data. A local test does not prove outside access.
 6. **Remove the forwards** when you no longer need them.
 
 ### UPnP: Big Remote Play opens the ports and checks them
 
-Share → Advanced → **Open the game ports on the router (without a VPN)**. It is off by default. While sharing, Big Remote Play (`host/router_ports.py`, with `upnpc` from miniupnpc):
+**Share → Preferences → Network and access** → **Open the game ports on the router (without a VPN)**. It is off by default, and a Game Window share does not use it. While sharing, Big Remote Play (`host/router_ports.py`, with `upnpc` from miniupnpc):
 
 1. finds the router: SSDP first, then the description addresses common routers publish, on the default gateway only. Measured on 2026-11-17 with a ZTE F6645P: the router supported UPnP, yet `upnpc` and Sunshine's own UPnP found "no IGD" because this computer's firewall (ufw) dropped the router's SSDP answers; the description address (`http://192.168.0.1:52869/gatedesc.xml`) worked without changing the firewall;
 2. asks for the six game ports only (never 47990, the administration panel), each pointing at this computer, with the description *Big Remote Play* and a two-hour lease, renewed every 30 minutes while sharing;

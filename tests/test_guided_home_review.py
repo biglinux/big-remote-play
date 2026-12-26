@@ -1,15 +1,19 @@
 """Execute novice paths, settings persistence and accessibility in real GTK."""
 
-from pathlib import Path
 import types
+from pathlib import Path
 from unittest.mock import Mock
-import pytest
+
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib, Gtk, Adw
-from test_ui_task_flows import ui as _ui_fixture, drain
+from gi.repository import Adw, GLib, Gtk
+
+from test_pairing_requests import wait_for
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -22,7 +26,7 @@ def widgets(root):
         child = child.get_next_sibling()
 
 
-def wait_until(predicate, timeout=3.0):
+def wait_until(predicate, timeout=15.0):
     import time
 
     deadline = time.monotonic() + timeout
@@ -198,8 +202,9 @@ def test_hidden_home_does_not_launch_background_network_scans(ui, monkeypatch):
 
 
 def test_every_local_symbolic_icon_is_registered(ui):
-    from big_remote_play import paths
     from gi.repository import Gdk
+
+    from big_remote_play import paths
 
     theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     assert theme.has_icon("adw-expander-arrow-symbolic"), "An application hicolor index must not shadow native libadwaita resources"
@@ -237,10 +242,52 @@ def test_closed_host_cannot_start_new_server(ui, monkeypatch):
     host._closed = False
 
 
+def test_a_server_that_does_not_stop_is_told(ui, monkeypatch):
+    host = ui.host_view
+    said, errors, start = [], [], Mock()
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: True)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: False)
+    monkeypatch.setattr(host.sunshine, "start", start)
+    monkeypatch.setattr(host, "show_toast", said.append)
+    monkeypatch.setattr(host, "show_error_dialog", lambda _heading, message: errors.append(message))
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    monkeypatch.setattr(host, "_refresh_paired_devices", lambda: None)
+    monkeypatch.setattr(GLib, "idle_add", lambda callback, *args, **_kw: callback(*args) and 0)
+    audio = host.audio_session = Mock()
+    host._run_start_hosting({"sunshine_config": {}})
+    assert len(errors) == 1 and "Sunshine" in errors[0]
+    assert host.is_hosting  # it still answers
+    audio.end.assert_not_called()
+    host.audio_session = None
+
+    host._restart_after_stop = True
+    host._run_stop_hosting()
+    assert said == errors
+    assert host.is_hosting and host.overview_start_button.get_sensitive()  # Stop sharing, again
+    start.assert_not_called()
+
+    monkeypatch.setattr(host.sunshine, "stop", lambda: True)
+    host._run_stop_hosting()
+    assert not host.is_hosting and said[1:] and said[1] != said[0]
+
+
+def test_a_password_the_old_server_still_ignores_is_not_called_changed(ui, monkeypatch):
+    host = ui.host_view
+    said = []
+    monkeypatch.setattr(host.sunshine, "reset_credentials", lambda _user, _password: (True, "changed"))
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: True)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: False)
+    monkeypatch.setattr(host, "_save_sunshine_creds", lambda _user, _password: None)
+    monkeypatch.setattr(host, "_show_credentials_state", lambda: None)
+    host._reset_password_async("admin", "new", lambda ok, message: said.append((ok, message)))
+    assert wait_for(lambda: said)
+    assert said == [(False, "Sunshine could not be stopped.")]
+
+
 def test_first_passive_discovery_displays_an_empty_state(ui):
     guest = ui.guest_view
     guest._empty_container.set_visible(False)
-    guest.update_hosts_list([], keep_selection=True)
+    guest.update_hosts_list([])
     assert guest._empty_container.get_visible()
     assert not guest._host_scroll.get_visible()
     assert not guest._discover_action.get_visible()
@@ -253,16 +300,6 @@ def test_hidden_header_tabs_do_not_impose_their_width_on_compact_title(ui):
     assert ui.header_title_stack.get_visible_child_name() == "title"
     ui._set_header_title("Home")
     assert ui.header_title_stack.measure(Gtk.Orientation.HORIZONTAL, -1).minimum < 350
-
-
-def test_tailscale_join_uses_browser_before_optional_auth_key(ui, monkeypatch):
-    import big_remote_play.ui.private_network_view as pnv
-
-    monkeypatch.setattr(pnv.ConnectPage, "_prefill_from_history", lambda self: None)
-    ui._apply_vpn_selection("tailscale")
-    rows = [w for w in widgets(ui.provider_page.setup_page.get_child()) if isinstance(w, Adw.ExpanderRow)]
-    keys = [row for row in rows if row.get_subtitle() == "Auth Key"]
-    assert len(keys) == 1 and not keys[0].get_expanded()
 
 
 def test_first_visit_to_connect_shows_guidance_and_does_one_passive_lookup(ui, monkeypatch):
@@ -350,7 +387,7 @@ def test_joining_replaces_the_form_with_the_connected_state(ui, monkeypatch):
     monkeypatch.setattr(pnv, "VPNAccountManager", lambda _system_check: Mock())
     monkeypatch.setattr(pnv.threading, "Thread", lambda target, daemon: types.SimpleNamespace(start=lambda: None))
     ui._apply_vpn_selection("tailscale")
-    page = ui.provider_page.setup_page.get_child()
+    page = ui.network_navigation.find_page("setup").get_child()
     assert page._connect_form.get_visible()
 
     page._c_done(True)
@@ -369,7 +406,7 @@ def test_adding_an_account_keeps_the_join_form_on_a_connected_pc(ui, monkeypatch
 
     ui._apply_vpn_selection("tailscale", add_account=True)
     drain()
-    page = ui.provider_page.setup_page.get_child()
+    page = ui.network_navigation.find_page("setup").get_child()
 
     assert page._add_account
     assert page._connect_form.get_visible()

@@ -7,16 +7,18 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import stat
 import subprocess
 import threading
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
 from big_remote_play.guest.moonlight_client import MoonlightClient
 from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.integration_contracts import sunshine_stream_ports, sunshine_web_ui_port
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 
@@ -142,6 +144,32 @@ def test_an_absolute_library_path_is_used_as_written(tmp_path):
     assert json.loads(library.read_text())["apps"] == [{"name": "Desktop", "cmd": ""}]
 
 
+def add_game(host):
+    return host.edit_apps_file(lambda apps: apps.append({"name": "Game"}) or True)
+
+
+@pytest.mark.parametrize("change,name", [(add_game, "Game"), (SunshineHost.ensure_desktop_app, "Desktop")])
+def test_two_changes_of_the_library_at_once_are_both_kept(tmp_path, change, name):
+    reading, go_on = threading.Event(), threading.Event()
+
+    def slow(apps):
+        reading.set()
+        go_on.wait(60)
+        apps.append({"name": "Cover"})
+        return True
+
+    first = threading.Thread(target=SunshineHost(cdir=tmp_path).edit_apps_file, args=(slow,))
+    second = threading.Thread(target=change, args=(SunshineHost(cdir=tmp_path),))
+    first.start()
+    assert reading.wait(60)
+    second.start()
+    second.join(0.2)
+    go_on.set()
+    first.join(60)
+    second.join(60)
+    assert [app["name"] for app in json.loads(SunshineHost(cdir=tmp_path).apps_file().read_text())["apps"]] == ["Cover", name]
+
+
 @pytest.mark.parametrize("body", ["broken", "[]", '{"apps":null}', '{"apps":{}}'])
 def test_invalid_game_library_is_left_untouched(tmp_path, body, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
@@ -150,6 +178,7 @@ def test_invalid_game_library_is_left_untouched(tmp_path, body, monkeypatch):
     file = tmp_path / "sunshine" / "apps.json"
     file.write_text(body)
     assert not host.ensure_desktop_app()
+    assert not host.edit_apps_file(lambda _apps: True)
     assert file.read_text() == body
 
 
@@ -182,8 +211,8 @@ def test_pairing_uses_explicit_four_digit_pin_and_process_result(monkeypatch, co
     popen = Mock(return_value=process)
     monkeypatch.setattr(mc.subprocess, "Popen", popen)
     monkeypatch.setattr(mc.secrets, "randbelow", lambda maximum: 7)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight-qt")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight-qt"
     pins = []
     assert client.pair("192.0.2.10", pins.append, port=50000) is (code == 0)
     assert popen.call_args.args[0] == ["moonlight-qt", "pair", "192.0.2.10:50000", "--pin", "0007"]
@@ -197,8 +226,8 @@ def test_cancelled_pair_never_spawns_a_process(monkeypatch):
 
     popen = Mock()
     monkeypatch.setattr(mc.subprocess, "Popen", popen)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight-qt")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight-qt"
     event = threading.Event()
     event.set()
     assert not client.pair("192.0.2.10", cancel_event=event)
@@ -213,8 +242,8 @@ def test_stream_does_not_force_remote_app_quit_or_host_audio(monkeypatch):
     process.wait.side_effect = subprocess.TimeoutExpired("moonlight", 1)
     popen = Mock(return_value=process)
     monkeypatch.setattr(mc.subprocess, "Popen", popen)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight-qt")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight-qt"
     assert client.connect("192.0.2.10", port=50000, play_audio_on_host=False)
     argv = popen.call_args.args[0]
     assert "--quit-after" not in argv and "--audio-on-host" not in argv
@@ -263,6 +292,7 @@ def test_reset_streaming_preferences_keeps_pairing_identity(mooncfg):
 def test_restore_uses_actual_flatpak_destination(tmp_path, monkeypatch, mooncfg):
     import io
     import tarfile
+
     from big_remote_play.utils.backup_restore import BackupManager
 
     config = tmp_path / "brp"
@@ -282,7 +312,8 @@ def test_restore_uses_actual_flatpak_destination(tmp_path, monkeypatch, mooncfg)
 def test_restore_refuses_existing_symlink_parent(tmp_path, monkeypatch, mooncfg):
     import io
     import tarfile
-    from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
+
+    from big_remote_play.utils.backup_restore import BackupError, BackupManager
 
     target = tmp_path / "outside"
     target.mkdir()
@@ -293,13 +324,13 @@ def test_restore_refuses_existing_symlink_parent(tmp_path, monkeypatch, mooncfg)
         info = tarfile.TarInfo("brp/config.json")
         info.size = 2
         archive.addfile(info, io.BytesIO(b"{}"))
-    with pytest.raises(BackupValidationError):
+    with pytest.raises(BackupError, match="symbolic link"):
         BackupManager(config, tmp_path / "sunshine", mooncfg.config_file).restore(archive_path)
     assert not (target / "config.json").exists()
 
 
 def test_unreadable_sunshine_credentials_config_is_not_rewritten(tmp_path, monkeypatch):
-    from big_remote_play.utils.sunshine_credentials import _rewrite_config
+    from big_remote_play.utils.sunshine_credentials import save_sunshine_credentials
 
     conf = tmp_path / "sunshine.conf"
     conf.write_text("port = 50000\n")
@@ -312,14 +343,14 @@ def test_unreadable_sunshine_credentials_config_is_not_rewritten(tmp_path, monke
 
     monkeypatch.setattr(Path, "read_text", fail)
     with pytest.raises(PermissionError):
-        _rewrite_config(conf, {"sunshine_user": "user"}, set())
+        save_sunshine_credentials("user", "secret", conf_path=conf, secret_store=SimpleNamespace(store=lambda *_args, **_kwargs: None))
     assert conf.read_bytes() == b"port = 50000\n"
 
 
 def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monkeypatch):
     """Moonlight can finish pairing yet keep the ``pair`` process running.
 
-    Seen on 2026-09-28 with a real Sunshine v2026.914 and Moonlight: the PIN was
+    With Sunshine v2026.914 and Moonlight, the PIN was
     accepted, but ``moonlight pair`` never exited. The stored server certificate
     is what proves the pairing.
     """
@@ -332,6 +363,8 @@ def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monk
     monkeypatch.setattr(mc, "paired_host_certificate", lambda address: paired_host_certificate(address, [conf]))
 
     class NeverExits:
+        args = ("moonlight",)
+
         def __init__(self, *args, **kwargs):
             self.terminated = False
 
@@ -349,8 +382,8 @@ def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monk
         kill = terminate
 
     monkeypatch.setattr(mc.subprocess, "Popen", NeverExits)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight"
 
     def accept_pin(_pin):
         conf.write_text("[hosts]\n1\\hostname=Game-PC\n1\\manualaddress=100.64.0.1\n1\\srvcert=@ByteArray(CERT)\n")
@@ -369,7 +402,7 @@ def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monk
     ],
 )
 def test_stream_start_is_read_from_moonlight_protocol_log(monkeypatch, lines, started):
-    """Output captured from a real session and from an unpaired attempt (2026-09-28)."""
+    """Output captured from a real session and from an unpaired attempt."""
     import io
 
     import big_remote_play.guest.moonlight_client as mc
@@ -388,7 +421,19 @@ def test_stream_start_is_read_from_moonlight_protocol_log(monkeypatch, lines, st
             pass
 
     monkeypatch.setattr(mc.subprocess, "Popen", Running)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight"
     assert client.connect("192.0.2.10")
     assert client.stream_confirmed.wait(1.0) is started
+
+
+@pytest.mark.parametrize("base", [0, 5, 65_515, 70_000])
+def test_a_base_port_without_room_for_the_others_is_refused(base):
+    with pytest.raises(ValueError):
+        sunshine_stream_ports(base)
+
+
+@pytest.mark.parametrize("base", [-1, 65_535])
+def test_a_web_port_outside_the_tcp_range_is_refused(base):
+    with pytest.raises(ValueError):
+        sunshine_web_ui_port(base)

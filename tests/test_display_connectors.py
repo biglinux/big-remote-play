@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from big_remote_play.host.display_connectors import drm_connector_edids, kms_connector_names, parse_xrandr_edids
-from test_ui_task_flows import ui as _ui_fixture  # noqa: F401
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -44,7 +44,7 @@ def _drm(root: Path, **connectors: tuple[str, bytes]) -> Path:
 def test_x11_output_names_are_paired_with_kernel_connectors_by_edid(tmp_path):
     x = parse_xrandr_edids(_props(**{"DisplayPort-0": WIDE, "DisplayPort-1": SMALL}))
     assert x == {"DisplayPort-0": WIDE, "DisplayPort-1": SMALL}
-    drm = drm_connector_edids(_drm(tmp_path, **{"DP-1": ("connected", WIDE), "DP-2": ("connected", SMALL), "HDMI-A-1": ("disconnected", b"")}))
+    drm = drm_connector_edids(_drm(tmp_path, **{"DP-1": ("connected", WIDE), "DP-2": ("connected", SMALL), "HDMI-A-1": ("disconnected", WIDE)}))
     assert kms_connector_names(x, drm) == {"DisplayPort-0": "DP-1", "DisplayPort-1": "DP-2"}
 
 

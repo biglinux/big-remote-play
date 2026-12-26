@@ -62,14 +62,18 @@ Opening Share does not start the server, install software or change network/fire
 
 **Start sharing** stays unavailable until a game is chosen, so nothing else is ever shared instead. When the game switches between a window and fullscreen, or changes its resolution, the picture follows it; a game that opens a new window for that is found again, and Share says **Reconnecting to the game window…** meanwhile (the other device sees a black picture for a few seconds, never your desktop). If the game is closed (from the other device, too) or crashes, sharing goes on with a black picture and Share says **The game was closed**: the game opens again by itself when a device connects, or select **Open the game again**, and it is shared again as soon as its window appears. If the game opens more than one window so that Big Remote Play cannot tell which one to show, sharing stops and says why; open the game and start again.
 
-While sharing, keep the game as the active window: keyboard and mouse input from the other device goes to the active window of this computer, and many games stop their sound while another window is active (measured with *Shadow of the Tomb Raider*: its sound stops as soon as it loses focus). Big Remote Play brings the game to the front when sharing starts and every time a device starts playing. Only the game's sound is sent: other programs, notifications and voice calls stay on this computer, which still hears everything (calls are sent too when **Voice calls** is on, and the microphone when **Microphone** is on). To send all of this computer's sound instead, turn off **Preferences → Sound → Send only the game's sound**. Game Window needs KDE Plasma on Wayland (or an X11 desktop with window effects on) and some GStreamer plugins; if anything is missing, the list says what to install. Details and limits are in [Game Window](game-window.md).
+While sharing, keep the game as the active window: keyboard and mouse input from the other device goes to the active window of this computer, and many games stop their sound while another window is active (measured with *Shadow of the Tomb Raider*: its sound stops as soon as it loses focus). Big Remote Play brings the game to the front when sharing starts and every time a device starts playing. Only the game's sound is sent: other programs, notifications and voice calls stay on this computer, which still hears everything (calls are sent too when **Voice calls** is on, and the microphone when **Microphone** is on). To send all of this computer's sound instead, turn off **Preferences → Sound → Send only the game's sound**. Game Window needs KDE Plasma on Wayland, Big WindowMaker (X11 or Wayland) or another X11 desktop, and some GStreamer plugins; if anything is missing, the list says what to install. Details and limits are in [Game Window](game-window.md).
 
-While sharing, **Needs attention** appears under **Pair a new device** only when something needs you, before any device waits:
+While sharing, **Needs attention** appears under **Pair a new device** only when something needs you:
 
 - **Sunshine's password is needed to approve devices**, **Sunshine rejected the saved password**, **The system keyring did not answer** (with **Try the keyring again**) or **Choose a password for sharing**: normally Big Remote Play creates and keeps Sunshine's password by itself, so these appear only when that is impossible. The password is checked with Sunshine, then kept in the system keyring, or only until you close the app when the keyring cannot keep it;
 - **The other device may not see the mouse pointer**: Sunshine reported that its screen capture cannot draw the pointer; **Use it** restarts sharing with the capture of this desktop that does (see [mouse pointer compatibility](mouse-cursor-compatibility.md));
 - **The firewall blocks other computers**: this computer's firewall (ufw or firewalld) does not allow Sunshine's ports from the local network, ZeroTier, Tailscale or Headscale. **Allow in firewall** lists the ports and asks for your password;
-- **A stream is open on this computer**: new devices can pair only after **End for everyone**.
+- **A stream is open on this computer**: new devices can pair only after **End for everyone**;
+- **Sunshine's certificate changed**: devices cannot be approved here until you select **Trust the new certificate** (see [when to trust it](troubleshooting.md#share-says-sunshines-certificate-changed));
+- **The picture could not start**: a device connected and Sunshine could not capture or encode the screen (see [what to try](troubleshooting.md#share-says-the-picture-could-not-start));
+- **The game was closed**: the shared game ended; **Open the game again** brings it back;
+- **This computer's controller comes first** or **Controllers of the other computer cannot work**: what keeps the other device's controller from playing (see [controllers](troubleshooting.md#the-other-computers-controller-does-nothing-in-the-game)).
 
 Pairing requests that a device abandoned (cancelled, cut by the network or a firewall) are cleared automatically, so the device's next attempt is not refused.
 
@@ -81,7 +85,7 @@ Pairing requests that a device abandoned (cancelled, cut by the network or a fir
 
 **Game Library** lists the games Moonlight offers and the games installed on this computer (Steam on every disk and as a Flatpak, Lutris and Heroic). Check the ones to offer and choose **Add Selected**; it works with sharing off too. Details: [game library](game-library-detection.md).
 
-**Moonlight Entries**, at the top of **Game Library**, chooses what the other device sees besides your games: **Desktop Low** (the same screen at a bitrate ceiling, for slow or mobile connections), **Steam Big Picture** (opens Steam's TV interface for the stream and closes it after) and **One entry per screen** (*01 - Monitor*, *02 - Monitor*… numbered as **Identify screens** shows them). Desktop Low and the screen entries need a Sunshine that reads per-entry settings; the page says when yours does not. Details: [Moonlight entries](moonlight-entries.md).
+**Moonlight Entries**, at the top of **Game Library**, chooses what the other device sees besides your games: **Desktop Low** (the same screen at a bitrate ceiling, for slow or mobile connections), **Steam Big Picture** (opens Steam's TV interface for the stream and closes it after) and **One entry per screen** (*01 - Monitor*, *02 - Monitor*… numbered as **Identify monitors** shows them). Desktop Low and the screen entries need a Sunshine that reads per-entry settings; the page says when yours does not. Details: [Moonlight entries](moonlight-entries.md).
 
 ### Mouse and keyboard: this computer first
 
@@ -92,7 +96,7 @@ When someone else plays on this computer, they control its mouse and keyboard to
 - keys and buttons the other person was holding are released first, so nothing stays pressed in the game;
 - controllers are never paused.
 
-While sharing, **Connected now** says who has them: **You're controlling this PC** or **Guests can use the mouse and keyboard**. With **Full Desktop** on KDE Plasma, a short message on the screen (which the other person also sees in their stream) says when the mouse and keyboard pause and when they come back. The setting is off by default and is kept for the next time. Details and limits are in [host input priority](host-input-priority.md).
+While sharing, **Connected now** says who has them: **You're controlling this PC** or **Guests can use the mouse and keyboard**; **Guests can still use the mouse and keyboard** means that another program here, such as a key remapper, holds them and they cannot be paused. With **Full Desktop** on KDE Plasma, a short message on the screen (which the other person also sees in their stream) says when the mouse and keyboard pause and when they come back. The setting is off by default and is kept for the next time. Details and limits are in [host input priority](host-input-priority.md).
 
 ### Approve a new device
 
@@ -108,6 +112,8 @@ On the other device, Moonlight chooses its own resolution, frame rate and bitrat
 See [video quality](video-quality.md) for what was measured.
 
 While sharing, **Connected now** lists every device playing on this computer at this moment, each with its quality, round trip in ms and how it is reached (see [how good the connection is](#see-how-good-the-connection-is)). **Paired devices**, below it, are the devices allowed to connect; a paired device is not connected until it starts playing.
+
+To end a game from this computer, open **Support** and select **Disconnect** beside the device in **Real-time Monitoring**. Sunshine ends the game for everyone who is playing, not only for that device, so it asks first. A paired device can connect again: choose its pairing in the same question to remove it.
 
 ## Connect to a shared game
 
@@ -159,7 +165,7 @@ Next to **Share**, **Connect** and **Connect your devices**, the sidebar says wh
 - **Connect** is running while Moonlight is open or this computer plays from another one.
 - **Connect your devices** is running while at least one private network (Tailscale, ZeroTier or Headscale) is connected.
 
-Home shows no service cards. On Share, Connect and **Connect your devices** the bottom of the sidebar shows (on Connect your devices, the streaming card is the one of your task), under **Streaming**, Sunshine (Share) or Moonlight (Connect), and under **Secure connection**, Tailscale, ZeroTier and Headscale. Each card always stays in its place and says its state in words: for example **Running**, **Stopped** or **Ready** for streaming, and **Connected**, **Not connected**, **Sign-in needed**, **Waiting for approval** or **Not installed** for a secure connection. A connected method also shows how many other devices are online (Tailscale, Headscale) or the network name (ZeroTier). Select a card to open its controls: Sunshine and Moonlight open their window with **Start** and **Stop**; Tailscale, ZeroTier and Headscale open their page in **Connect your devices**, which then offers **Back to Share** or **Back to Connect** (see [Connect your devices](#connect-your-devices)). Details in [service status cards](service-status-cards.md).
+Home shows no service cards. On Share, Connect and **Connect your devices** the bottom of the sidebar shows (on Connect your devices, the streaming card is the one of your task), under **Services**, Sunshine (Share) or Moonlight (Connect), then Tailscale, ZeroTier and Headscale. Each card always stays in its place and says its state in words: for example **Running**, **Stopped** or **Ready** for streaming, and **Connected**, **Not connected**, **Sign-in needed**, **Waiting for approval** or **Not installed** for a secure connection. A connected method also shows how many other devices are online (Tailscale, Headscale) or the network name (ZeroTier). Select a card to open its controls: Sunshine and Moonlight open a window with **Start**, or **Stop** and **Restart** while they run, which then says how it ended. Sunshine's also has **Start with the session** when its package installed a service for it: Sunshine then starts when you sign in, with the settings and paired devices of Share; Tailscale, ZeroTier and Headscale open their page in **Connect your devices**, which then offers **Back to Share** or **Back to Connect** (see [Connect your devices](#connect-your-devices)). Details in [service status cards](service-status-cards.md).
 
 ## Pairing code versus search code
 
@@ -183,7 +189,7 @@ Each card is a small panel of its own method only:
 - the state in words: **Not installed**, **Off**, **Connecting…**, **Connected** or **Needs attention**;
 - **Network:** (Tailscale's tailnet, the ZeroTier network — *+ 1 more network* when this computer is in others) or **Server:** (Headscale);
 - this computer's private address there (**This computer**);
-- how many devices are online, for example **2 online · 3 devices** — this computer is counted too. When the number cannot be read it says **Devices unavailable** (ZeroTier without an API token) or **Could not load devices**, never a made-up zero.
+- how many devices are online, for example **2 online · 3 devices** — this computer is counted too. ZeroTier without an API token does not list the other devices: the card then says how many **computers to play on** a search found, or **No computer found yet**. When the number cannot be read it says **Could not load devices**, never a made-up zero.
 
 Several methods can be on at the same time; each keeps its own devices. Tailscale and Headscale are the exception: both use the Tailscale app on this computer, so only one of them is on at a time. Turning one on asks **Switch from Tailscale to Headscale?** first; the other account stays saved. ZeroTier works alongside either. Details: [cards and switches](connect-your-devices.md#cards-and-switches).
 
@@ -193,7 +199,7 @@ Select the rest of a card to open that method's page in the same window; **Back*
 
 - **Connection**: one sentence and one button — **Start**, **Stop** (asks first), **Set up** (ZeroTier: **Join a network**), **Sign in**, **Allow** or **Try again**. When the program is missing, **Install and continue** installs it (your password may be requested) and goes on to the sign-in or the network code by itself; nothing opens a terminal.
 - **Ready** (once connected): *Your devices can now find each other in Big Remote Play.* with **Back to Share** or **Back to Connect** when you came from there, or **Go to Share** and **Go to Connect**.
-- **Devices**: the computers of this method only — never mixed with another method's. Each shows its name (*This device* for this computer), **Online**, **Offline** or **Waiting for approval**, its private address with **Copy IP**, and, for an offline device, when it was last seen. **⋮** offers **Play on this computer** (opens Connect and connects), **Check connection**, **Rename** (a name only this computer uses) and **Remove device**, which asks *Remove notebook?* first. **Remove device** appears only when the method's API is set up under **Advanced → API access**; without it, **Manage devices** opens the official website instead (Tailscale, ZeroTier). ZeroTier with several networks shows a **Network** choice; without a ZeroTier API token it lists only this computer and says that the others are on the ZeroTier website.
+- **Devices**: the computers of this method only — never mixed with another method's. Each shows its name (*This device* for this computer), **Online**, **Offline** or **Waiting for approval**, its private address with **Copy IP**, and, for an offline device, when it was last seen. **⋮** offers **Play on this computer** (opens Connect and connects), **Check connection**, **Rename** (a name only this computer uses) and **Remove device**, which asks *Remove notebook?* first. **Remove device** appears only when the method's API is set up under **Advanced → API access**; without it, **Manage devices** opens the official website instead (Tailscale, ZeroTier). ZeroTier with several networks shows a **Network** choice; without a ZeroTier API token it lists this computer and those that **Find computers to play on** found, and says that the others are on the ZeroTier website; with a token, a device says **Seen in the last few minutes** or **Not seen recently** instead of online or offline.
 - **Add device**: how to bring another computer in, step by step. For Tailscale it separates **Share this computer** (a friend gets access to this one computer only — recommended for playing together), **Add a person to my network** and **Add another computer of mine**. For ZeroTier it shows the **Network code** in groups of four (copied without spaces) with a **QR code** and — with an API token — lists new devices with **Approve** while the page is open. For Headscale it shows the server address with a QR code and **Approve a device**: paste the code the waiting phone or computer shows (`hskey-authreq-…`, the whole line or the link). With an API key it is approved at once; when the server runs on this computer, the system asks for the administrator password; otherwise it shows the exact command for the server owner, with your real user name. Keys never get a QR code.
 
 **Stop** for Tailscale and Headscale disconnects this computer and keeps you signed in, without a password; for ZeroTier it stops ZeroTier's service, which disconnects all its networks (your password may be requested). Headscale is not a separate program: it is the Tailscale app signed in to your server, and its page says when the app is in use by Tailscale.
@@ -256,7 +262,7 @@ Displayed configuration is not a live measurement. Network ping is not end-to-en
 
 ## Audio behavior
 
-The other computer hears the sound this computer plays — games, the desktop and effects such as EasyEffects. Two switches in **Preferences → Audio** decide the rest; both are off by default and are remembered:
+The other computer hears the sound this computer plays — games, the desktop and effects such as EasyEffects. Two switches in **Preferences → Sound** decide the rest; both are off by default and are remembered:
 
 - **Microphone**: off, the microphone is not sent and voice chat keeps working in its own apps. On, the other computer also hears this computer's default microphone while it plays. The microphone is mixed only into what is sent, never played on this computer's speakers. Use headphones here, or the microphone picks up the game and the other person hears it twice. The row names the microphone being sent, or says when none was found.
 - **Voice calls**: off, calls are kept out. A call app on this computer plays the voices of everyone in the call, including the person connecting, who would otherwise hear their own voice come back. While Discord, Zoom, Teams, Telegram, Fluxer or another call app plays here, the other computer receives every other sound without it, and this computer still hears the call and the game; the row names the apps kept out. On, calls are sent like any other sound (also with Game Window). A call in a web browser cannot be separated from the rest of the browser's sound, so it is always sent. While a call is kept out or the microphone is sent, the other computer hears programs without the effects of EasyEffects or JamesDSP.
@@ -273,12 +279,12 @@ Changes to the output and to **Also play sound on this computer** apply the next
 
 ## Direct public access without a VPN
 
-**Without a VPN (advanced)** provides a separate guide for public-IP/domain access. This path requires more network knowledge and exposes streaming ports directly to the internet.
+**Connect your devices → Advanced → Without a private network**, or **Share → Preferences → Network and access → Connect without a VPN**, opens a separate guide for public-IP/domain access. This path requires more network knowledge and exposes streaming ports directly to the internet.
 
 - A domain is optional; a reachable public IP can be used directly.
 - Cloudflare must be **DNS only**. Its HTTP proxy does not carry the game stream.
 - DNS does not solve CGNAT, double NAT, blocked ports or firewall rules.
-- **Open the game ports on the router (without a VPN)**, in Share → Advanced, asks the router (UPnP) for the six game ports while sharing, checks them, shows the **Address for Moonlight** in Overview and removes them when sharing stops. It says when the router does not answer (turn on UPnP there) or when CGNAT makes it impossible. Details: [router](router.md#upnp-big-remote-play-opens-the-ports-and-checks-them).
+- **Open the game ports on the router (without a VPN)**, in **Share → Preferences → Network and access**, asks the router (UPnP) for the six game ports while sharing, checks them, shows the **Address for Moonlight** in Overview and removes them when sharing stops. It says when the router does not answer (turn on UPnP there) or when CGNAT makes it impossible. Details: [router](router.md#upnp-big-remote-play-opens-the-ports-and-checks-them).
 - Do not expose the Sunshine administration panel publicly.
 - A Headscale control server is still part of a VPN workflow; it is not the direct-domain alternative.
 
@@ -288,13 +294,13 @@ Test public access from a genuinely different network. See [host and network pol
 
 Application data is under `$XDG_CONFIG_HOME/big-remote-play` (normally `~/.config/big-remote-play`). App-managed Sunshine configuration is stored below its `sunshine/` directory. Moonlight keeps its own native or Flatpak configuration.
 
-Backups may contain private certificates, Moonlight identity and other sensitive native configuration. Treat them as secrets. Keyring passwords, API tokens and authentication keys are not exported, so a restored setup may ask you to sign in again. Restore validates the complete archive before changing anything and rolls back changes if a file cannot be applied. Logs, caches and temporary session data are not included.
+Backups may contain private certificates, Moonlight identity and other sensitive native configuration. Treat them as secrets, and restore only a backup you made yourself: one from someone else can run programs on your computer. Saved passwords, API tokens and authentication keys are not exported, so a restored setup may ask you to sign in again. Restore validates the complete archive before changing anything and rolls back changes if a file cannot be applied. Logs, caches and temporary session data are not included.
 
 Do not run the UI with `sudo`. Privileged operations request narrowly scoped authorization when you choose them.
 
 ## Requirements
 
-The application requires Python 3.11+, GTK 4.10+, libadwaita 1.7+, PyGObject, Cairo bindings, the system hicolor icon theme and a graphical desktop session.
+The application requires Python 3.11+, GTK 4.17+, libadwaita 1.7+, PyGObject, Cairo bindings, the system hicolor icon theme and a graphical desktop session.
 
 Optional/role-specific components include Sunshine, Moonlight Qt, Avahi, `pactl`, a Secret Service-compatible keyring and one supported private-network client. Install native components through the distribution package manager rather than into the system interpreter with pip.
 

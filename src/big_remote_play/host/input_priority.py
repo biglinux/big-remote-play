@@ -19,16 +19,13 @@ a pause started or ended. See docs/host-input-priority.md.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
 import ctypes
 import ctypes.util
-from dataclasses import dataclass
 import errno
 import fcntl
 import json
 import logging
 import os
-from pathlib import Path
 import select
 import shutil
 import signal
@@ -37,6 +34,9 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -74,6 +74,7 @@ SYN_REPORT = 0
 KEY_MAX = 0x2FF
 REL_X, REL_Y = 0x00, 0x01
 ABS_X, ABS_Y = 0x00, 0x01
+ABS_MT_SLOT, ABS_MT_TRACKING_ID = 0x2F, 0x39
 KEY_ENTER, KEY_A, KEY_Z, KEY_SPACE = 28, 30, 44, 57
 BTN_JOYSTICK, BTN_GAMEPAD = 0x120, 0x130
 BTN_LEFT, BTN_TOOL_PEN, BTN_TOOL_FINGER, BTN_TOUCH, BTN_STYLUS = 0x110, 0x140, 0x145, 0x14A, 0x14B
@@ -82,6 +83,13 @@ EVIOCGRAB = 0x40044590
 _KEY_BYTES = (KEY_MAX + 1) // 8
 # EVIOCGKEY(len) = _IOC(_IOC_READ, 'E', 0x18, len)
 EVIOCGKEY = (2 << 30) | (_KEY_BYTES << 16) | (ord("E") << 8) | 0x18
+# EVIOCGABS(ABS_MT_SLOT) = _IOR('E', 0x40 + ABS_MT_SLOT, struct input_absinfo)
+_ABSINFO = struct.Struct("6i")  # value, minimum, maximum, fuzz, flat, resolution
+EVIOCGABS_SLOT = (2 << 30) | (_ABSINFO.size << 16) | (ord("E") << 8) | (0x40 + ABS_MT_SLOT)
+_MAX_SLOTS = 64  # Sunshine's touchscreen has 16
+# EVIOCGMTSLOTS(len) = _IOC(_IOC_READ, 'E', 0x0a, len)
+_SLOTS = struct.Struct(f"I{_MAX_SLOTS}i")  # the axis code, then its value for each slot
+EVIOCGMTSLOTS = (2 << 30) | (_SLOTS.size << 16) | (ord("E") << 8) | 0x0A
 _EVENT = struct.Struct("llHHi")  # struct input_event (native timeval)
 _BITS_PER_LONG = ctypes.sizeof(ctypes.c_long) * 8
 
@@ -250,6 +258,27 @@ class Evdev:
         if payload:
             os.write(fd, payload + _EVENT.pack(0, 0, EV_SYN, SYN_REPORT, 0))
 
+    def fingers(self, fd: int) -> tuple[int, list[int]]:
+        """The current slot, and the slots with a finger down now (kernel state)."""
+        info, slots = bytearray(_ABSINFO.size), bytearray(_SLOTS.size)
+        _SLOTS.pack_into(slots, 0, ABS_MT_TRACKING_ID, *[-1] * _MAX_SLOTS)
+        try:
+            fcntl.ioctl(fd, EVIOCGABS_SLOT, info)
+            fcntl.ioctl(fd, EVIOCGMTSLOTS, slots)
+        except OSError as error:
+            if error.errno == errno.EINVAL:
+                return 0, []  # not a touchscreen
+            raise
+        return _ABSINFO.unpack(info)[0], [slot for slot, contact in enumerate(_SLOTS.unpack(slots)[1:]) if contact >= 0]
+
+    def lift(self, fd: int, slot: int, touched: Iterable[int]) -> None:
+        """End the contacts in ``touched``, then go back to ``slot``: Sunshine
+        names a slot only when it changes."""
+        ended = [(code, value) for each in touched for code, value in ((ABS_MT_SLOT, each), (ABS_MT_TRACKING_ID, -1))]
+        if ended:
+            payload = b"".join(_EVENT.pack(0, 0, EV_ABS, code, value) for code, value in [*ended, (ABS_MT_SLOT, slot)])
+            os.write(fd, payload + _EVENT.pack(0, 0, EV_SYN, SYN_REPORT, 0))
+
     def read(self, fd: int) -> list[tuple[int, int, int]]:
         """Pending events as ``(type, code, value)``; ``OSError`` when unplugged."""
         events = []
@@ -317,8 +346,8 @@ class PrioritySession:
             self.denied.discard(node)
             if kind == "remote":
                 self.remote[node] = fd
-                if self.arbiter.paused:
-                    self._pause_device(fd)
+                if self.arbiter.paused and not self._pause_device(fd):
+                    self._tell_paused(1)
             else:
                 self.local[node] = fd
         counts = (len(self.remote), len(self.local))
@@ -334,20 +363,32 @@ class PrioritySession:
 
     # -- pause and resume -----------------------------------------------
 
-    def _pause_device(self, fd: int) -> None:
-        """Release what is held where the desktop sees it, then take the device."""
+    def _let_go(self, fd: int) -> None:
+        """End every key, button and finger the device holds down."""
+        self.evdev.release(fd, self.evdev.pressed(fd))
+        self.evdev.lift(fd, *self.evdev.fingers(fd))
+
+    def _held(self, fd: int) -> bool:
+        return bool(self.evdev.pressed(fd) or self.evdev.fingers(fd)[1])
+
+    def _pause_device(self, fd: int) -> bool:
+        """Release what is held where the desktop sees it, then take the device.
+
+        ``False`` when it could not be taken (another program holds it): the
+        other device still controls it.
+        """
         try:
             for _attempt in range(self.RETRIES):
-                self.evdev.release(fd, self.evdev.pressed(fd))
+                self._let_go(fd)
                 self.evdev.grab(fd, True)
-                late = self.evdev.pressed(fd)
-                if not late:
-                    return
+                if not self._held(fd):
+                    return True
                 # Pressed between reading and grabbing: the desktop saw the
                 # press, so its release must reach the desktop too.
                 self.evdev.grab(fd, False)
-        except OSError:
-            pass
+        except OSError as error:
+            return error.errno == errno.ENODEV  # unplugged: nothing left to pause
+        return False
 
     def _resume_device(self, fd: int) -> None:
         """Forget what was pressed during the pause (only we saw it), then give the device back.
@@ -357,13 +398,16 @@ class PrioritySession:
         """
         try:
             for _attempt in range(self.RETRIES):
-                self.evdev.release(fd, self.evdev.pressed(fd))
+                self._let_go(fd)
                 self._drain(fd)
-                if not self.evdev.pressed(fd):
+                if not self._held(fd):
                     break
+        except OSError:
+            pass  # a key may stay down, but the device must never stay taken
+        try:
             self.evdev.grab(fd, False)
         except OSError:
-            pass
+            pass  # unplugged, or never taken
 
     def _drain(self, fd: int) -> None:
         try:
@@ -373,9 +417,13 @@ class PrioritySession:
 
     def on_local_activity(self, now: float) -> None:
         if self.arbiter.local_activity(now):
-            for fd in self.remote.values():
-                self._pause_device(fd)
-            self.emit({"event": "paused", "delay": self.arbiter.delay})
+            self._tell_paused(sum(not self._pause_device(fd) for fd in self.remote.values()))
+
+    def _tell_paused(self, free: int) -> None:
+        message: dict[str, object] = {"event": "paused", "delay": self.arbiter.delay}
+        if free:
+            message["free"] = free  # devices the other person still controls
+        self.emit(message)
 
     def on_timeout(self, now: float) -> None:
         if self.arbiter.expire(now):
@@ -593,10 +641,6 @@ def helper_argv(
     if exists(launcher) and which("pkexec"):
         return ["pkexec", launcher]
     return None
-
-
-def has_remote_devices(devices: Iterable[DeviceInfo] | None = None) -> bool:
-    return any(classify(device) == "remote" for device in (list_devices() if devices is None else devices))
 
 
 class PriorityProcess:

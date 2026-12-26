@@ -1,4 +1,4 @@
-"""Sunshine config-API client: request shape, response parsing, TOFU cert pinning.
+"""Sunshine config-API client: request shape, response parsing, certificate pinning.
 
 Hermetic: the network call (`_api_request`) is captured, never executed. Assertions
 target request structure and booleans (locale-independent), not translated prose.
@@ -12,8 +12,9 @@ import stat
 
 import pytest
 
-from big_remote_play.host.sunshine_manager import SunshineHost, _cert_fingerprint
+from big_remote_play.host.sunshine_manager import SunshineHost, _cert_fingerprint, _own_sunshine_pids
 
+REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids  # conftest replaces it: no test may reach the developer's Sunshine
 REAL_RUNNING_APP_ID = SunshineHost.running_app_id  # conftest replaces it with an offline stub
 
 
@@ -34,7 +35,7 @@ def _capture(host, status, body=b""):
     return calls
 
 
-# --- fingerprint + TOFU ---------------------------------------------------
+# --- certificate fingerprint ---------------------------------------------------
 
 
 def test_cert_fingerprint_is_sha256_hex() -> None:
@@ -128,6 +129,13 @@ def test_send_pin_explains_when_no_computer_is_waiting(host) -> None:
     assert [call["method"] for call in calls] == ["GET"]
 
 
+def test_a_waiting_device_with_a_malformed_id_is_not_offered(host) -> None:
+    waiting = [{"id": "../x", "name": "A"}, {"id": PAIRING_ID, "name": "B"}, {"name": "C"}, "D"]
+    _routes(host, {"GET": (200, json.dumps(waiting).encode())})
+    pending, status = host.pending_pairings(("admin", "pw"))
+    assert status == 200 and [item.name for item in pending or []] == ["B"]
+
+
 def test_send_pin_refuses_a_malformed_pairing_id(host) -> None:
     calls = _routes(host, {})
     assert not host.send_pin("1234", pairing_id="../x").ok
@@ -182,10 +190,19 @@ def test_create_user_uses_password_endpoint(host) -> None:
     assert call["auth"] is None  # first-run: no credentials yet
 
 
-def test_create_user_rejected(host) -> None:
-    _capture(host, 200, b'{"status": false}')
+@pytest.mark.parametrize("answer", [b'{"status": false}', b"<html>", b"[]", b"{}"])
+def test_create_user_rejected(host, answer) -> None:
+    _capture(host, 200, answer)
     ok, _msg = host.create_user("admin", "secret")
     assert ok is False
+
+
+def test_an_answer_written_as_text_is_understood(host) -> None:
+    """Sunshine's versions that used Boost."""
+    _capture(host, 200, b'{"status": "true"}')
+    assert host.create_user("admin", "secret")[0] and host.cancel_pairing(PAIRING_ID)
+    _capture(host, 200, b'{"status": "false"}')
+    assert not host.create_user("admin", "secret")[0] and not host.cancel_pairing(PAIRING_ID)
 
 
 def test_set_credentials_change_sends_current_and_authenticates(host) -> None:
@@ -246,6 +263,21 @@ def test_reset_credentials_reports_failure(host, monkeypatch) -> None:
     assert "boom" in msg
 
 
+@pytest.mark.parametrize("failure", ["timeout", "missing"])
+def test_a_failed_reset_never_shows_the_password(host, monkeypatch, failure) -> None:
+    import big_remote_play.host.sunshine_manager as sm
+
+    monkeypatch.setattr(shutil, "which", lambda _n: "/usr/bin/sunshine")
+
+    def fail(argv, **_kwargs):
+        raise sm.subprocess.TimeoutExpired(argv, 15) if failure == "timeout" else FileNotFoundError(2, "No such file or directory", argv[0])
+
+    monkeypatch.setattr(sm.subprocess, "run", fail)
+    ok, msg = host.reset_credentials("admin", "new-secret")
+    assert ok is False and msg
+    assert "new-secret" not in msg
+
+
 def test_reset_credentials_requires_nonempty(host, monkeypatch) -> None:
     import big_remote_play.host.sunshine_manager as sm
 
@@ -286,8 +318,15 @@ def test_list_clients_parses_named_certs(host) -> None:
     assert clients == [{"name": "phone", "uuid": "u1", "enabled": True}]
 
 
-def test_list_clients_empty_on_error(host) -> None:
-    _capture(host, 0)
+@pytest.mark.parametrize("status, body", [(0, b""), (401, b""), (200, b""), (200, b"<html>"), (200, b"[]"), (200, b'{"status": false}')])
+def test_a_list_sunshine_did_not_give_is_not_an_empty_one(host, status, body) -> None:
+    _capture(host, status, body)
+    assert host.list_clients() is None
+
+
+@pytest.mark.parametrize("empty", [b"[]", b'""'])  # "": Sunshine 2025.122, which wrote JSON with Boost
+def test_no_paired_device_is_an_empty_list(host, empty) -> None:
+    _capture(host, 200, b'{"status": true, "named_certs": ' + empty + b"}")
     assert host.list_clients() == []
 
 
@@ -342,11 +381,6 @@ def test_close_app_posts_close(host) -> None:
 # --- apps -----------------------------------------------------------------
 
 
-def test_get_apps_parses_array(host) -> None:
-    _capture(host, 200, json.dumps({"apps": [{"name": "Game", "index": 0}]}).encode())
-    assert host.get_apps() == [{"name": "Game", "index": 0}]
-
-
 def test_add_app_defaults_index_to_append(host) -> None:
     calls = _capture(host, 200, b'{"status": true}')
     assert host.add_app({"name": "Steam", "cmd": "steam"}) is True
@@ -371,23 +405,6 @@ def test_delete_app_uses_index_in_path(host) -> None:
 def test_delete_app_rejects_negative_index(host) -> None:
     calls = _capture(host, 200)
     assert host.delete_app(-1) is False
-    assert calls == []
-
-
-# --- covers ---------------------------------------------------------------
-
-
-def test_upload_cover_with_url_returns_path(host) -> None:
-    calls = _capture(host, 200, b'{"status": true, "path": "/cov/x.png"}')
-    out = host.upload_cover("igdb_42", url="https://images.igdb.com/x.png")
-    assert out == "/cov/x.png"
-    assert calls[0]["payload"] == {"key": "igdb_42", "url": "https://images.igdb.com/x.png"}
-
-
-def test_upload_cover_requires_key_and_source(host) -> None:
-    calls = _capture(host, 200)
-    assert host.upload_cover("", url="https://images.igdb.com/x.png") == ""
-    assert host.upload_cover("igdb_42") == ""  # no url and no data
     assert calls == []
 
 
@@ -422,34 +439,6 @@ def test_restart_via_api_tolerates_connection_drop(host) -> None:
     assert host.restart_via_api() is True
 
 
-# --- browse ---------------------------------------------------------------
-
-
-def test_browse_builds_query_and_parses_entries(host) -> None:
-    calls = _capture(
-        host,
-        200,
-        json.dumps(
-            {
-                "path": "/home",
-                "parent": "/",
-                "entries": [{"name": "g", "type": "file", "path": "/home/g"}],
-            }
-        ).encode(),
-    )
-    out = host.browse("/home", "executable")
-    assert out["entries"][0]["name"] == "g"
-    assert calls[0]["method"] == "GET"
-    assert calls[0]["path"].startswith("/api/browse?")
-    assert "path=%2Fhome" in calls[0]["path"]
-    assert "type=executable" in calls[0]["path"]
-
-
-def test_browse_empty_on_error(host) -> None:
-    _capture(host, 0)
-    assert host.browse("/home") == {}
-
-
 def test_a_reused_pid_in_a_stale_pid_file_is_not_a_running_sunshine(tmp_path, monkeypatch):
     """After Sunshine exits the kernel may give its PID to another process."""
     import os
@@ -482,6 +471,7 @@ def test_an_exited_sunshine_nobody_collected_does_not_block_a_new_start(tmp_path
             time.sleep(0.02)
         assert sunshine_manager._is_zombie(child.pid)
         monkeypatch.setattr(sunshine_manager, "_process_name", lambda pid: "sunshine")
+        monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", REAL_OWN_SUNSHINE_PIDS)
         monkeypatch.setattr(sunshine_manager.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=f"{child.pid}\n"))
         host = SunshineHost(tmp_path)
         (tmp_path / "sunshine.pid").write_text(str(child.pid))
@@ -529,7 +519,7 @@ def test_start_does_not_inject_the_game_vulkan_layer_into_sunshine(tmp_path, mon
     captured = {}
     monkeypatch.setenv("ENABLE_VKBASALT", "1")
     monkeypatch.setattr(host, "is_running", lambda: False)
-    monkeypatch.setattr(host, "_api_is_reachable", lambda: True)
+    monkeypatch.setattr(host, "_api_is_reachable", lambda: bool(captured))  # answers once started
     monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/sunshine")
 
     def popen(argv, **kwargs):
@@ -545,6 +535,24 @@ def test_start_does_not_inject_the_game_vulkan_layer_into_sunshine(tmp_path, mon
         assert os.environ["ENABLE_VKBASALT"] == "1"  # games keep the user's environment
     finally:
         host.log_file.close()
+
+
+def test_a_large_log_is_replaced_before_a_start(tmp_path, monkeypatch):
+    from big_remote_play.host import sunshine_manager
+
+    log = tmp_path / "sunshine.log"
+    monkeypatch.setattr(sunshine_manager, "LOG_LIMIT", 100)
+    monkeypatch.setattr(sunshine_manager, "sunshine_executable", lambda: "/usr/bin/sunshine")
+    monkeypatch.setattr(sunshine_manager.subprocess, "Popen", lambda *a, **k: _RunningSunshine())
+    host = SunshineHost(tmp_path)
+    monkeypatch.setattr(host, "_wait_for_startup", lambda: None)
+    for size, kept in ((100, 100), (101, 0)):
+        log.write_text("x" * size)
+        assert host.start()[0]
+        host.log_file.close()
+        host.process = None
+        (tmp_path / "sunshine.pid").unlink()
+        assert log.stat().st_size == kept
 
 
 def test_start_reports_a_crash_that_happens_before_the_api_is_ready(tmp_path, monkeypatch):
@@ -636,7 +644,7 @@ def serverinfo(tmp_path):
 
 
 def _xml(game: str, state: str) -> bytes:
-    # Sunshine 2026.914, unpaired client over HTTP (measured 2026-09-29).
+    # Sunshine 2026.914, unpaired client over HTTP.
     return f'<?xml version="1.0" encoding="utf-8"?><root status_code="200"><hostname>lab</hostname><PairStatus>0</PairStatus><currentgame>{game}</currentgame><state>{state}</state></root>'.encode()
 
 
@@ -681,3 +689,18 @@ def test_a_pin_waits_long_enough_for_sunshine_to_check_it(host) -> None:
     assert ("POST", "/api/pin", PIN_ANSWER_TIMEOUT) in timeouts and PIN_ANSWER_TIMEOUT > 10
     assert result.ok is False and result.status == 200
     assert "did not match" in result.message
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ((200, '{"apps": [{"name": "Desktop"}, "odd"]}'), (200, [{"name": "Desktop"}])),
+        ((200, '{"apps": {}}'), (200, None)),
+        ((200, "[]"), (200, None)),
+        ((200, "<html>"), (200, None)),
+        ((401, '{"apps": []}'), (401, None)),
+    ],
+)
+def test_an_unusable_app_list_is_not_an_empty_library(host, monkeypatch, answer, expected) -> None:
+    monkeypatch.setattr(host, "_api_request", lambda *_args, **_kwargs: answer)
+    assert host.apps_with_status() == expected

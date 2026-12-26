@@ -84,12 +84,25 @@ _LOG = """[2026-10-05 15:50:00.000]: Info: CLIENT CONNECTED
 def test_only_the_current_connections_controllers_are_reported():
     found = connection_controllers(_LOG)
     assert found == ConnectionControllers(
-        _dt.datetime(2026, 10, 5, 15, 54, 40),
+        _dt.datetime(2026, 10, 5, 15, 54, 40).astimezone(),
         ("Sunshine (libvirtualhid) X-Box 360 Controller", "Sunshine (libvirtualhid) DualSense"),
         False,
     )
     assert connection_controllers(_LOG + "[2026-10-05 15:56:00.000]: Info: CLIENT DISCONNECTED\n") is None
     assert connection_controllers("") is None
+
+
+def test_a_connection_is_over_only_when_every_device_left():
+    second = _LOG + "[2026-10-05 15:55:00.000]: Info: CLIENT CONNECTED\n"
+    one_left = second + "[2026-10-05 15:56:00.000]: Info: CLIENT DISCONNECTED\n"
+    assert connection_controllers(one_left) == connection_controllers(_LOG)
+    assert connection_controllers(one_left + "[2026-10-05 15:57:00.000]: Info: CLIENT DISCONNECTED\n") is None
+    cut = _LOG[_LOG.index("[2026-10-05 15:51") :]  # the log starts after the first device came
+    assert connection_controllers(cut) is not None
+
+
+def test_a_connection_ends_when_sunshine_starts_again():
+    assert connection_controllers(_LOG + "[2026-10-05 15:58:00.000]: Info: Sunshine version: 2026.914.1\n") is None
 
 
 def test_a_device_failure_in_the_connection_is_reported():
@@ -99,13 +112,14 @@ def test_a_device_failure_in_the_connection_is_reported():
 
 def test_controllers_turned_off_in_sunshine_are_seen():
     assert controllers_disabled("port = 47989\ncontroller = disabled\n")
-    assert controllers_disabled("controller=false")
+    for value in ("false", "no", "off", "disable", "disabled # not here"):
+        assert controllers_disabled(f"controller={value}\n"), value
     assert not controllers_disabled("controller = enabled\n")
     assert not controllers_disabled("# controller = disabled\n")
 
 
 def test_the_share_page_says_what_happened_to_the_other_computers_controller():
-    started = _dt.datetime(2026, 10, 5, 15, 54, 40)
+    started = _dt.datetime(2026, 10, 5, 15, 54, 40).astimezone()
     soon = started + _dt.timedelta(seconds=CONTROLLER_GRACE_SECONDS - 1)
     later = started + _dt.timedelta(seconds=CONTROLLER_GRACE_SECONDS + 1)
     arrived = ControllerReport(connection=ConnectionControllers(started, ("Pad",)))

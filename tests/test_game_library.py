@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from big_remote_play.host.game_library import FILE, SERVER, GameLibrary
-from big_remote_play.utils.game_detector import GameDetector, app_game_key, in_library, parse_vdf, sunshine_entry
+from big_remote_play.utils.game_detector import Game, GameDetector, app_game_key, in_library, parse_vdf, sunshine_entry
 
 
 def _which(available: set[str]):
@@ -40,12 +41,12 @@ def home(tmp_path: Path) -> Path:
     _steam_app(root / "steamapps", "228980", "Steamworks Common Redistributables", "Steamworks Shared")
     _steam_app(root / "steamapps", "111", "Half Downloaded", "Half", flags=1026)
     _steam_app(root / "steamapps", "222", "Files Deleted", "Gone", files=False)
+    (root / "steamapps/appmanifest_444.acf").write_text('"AppState" "damaged"\n')
     # A real game whose title has a tool's word in it.
     _steam_app(other / "steamapps", "333", "Runtime Error: The Game", "Runtime Error")
     _steam_app(other / "steamapps", "782330", "DOOM Eternal", "DOOMEternal")
     (root / "steamapps/libraryfolders.vdf").write_text(
-        '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"2"\n\t{\n\t\t"path"\t\t"/run/media/nobody/Not Mounted/SteamLibrary"\n\t}\n}\n'
-        % (root, other)
+        f'"libraryfolders"\n{{\n\t"0"\n\t{{\n\t\t"path"\t\t"{root}"\n\t}}\n\t"1"\n\t{{\n\t\t"path"\t\t"{other}"\n\t}}\n\t"2"\n\t{{\n\t\t"path"\t\t"/run/media/nobody/Not Mounted/SteamLibrary"\n\t}}\n}}\n'
     )
     heroic = home / ".config/heroic"
     (heroic / "legendaryConfig/legendary").mkdir(parents=True)
@@ -194,6 +195,43 @@ def test_removing_keeps_the_game_installed_and_desktop_in_place(tmp_path, home):
     assert [app["name"] for app in json.loads(sunshine.file.read_text())["apps"]] == ["Desktop"]
 
 
+@pytest.mark.parametrize("running", [True, False])
+def test_an_app_of_the_same_name_stays(tmp_path, home, running):
+    sunshine = FakeSunshine(tmp_path, running=running)
+    mine, game = {"name": "DOOM Eternal", "cmd": "/opt/mine"}, {"name": "DOOM Eternal", "cmd": "", "detached": ["setsid steam steam://rungameid/782330"]}
+    sunshine.edit_apps_file(lambda apps: apps.extend([mine, game]) or True)
+    assert GameLibrary(sunshine, lambda: None).remove(game).ok
+    assert [app for app in sunshine.read_apps_file() if app["name"] == "DOOM Eternal"] == [mine]
+
+
+@pytest.mark.parametrize("change", [lambda library: library.add([]), lambda library: library.sync_entries([{"name": "x", "brp-entry": "x"}])[0]])
+def test_an_unreadable_library_says_so(tmp_path, change):
+    sunshine = FakeSunshine(tmp_path)
+    sunshine.file.write_text("{broken")
+    assert not change(GameLibrary(sunshine, lambda: None)).ok
+
+
+def test_a_game_id_that_could_change_the_command_is_skipped(tmp_path):
+    home = tmp_path / "home"
+    _steam_app(home / ".local/share/Steam/steamapps", "10 --shutdown", "Steam Trick", "Trick")
+    _steam_app(home / ".local/share/Steam/steamapps", "10", "Steam Game", "Game")
+    database = home / ".local/share/lutris/pga.db"
+    database.parent.mkdir(parents=True)
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE games (id TEXT, name TEXT, slug TEXT, directory TEXT, installed INTEGER)")
+        connection.executemany("INSERT INTO games VALUES (?, ?, '', '', 1)", [("7 -x", "Lutris Trick"), ("7", "Lutris Game")])
+    installed = home / ".config/heroic/legendaryConfig/legendary/installed.json"
+    installed.parent.mkdir(parents=True)
+    installed.write_text(json.dumps({"a&runner=x' y": {"title": "Heroic Trick"}, "abc": {"title": "Heroic Game"}}))
+    assert sorted(game.name for game in _games(home)) == ["Heroic Game", "Lutris Game", "Steam Game"]
+
+
+@pytest.mark.parametrize("word", ["", "two words", 'quote"', "quote'", "back\\slash"])
+def test_a_command_word_the_shell_would_split_is_refused(word):
+    with pytest.raises(ValueError, match="unsafe"):
+        sunshine_entry(Game("steam", "10", "Game", ("steam", word)))
+
+
 def test_games_already_in_moonlight_are_recognised_by_their_command(home):
     games = _games(home)
     doom = next(game for game in games if game.name == "DOOM Eternal")
@@ -204,9 +242,10 @@ def test_games_already_in_moonlight_are_recognised_by_their_command(home):
 
 
 # ── the dialog ──────────────────────────────────────────────────────────
-import time  # noqa: E402
+import time
 
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -235,10 +274,87 @@ def test_the_library_opens_without_sharing_and_adds_only_the_chosen_games(ui, mo
         assert _wait(lambda: list(dialog._checks) == ["steam:782330"])
         dialog._checks["steam:782330"].set_active(True)
         assert dialog.add_button.get_sensitive()
+        dialog.present(ui)
+        assert _wait(lambda: dialog.add_button.grab_focus() and ui.get_focus() is dialog.add_button)
         dialog.add_button.emit("clicked")
         assert _wait(lambda: "steam:782330" in dialog._present)
+        assert ui.get_focus() is not None and ui.get_focus().is_ancestor(dialog.search_entry)
         names = [app["name"] for app in json.loads(sunshine.file.read_text())["apps"]]
         assert names == ["Desktop", "My Emulator", "DOOM Eternal"]
     finally:
         dialog.close_workers()
         dialog.force_close()
+
+
+@pytest.fixture
+def library_dialog(ui, tmp_path, home):
+    from big_remote_play.host.game_library import GameLibrary as Library
+    from big_remote_play.ui.game_library_dialog import GameLibraryDialog
+
+    dialog = GameLibraryDialog(Library(FakeSunshine(tmp_path), lambda: None), GameDetector(home, which=_which({"steam", "lutris", "heroic"})))
+    assert _wait(lambda: dialog._games and dialog._library_rows)
+    yield dialog
+    dialog.close_workers()
+
+
+def test_chosen_games_stay_chosen_while_the_list_is_filtered(library_dialog):
+    keys = list(library_dialog._checks)[:2]
+    for key in keys:
+        library_dialog._checks[key].set_active(True)
+    library_dialog.search_entry.set_text("no such game")
+    assert _wait(lambda: not library_dialog._checks)
+    assert library_dialog.add_button.get_sensitive()
+    library_dialog.search_entry.set_text("")
+    assert _wait(lambda: library_dialog._checks)
+    assert [key for key, check in library_dialog._checks.items() if check.get_active()] == keys
+    library_dialog._checks[keys[0]].set_active(False)
+    assert [game.key for game in library_dialog._selected()] == keys[1:]
+
+
+def test_a_game_added_and_removed_is_not_chosen_again(library_dialog):
+    key = next(iter(library_dialog._checks))
+    library_dialog._checks[key].set_active(True)
+    library_dialog.add_button.emit("clicked")
+    assert _wait(lambda: key in library_dialog._present)
+    library_dialog._remove(next(app for app in library_dialog._state.apps if app_game_key(app) == key))
+    assert _wait(lambda: key not in library_dialog._present and key in library_dialog._checks)
+    assert not library_dialog._checks[key].get_active() and not library_dialog.add_button.get_sensitive()
+
+
+def test_an_unreadable_file_can_be_read_again_and_offers_no_game(library_dialog):
+    file = library_dialog.library.sunshine.file
+    kept = file.read_text()
+    assert not library_dialog.read_again_button.get_visible() and library_dialog.games_list.get_sensitive()
+    file.write_text("{ not json")
+    library_dialog.refresh_library()
+    assert _wait(library_dialog.read_again_button.get_visible)
+    assert not library_dialog.games_list.get_sensitive()
+    file.write_text(kept)
+    library_dialog.read_again_button.emit("clicked")
+    assert _wait(lambda: not library_dialog.read_again_button.get_visible())
+    assert library_dialog.games_list.get_sensitive()
+
+
+def test_a_game_with_markup_in_its_name_is_listed_as_typed(library_dialog):
+    from gi.repository import Adw
+
+    game = library_dialog._games[0]
+    library_dialog._show_games([replace(game, name="Tom & <b>Jerry</b>")])
+    row = library_dialog._checks[game.key].get_ancestor(Adw.ActionRow)
+    assert row.get_title() == "Tom & <b>Jerry</b>" and not row.get_use_markup()
+
+
+def test_a_game_name_is_shown_as_it_is(library_dialog, monkeypatch):
+    toasts = []
+    monkeypatch.setattr(library_dialog._toast_overlay, "add_toast", toasts.append)
+    library_dialog._notify("Tom & Jerry <2>")
+    assert toasts[0].get_title() == "Tom & Jerry <2>" and not toasts[0].get_use_markup()
+
+
+def test_the_buttons_fit_a_narrow_window_in_any_language(library_dialog):
+    from gi.repository import Gtk
+
+    library_dialog.manual_button.set_label("Adicionar manualmente…")
+    library_dialog.add_button.set_label("Adicionar selecionados")
+    minimum, _natural, _min_baseline, _nat_baseline = library_dialog.add_button.get_parent().measure(Gtk.Orientation.HORIZONTAL, -1)
+    assert minimum <= 320

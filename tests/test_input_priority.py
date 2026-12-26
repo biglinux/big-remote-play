@@ -6,9 +6,13 @@ what the helper asked for, and the helper loop talks through pipes.
 
 from __future__ import annotations
 
+import errno
+import fcntl
 import io
 import json
 import os
+import signal
+import struct
 import threading
 import time
 from pathlib import Path
@@ -20,7 +24,7 @@ from big_remote_play.host import input_priority as ip
 ORIGINAL_HELPER_ARGV = ip.helper_argv  # conftest replaces it for every test
 
 KEYBOARD_KEYS = sum(1 << code for code in range(1, 128))  # Esc .. letters, Enter, Space
-EV = lambda *kinds: sum(1 << kind for kind in kinds)  # noqa: E731
+EV = lambda *kinds: sum(1 << kind for kind in kinds)
 
 
 def device(node: str, name: str, *, virtual: bool = False, ev: int = 0, key: int = 0, rel: int = 0, abs_: int = 0) -> ip.DeviceInfo:
@@ -108,6 +112,10 @@ def test_sysfs_description_is_read_without_opening_the_device(tmp_path: Path) ->
     assert ip.classify(found["libvirtualhid Keyboard"]) == "remote"
     assert not found["Logitech USB Optical Mouse"].virtual
     assert ip.classify(found["Logitech USB Optical Mouse"]) == "local"
+    for name, value in (("name", "Fake"), ("capabilities/ev", "3"), ("capabilities/key", "0"), ("capabilities/rel", "0"), ("capabilities/abs", "0")):
+        part = sys_root / "mouse0" / "device" / name
+        part.parent.mkdir(parents=True, exist_ok=True)
+        part.write_text(value)
     assert ip.read_device("mouse0", sys_root=sys_root) is None
 
 
@@ -184,7 +192,12 @@ class FakeEvdev(ip.Evdev):
         self.unplugged: set[int] = set()
         self.denied = set(denied)
         self.fds: dict[str, int] = {}
+        self.taken: set[int] = set()  # grabbed by another program
+        self.touching: dict[int, set[int]] = {}  # fd → slots with a finger down
+        self.unwritable: set[int] = set()
         self.press_during_grab: dict[int, int] = {}  # fd → key pressed right as the grab happens
+        self.touch_during_grab: dict[int, int] = {}  # fd → slot of a finger that lands then
+        self.current_slot = 0
 
     def open(self, node, *, write):
         if node in self.denied:
@@ -199,16 +212,32 @@ class FakeEvdev(ip.Evdev):
         self.calls.append(("close", fd))
 
     def grab(self, fd, on):
+        if on and fd in self.unplugged:
+            raise OSError(errno.ENODEV, "No such device")
+        if on and fd in self.taken:
+            raise OSError(errno.EBUSY, "Device or resource busy")
         self.calls.append(("grab", fd, on))
         (self.grabbed.add if on else self.grabbed.discard)(fd)
         if on and fd in self.press_during_grab:
             self.held[fd].add(self.press_during_grab.pop(fd))
+        if on and fd in self.touch_during_grab:
+            self.touching.setdefault(fd, set()).add(self.touch_during_grab.pop(fd))
 
     def pressed(self, fd):
         return sorted(self.held[fd])
 
+    def fingers(self, fd):
+        return self.current_slot, sorted(self.touching.get(fd, ()))
+
+    def lift(self, fd, slot, touched):
+        if touched:
+            self.calls.append(("lift", fd, slot, tuple(touched), fd in self.grabbed))
+            self.touching[fd] -= set(touched)
+
     def release(self, fd, codes):
         codes = list(codes)
+        if fd in self.unwritable:
+            raise OSError(errno.EIO, "Input/output error")
         if codes:
             self.calls.append(("release", fd, tuple(codes), fd in self.grabbed))
             self.held[fd] -= set(codes)
@@ -331,6 +360,103 @@ def test_closing_while_paused_gives_the_guest_control_back() -> None:
     assert not session.remote and not session.local
 
 
+def test_a_device_another_program_holds_is_not_called_paused() -> None:
+    session, kernel, messages = session_with([keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_MOUSE])
+    kernel.taken = {session.remote["/dev/input/event25"]}
+
+    session.on_local_activity(1.0)
+
+    assert messages[-1] == {"event": "paused", "delay": 5, "free": 1}
+    assert kernel.grabbed == {session.remote["/dev/input/event26"]}
+
+
+def test_an_unplugged_device_is_not_one_the_guest_still_controls() -> None:
+    session, kernel, messages = session_with([keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_MOUSE])
+    kernel.unplugged = {session.remote["/dev/input/event25"]}
+
+    session.on_local_activity(1.0)
+
+    assert messages[-1] == {"event": "paused", "delay": 5}
+
+
+def test_a_new_device_that_cannot_join_a_pause_is_told() -> None:
+    devices = [keyboard(), SUNSHINE_KEYBOARD]
+    session, kernel, messages = session_with(devices)
+    session.on_local_activity(1.0)
+    kernel.taken = {100 + len(kernel.fds)}  # the next device to open
+    devices.append(SUNSHINE_MOUSE)
+
+    session.refresh_devices()
+
+    assert {"event": "paused", "delay": 5, "free": 1} in messages
+
+
+def test_a_device_is_given_back_even_when_its_keys_cannot_be_released() -> None:
+    session, kernel, _messages = session_with([keyboard(), SUNSHINE_KEYBOARD])
+    session.on_local_activity(1.0)
+    assert kernel.grabbed
+    kernel.unwritable = set(kernel.grabbed)
+
+    session.on_timeout(100.0)
+
+    assert not kernel.grabbed
+
+
+def test_fingers_are_lifted_before_the_pause_and_before_its_end() -> None:
+    touchscreen = device("/dev/input/event28", "libvirtualhid Touchscreen", virtual=True, ev=EV(ip.EV_KEY, ip.EV_ABS), key=1 << ip.BTN_TOUCH, abs_=0b11)
+    session, kernel, _messages = session_with([keyboard(), touchscreen])
+    fd = session.remote["/dev/input/event28"]
+    kernel.touching[fd] = {0, 2}
+    kernel.current_slot = 2
+    kernel.touch_during_grab[fd] = 4  # lands between reading the state and taking the device
+
+    session.on_local_activity(1.0)
+    assert [call for call in kernel.calls if call[0] in ("lift", "grab")] == [
+        ("lift", fd, 2, (0, 2), False),
+        ("grab", fd, True),
+        ("grab", fd, False),
+        ("lift", fd, 2, (4,), False),
+        ("grab", fd, True),
+    ]
+
+    kernel.touching[fd] = {1}  # a finger put down during the pause
+    session.on_timeout(100.0)
+    assert kernel.calls[-2:] == [("lift", fd, 2, (1,), True), ("grab", fd, False)]
+
+
+def test_lifting_ends_each_contact_and_restores_the_slot() -> None:
+    """The kernel's own layout: struct input_event and the multitouch protocol B."""
+    read_fd, write_fd = os.pipe()
+    try:
+        ip.Evdev().lift(write_fd, 3, [0, 2])
+        data = os.read(read_fd, 4096)
+    finally:
+        os.close(read_fd)
+        os.close(write_fd)
+    events = [struct.unpack_from("llHHi", data, offset)[2:] for offset in range(0, len(data), struct.calcsize("llHHi"))]
+    slot, contact = 0x2F, 0x39
+    assert events == [(3, slot, 0), (3, contact, -1), (3, slot, 2), (3, contact, -1), (3, slot, 3), (0, 0, 0)]
+
+
+def test_fingers_are_read_from_the_kernel_state(monkeypatch) -> None:
+    def ioctl(_fd, request, buffer):
+        if request == 0x8018456F:  # EVIOCGABS(ABS_MT_SLOT)
+            struct.pack_into("6i", buffer, 0, 1, 0, 15, 0, 0, 0)
+        else:
+            assert request & 0xFFFF == 0x450A and request >> 16 & 0x3FFF == len(buffer)  # EVIOCGMTSLOTS(len)
+            assert struct.unpack_from("I", buffer)[0] == 0x39
+            struct.pack_into("16i", buffer, 4, 7, *[-1] * 4, 0, *[-1] * 10)
+
+    monkeypatch.setattr(fcntl, "ioctl", ioctl)
+    assert ip.Evdev().fingers(9) == (1, [0, 5])
+
+    def not_touch(*_args):
+        raise OSError(errno.EINVAL, "Invalid argument")
+
+    monkeypatch.setattr(fcntl, "ioctl", not_touch)
+    assert ip.Evdev().fingers(9) == (0, [])
+
+
 def test_permission_problems_are_counted() -> None:
     session, _kernel, messages = session_with([keyboard(), SUNSHINE_KEYBOARD], FakeEvdev(denied={"/dev/input/event25"}))
     assert session.denied == {"/dev/input/event25"} and not session.remote
@@ -363,10 +489,10 @@ class Helper:
     def messages(self):
         return [json.loads(line) for line in self.stdout.getvalue().splitlines()]
 
-    def wait_for(self, event, timeout=3.0):
+    def wait_for(self, event, timeout=3.0, count=1):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            if any(message.get("event") == event for message in self.messages()):
+            if sum(message.get("event") == event for message in self.messages()) >= count:
                 return True
             time.sleep(0.01)
         return False
@@ -433,12 +559,69 @@ def test_helper_pauses_on_local_use_resumes_after_the_delay_and_exits_with_its_i
     assert remote not in kernel.grabbed
 
     kernel.emit("/dev/input/event3", [(ip.EV_REL, ip.REL_X, 2)])
-    assert helper.wait_for("paused")
+    assert helper.wait_for("paused", count=2)
     helper.close()  # Big Remote Play stopped sharing while paused
 
     assert helper.code == [0]
     assert not kernel.grabbed and helper.messages()[-1] == {"event": "resumed"}
     assert [m["event"] for m in helper.messages()].count("paused") == 2
+
+
+def test_a_signal_gives_the_devices_back(monkeypatch) -> None:
+    """The helper may run as root, so only a signal it handles releases the keys."""
+    kernel = PipeEvdev()
+    helper = Helper(monkeypatch, [keyboard(), SUNSHINE_KEYBOARD], kernel)
+    handlers, sent = {}, []
+    monkeypatch.setattr(ip.signal, "signal", lambda signum, handler: handlers.setdefault(signum, handler))
+    monkeypatch.setattr(ip.threading, "main_thread", threading.current_thread)
+    read = kernel.read
+
+    def read_then_end(fd):
+        if kernel.grabbed and not sent:
+            sent.append(True)
+            handlers[signal.SIGTERM](signal.SIGTERM, None)
+        return read(fd)
+
+    monkeypatch.setattr(kernel, "read", read_then_end)
+    helper.send({"version": 1, "delay": 30})
+    helper.start()
+    assert helper.wait_for("ready")
+    kernel.emit("/dev/input/event3", [(ip.EV_KEY, 57, 1), (ip.EV_SYN, 0, 0)])
+    assert helper.wait_for("paused")
+    kernel.emit("/dev/input/event3", [(ip.EV_KEY, 57, 0), (ip.EV_SYN, 0, 0)])
+    helper.thread.join(5)
+
+    assert set(handlers) == {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
+    assert helper.code == [0] and not kernel.grabbed
+    assert helper.messages()[-1] == {"event": "resumed"}
+    os.close(helper.write_fd)
+
+
+def test_a_device_that_vanished_before_the_wait_is_dropped(monkeypatch) -> None:
+    kernel = PipeEvdev()
+    devices = [keyboard(), mouse(), SUNSHINE_KEYBOARD]
+    helper = Helper(monkeypatch, devices, kernel)
+    monkeypatch.setattr(ip, "list_devices", lambda **_kwargs: list(devices))
+    helper.send({"version": 1, "delay": 1})
+    real_select = ip.select.select
+    broken = []
+
+    def select(watched, *rest):
+        if not broken:
+            broken.append(True)
+            devices.remove(mouse())
+            os.close(kernel.fds["/dev/input/event2"])
+        return real_select(watched, *rest)
+
+    ready = threading.Event()
+    monkeypatch.setattr(ip._Control, "first", lambda self, timeout=10.0: ready.set() or {"version": 1, "delay": 1})
+    monkeypatch.setattr(ip.select, "select", select)
+    helper.start()
+    assert ready.wait(3)
+    assert helper.wait_for("devices", count=2)
+    assert helper.messages()[-1] == {"event": "devices", "remote": 1, "local": 1}
+    helper.close()
+    assert helper.code == [0]
 
 
 def test_helper_refuses_a_bad_spec_and_missing_permission(monkeypatch) -> None:
@@ -558,7 +741,7 @@ def test_the_touchscreen_is_paused_like_the_mouse_unless_it_drives_the_controlle
     assert ip.classify(SUNSHINE_TOUCH, pause_touch=False) == "ignored"
     assert ip.classify(SUNSHINE_KEYBOARD, pause_touch=False) == "remote"  # keyboard and mouse still pause
 
-    session, kernel, _messages = session_with([keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_TOUCH])
+    session, _kernel, _messages = session_with([keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_TOUCH])
     assert "/dev/input/event29" in session.remote
     kept = ip.PrioritySession(5, evdev=FakeEvdev(), scan=lambda: [keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_TOUCH], pause_touch=False)
     kept.refresh_devices()

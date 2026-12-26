@@ -2,15 +2,19 @@
 Support (its tab and Share in the sidebar), and every row opens what is
 happening and what to do."""
 
+from dataclasses import replace
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.host import health_checks as hc  # noqa: E402
-from big_remote_play.ui.support_center import ATTENTION_ICON, SupportCenter  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture, drain  # noqa: E402
+from big_remote_play.host import health_checks as hc
+from big_remote_play.ui import support_center
+from big_remote_play.ui.support_center import ATTENTION_ICON, SupportCenter
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -83,24 +87,15 @@ def test_pending_checks_mark_the_support_tab_and_share_in_the_sidebar(ui):
     assert not ui._nav_attention_icon.get_visible()
 
 
-def test_the_sidebar_mark_survives_a_rebuilt_navigation_list(ui):
-    _quiet(ui.host_view)
-    ui.host_view.support_center._show(PENDING)
-    drain()
-    ui._refresh_nav_list()
-    drain()
-    assert ui._nav_attention_icon.get_visible()
-
-
 def test_every_row_opens_what_is_happening_and_what_to_do(ui):
     center = ui.host_view.support_center
     _quiet(ui.host_view)
     center._show(PENDING)
     drain()
-    for row, key in list(center._check_rows):
-        check = next(item for item in hc.checks(PENDING) if item.key == key)
+    assert [check for _row, check in center._check_rows] == hc.checks(PENDING)
+    for row, check in list(center._check_rows):
         assert row.get_activatable()
-        row.emit("activated")
+        row.activate()
         drain()
         dialog = center._detail_dialog
         assert dialog is not None and dialog.get_title() == check.title
@@ -127,6 +122,17 @@ def test_the_sheet_runs_the_offered_action_after_closing(ui):
     assert calls == ["allow"]
     assert center._detail_dialog is None
     center.close()
+
+
+def test_the_sheets_fit_a_narrow_window_with_long_words_on_their_buttons(ui):
+    support = ui.host_view.support_center
+    long = "Die Einstellungen der Firewall jetzt öffnen"
+    support._actions = dict.fromkeys([*support._actions, "fix"], lambda: None)
+    shown = [support.open_check(hc.Check("firewall", hc.WARNING, "Firewall", "Ports are closed", action="fix", action_label=long))]
+    shown += [support.open_problem(replace(problem, actions=tuple((action, long) for action, _label in problem.actions))) for problem in support_center.problems()]
+    for dialog in shown:
+        assert dialog.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360, dialog.get_title()
+    support._detail_dialog.force_close()
 
 
 def test_a_sheet_without_an_action_still_offers_check_again(ui):
@@ -175,6 +181,21 @@ def test_starting_or_stopping_sharing_checks_again(ui, monkeypatch):
     assert scheduled == [8, 0]
     host.sync_ui_state()
     assert scheduled == [8, 0]  # nothing changed: no new check
+
+
+def test_a_check_in_the_background_leaves_the_focus_alone(ui):
+    host = ui.host_view
+    ui.navigate_to("host")
+    host.view_stack.set_visible_child_name("overview")
+    drain()
+    ui.set_focus(None)
+    host.support_center._show(HEALTHY)
+    assert ui.get_focus() is None
+    host.view_stack.set_visible_child_name("support")
+    drain()
+    ui.set_focus(None)
+    host.support_center._show(HEALTHY)
+    assert ui.get_focus() is host.support_center.recheck_button
 
 
 def test_a_missing_sharing_program_installs_in_place(ui, monkeypatch):

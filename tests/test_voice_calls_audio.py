@@ -14,8 +14,6 @@ import subprocess
 import threading
 import time
 
-from test_audio import EASY, HDMI, MIC, SUNSHINE_STEREO_SINK, FakePulse, FakeSubscribe, Sink, Stream
-
 from big_remote_play.utils.audio import (
     CALL_MIX_SINK,
     AudioManager,
@@ -29,6 +27,7 @@ from big_remote_play.utils.audio import (
     mix_channels,
     parse_pw_dump,
 )
+from test_audio import EASY, HDMI, MIC, SUNSHINE_STEREO_SINK, FakePulse, FakeSubscribe, Sink, Stream
 
 CALL = {"application.name": "Fluxer", "application.process.binary": "fluxer", "pipewire.access.portal.app_id": "app.fluxer.Fluxer", "node.name": "Fluxer", "object.id": "151"}
 GAME = {"application.name": "Game", "application.process.binary": "game", "node.name": "game", "object.id": "160"}
@@ -130,13 +129,12 @@ class FakePipeWire(FakePulse):
         if args[:2] == ["load-module", "module-null-sink"] and f"sink_name={CALL_MIX_SINK}" in args:
             token = re.search(r"big-remote-play\.owner=([0-9a-f]+)", " ".join(args)).group(1)
             self.sinks.append(Sink(CALL_MIX_SINK, "Big Remote Play", {"big-remote-play.owner": token}))
-        if args[:1] == ["unload-module"] and not any(f"sink_name={CALL_MIX_SINK}" in m[2] for m in self.modules):
-            if any(s.name == CALL_MIX_SINK for s in self.sinks):
-                self.sinks = [s for s in self.sinks if s.name != CALL_MIX_SINK]
-                self.id_links = {}
-                for capture in self.capture:  # what the session manager does: some monitor
-                    if capture.target == f"{CALL_MIX_SINK}.monitor":
-                        capture.target = f"{self.default_sink}.monitor"
+        if args[:1] == ["unload-module"] and not any(f"sink_name={CALL_MIX_SINK}" in m[2] for m in self.modules) and any(s.name == CALL_MIX_SINK for s in self.sinks):
+            self.sinks = [s for s in self.sinks if s.name != CALL_MIX_SINK]
+            self.id_links = {}
+            for capture in self.capture:  # what the session manager does: some monitor
+                if capture.target == f"{CALL_MIX_SINK}.monitor":
+                    capture.target = f"{self.default_sink}.monitor"
         return result
 
 
@@ -366,6 +364,62 @@ def test_recovery_removes_a_mix_left_by_a_crashed_window_when_not_sharing(tmp_pa
     assert ("7", "module-loopback", "source=mic sink=hw latency_msec=20") in pulse.modules
 
 
+def test_only_a_module_with_our_token_is_unloaded():
+    pulse = FakePipeWire()
+    manager = AudioManager(runner=pulse)
+    index = manager.create_call_mix("a" * 16, "", "Mix")
+    assert index
+    assert manager.unload_owned_module("7", "a" * 16) is False
+    assert manager.unload_owned_module(index, "b" * 16) is False
+    assert len(pulse.modules) == 2
+    assert manager.unload_owned_module(index, "a" * 16) is True
+    assert [module[0] for module in pulse.modules] == ["7"]
+
+
+def test_links_of_the_person_into_the_mix_are_kept(tmp_path):
+    pulse = FakePipeWire()
+    call_through_effects(pulse)
+    routing = session(pulse, tmp_path)
+    routing.begin(AudioManager(runner=pulse).snapshot())
+    pulse.sunshine_starts_session(host_audio=True)
+    routing.reconcile()
+    theirs = (pulse.port_id("Fluxer:output_FL"), pulse.port_id(f"{CALL_MIX_SINK}:playback_FL"), "")
+    pulse.id_links[9000] = theirs
+
+    routing.reconcile()
+
+    assert pulse.id_links[9000] == theirs
+
+
+def test_an_output_of_another_program_with_our_name_is_not_used(tmp_path):
+    pulse = FakePipeWire()
+    call_through_effects(pulse)
+    pulse.sinks.append(Sink(CALL_MIX_SINK, "Someone else's", {"factory.name": "support.null-audio-sink"}))
+    routing = session(pulse, tmp_path)
+    routing.begin(AudioManager(runner=pulse).snapshot())
+    pulse.sunshine_starts_session(host_audio=True)
+
+    status = routing.reconcile()
+
+    assert not pulse.mix_inputs() and pulse.capture[0].target == f"{HDMI}.monitor"
+    assert status.calls_kept_out == ()
+
+
+def test_a_monitor_is_never_linked_as_the_microphone(tmp_path):
+    pulse = FakePipeWire()
+    pulse.playback = [Stream(HDMI, dict(GAME))]
+    pulse.default_source = f"{HDMI}.monitor"
+    pulse.mics = [(f"{HDMI}.monitor", "Monitor")]  # PipeWire has a node of that name too
+    routing = session(pulse, tmp_path, send_microphone=True)
+    routing.begin(AudioManager(runner=pulse).snapshot())
+    pulse.sunshine_starts_session(host_audio=True)
+
+    status = routing.reconcile()
+
+    assert status.microphone_in_mix == ""
+    assert not [ports for ports in pulse.mix_inputs() if ports[0].startswith(f"{HDMI}.monitor:")]
+
+
 def test_mix_description_cannot_break_the_module_arguments():
     calls = []
 
@@ -564,3 +618,17 @@ def test_a_watcher_can_be_asked_to_check_again():
         time.sleep(0.01)
     watcher.stop()
     assert len(calls) > first
+
+
+def test_only_marked_outputs_are_removed_at_the_start():
+    """An output of the same name that this program did not make is the person's own."""
+    marked = f"sink_name={CALL_MIX_SINK} sink_properties=big-remote-play.owner=ab12"
+    listed = f"7\tmodule-null-sink\tsink_name={CALL_MIX_SINK}\t\n8\tmodule-null-sink\t{marked}\t\n9\tmodule-null-sink\tsink_name=other\t\n"
+    unloaded = []
+
+    def run(argv, **_kwargs):
+        if argv[1] == "unload-module":
+            unloaded.append(argv[2])
+        return subprocess.CompletedProcess(argv, 0, listed if argv[1] == "list" else "", "")
+
+    assert AudioManager(runner=run).unload_call_mixes() == ["8"] == unloaded

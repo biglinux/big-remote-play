@@ -27,7 +27,7 @@ def warning(message: str) -> None:
 def text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
-    except Exception as exc:
+    except (OSError, UnicodeError) as exc:
         error(f"cannot read {path.relative_to(ROOT)}: {exc}")
         return ""
 
@@ -58,7 +58,9 @@ try:
     metadata = tomllib.loads(text(ROOT / "pyproject.toml"))
     project = metadata["project"]
     version = str(project["version"])
-except Exception as exc:
+    if version != "0.0.0":
+        error(f"pyproject.toml carries the version {version}: a build that was stopped left its date in the checkout; restore the stamped files")
+except (tomllib.TOMLDecodeError, KeyError, TypeError) as exc:
     error(f"invalid pyproject.toml/project metadata: {exc}")
     project = {}
     version = ""
@@ -171,7 +173,7 @@ for path in desktop_files:
                 error(f"{path.relative_to(ROOT)}: missing {key}")
         if entry.get("Type") != "Application":
             error(f"{path.relative_to(ROOT)}: Type must be Application")
-    except Exception as exc:
+    except (configparser.Error, KeyError) as exc:
         error(f"invalid desktop entry {path.relative_to(ROOT)}: {exc}")
 if not desktop_files:
     error("no desktop entry found")
@@ -214,11 +216,11 @@ markdown_paths = [
 for path in markdown_paths:
     if not path.is_file():
         continue
-    for target in link_rx.findall(text(path)):
-        target = target.strip().split()[0].strip("<>")
-        if target.startswith(("http://", "https://", "mailto:", "#")):
+    for link in link_rx.findall(text(path)):
+        address = link.strip().split()[0].strip("<>")
+        if address.startswith(("http://", "https://", "mailto:", "#")):
             continue
-        target = target.split("#", 1)[0]
+        target = address.split("#", 1)[0]
         if not target:
             continue
         resolved = (path.parent / target).resolve()

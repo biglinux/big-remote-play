@@ -1,19 +1,18 @@
-"""One installation at a time, visible from every page that needs one.
-
-Reported on 2026-11-17: Headscale → Install Headscale → Install and continue
-failed (PolicyKit authentication failed for `pamac install headscale`); the page
-then only said "Another installation is running", had no technical details and
-never offered the button again.
-"""
+"""One installation at a time, visible from every page that needs one."""
 
 from __future__ import annotations
 
 import pytest
 
 pytest.importorskip("gi")
+import gi
 
-from big_remote_play.ui import dependency_installer as installer  # noqa: E402
-from big_remote_play.utils import dependencies  # noqa: E402
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
+
+from big_remote_play.ui import dependency_installer as installer
+from big_remote_play.utils import dependencies
+from test_sunshine_settings_page import wait_for
 
 
 def _states(installed: bool):
@@ -61,3 +60,66 @@ def test_what_another_page_installed_is_seen_here(fake):
     installer._SESSION.finish("ok")
     assert page.ready
     page.close()
+
+
+def test_a_system_without_a_package_manager_can_look_again(fake):
+    page = installer.ComponentChecklist(["headscale_server"])
+    page._installed(None, ["headscale_server"])
+    assert "headscale" in page.status.get_label()
+    assert page.button.get_visible() and page.button.get_sensitive() and page.button_label.get_label() == "Check again"
+    fake["installed"] = True  # installed by hand meanwhile
+    page.button.emit("clicked")
+    assert page.ready
+    page.close()
+
+
+def test_a_computer_that_could_not_be_checked_is_not_ready_and_can_be_checked_again(fake, monkeypatch):
+    look = dependencies._AUDIT
+    monkeypatch.setattr(dependencies, "_AUDIT", lambda ids: [])
+    ready = []
+    page = installer.ComponentChecklist(["headscale_server"], on_ready=lambda: ready.append(True))
+    assert not page.ready and "could not be checked" in page.heading.get_label()
+    assert page.button.get_sensitive() and page.button_label.get_label() == "Check again"
+    monkeypatch.setattr(dependencies, "_AUDIT", look)
+    page.button.emit("clicked")
+    assert page.button_label.get_label() == "Install what's needed" and not page._look_again
+    page.close()
+
+
+def test_an_installation_that_broke_can_be_tried_again(fake, monkeypatch):
+    def breaks(_plan, **_kwargs):
+        raise OSError("no such program")
+
+    plan = dependencies.InstallPlan("pamac", ("pamac",), ("headscale_server",), ("headscale",), ())
+    monkeypatch.setattr(dependencies, "_PLAN", lambda ids: plan)
+    monkeypatch.setattr(dependencies, "_RUN", breaks)
+    page = installer.ComponentChecklist(["headscale_server"])
+    page.button.emit("clicked")
+    wait_for(lambda: not page.busy)
+    assert page.status.get_label().startswith("The installation did not finish.")
+    assert page.button.get_sensitive() and page.button_label.get_label() == "Try again"
+    page.close()
+
+
+def test_the_sentence_about_another_installation_ends_with_it(fake):
+    page = installer.ComponentChecklist(["headscale_server"])
+    installer._SESSION.begin()
+    assert page.status.get_visible()
+    installer._SESSION.finish("ok")  # of something this page does not need
+    assert not page.status.get_visible() and page.button.get_visible()
+    page.close()
+
+
+def test_the_dialog_fits_a_low_window():
+    dialog = installer.InstallDialog(["moonlight", "sunshine", "headscale_server"], title="Get ready", description="Needed to play " * 20)
+    assert dialog.get_child().measure(Gtk.Orientation.VERTICAL, 360)[0] <= 300
+    dialog.checklist.close()
+
+
+def test_the_dialog_has_no_close_button_while_it_installs():
+    dialog = installer.InstallDialog(["moonlight"], title="Get ready", description="Needed to play")
+    for busy in (True, False):
+        dialog.checklist._set_busy(busy)
+        assert dialog.get_can_close() is not busy
+        assert dialog._header.get_show_end_title_buttons() is not busy
+    dialog.checklist.close()

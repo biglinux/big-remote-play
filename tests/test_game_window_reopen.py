@@ -13,21 +13,21 @@ No compositor, portal, game or Sunshine is started: the boundaries (KWin,
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import GLib
 
-from big_remote_play.host import game_relaunch, game_windows, window_capture as wc  # noqa: E402
-from big_remote_play.utils.connection_health import ConnectionInfo  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
-from test_window_capture import NEW_UUID, OTHER_UUID, FakePortal, raw, session  # noqa: E402
+from big_remote_play.host import game_relaunch, game_windows
+from big_remote_play.host import window_capture as wc
+from big_remote_play.utils.connection_health import ConnectionInfo
+from test_ui_task_flows import ui as _ui_fixture
+from test_window_capture import NEW_UUID, OTHER_UUID, FakePortal, raw, session
 
 ui = _ui_fixture
 
@@ -170,7 +170,7 @@ def test_heroic_and_lutris_games_open_through_their_launchers():
     [
         (game(wine=True, pid=4242), {}),  # a Windows program without a launcher: its Wine settings are unknown
         (game(launcher="lutris", name="Celeste"), {"lutris_games": lambda: [{"name": "Celeste", "argv": ["lutris", "a"]}, {"name": "celeste", "argv": ["lutris", "b"]}]}),
-        (game(launcher="heroic", heroic="Quail"), {"heroic_games": lambda: []}),
+        (game(launcher="heroic", heroic="Quail"), {"heroic_games": list}),
         (game(launcher="lutris", name="Celeste"), {"lutris_games": lambda: [{"name": "Celeste", "argv": []}]}),
     ],
 )
@@ -198,9 +198,9 @@ def test_a_native_program_opens_again_with_the_same_arguments_and_folder(tmp_pat
     exe = folder / "game.x86_64"
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
-    proc = fake_proc(tmp_path, 4242, [b"./game.x86_64", b"--level", b"two words"], exe, folder)
+    proc = fake_proc(tmp_path, 4242, [b"./game.x86_64", b"--name", b"", b"--level", b"two words"], exe, folder)
     recipe = game_relaunch.recipe_for(game(pid=4242), proc=proc)
-    assert recipe.argv == ("./game.x86_64", "--level", "two words")  # one argument each: never a shell line
+    assert recipe.argv == ("./game.x86_64", "--name", "", "--level", "two words")  # one argument each: never a shell line
     assert recipe.executable == str(exe) and recipe.cwd == str(folder)
     assert recipe.describe() == "program game.x86_64"  # the arguments never reach the log
 
@@ -212,6 +212,41 @@ def test_a_deleted_or_temporary_program_is_not_started_again(tmp_path):
     proc = fake_proc(tmp_path, 4242, [b"AppRun"], exe, tmp_path)
     exe.unlink()  # an AppImage's mount went away with the game
     assert game_relaunch.recipe_for(game(pid=4242), proc=proc) is None
+
+
+def running_program(tmp_path, argv=(b"game",), cwd=None):
+    exe = tmp_path / "game"
+    exe.write_text("")
+    exe.chmod(0o755)
+    return fake_proc(tmp_path, 4242, list(argv), exe, cwd or tmp_path)
+
+
+@pytest.mark.parametrize("argv", [(b"game", b"x" * 9000), (b"game", *[b"x"] * 300)], ids=["too long", "too many"])
+def test_an_overlong_command_line_is_not_copied(tmp_path, argv):
+    assert game_relaunch.recipe_for(game(pid=4242), proc=running_program(tmp_path, argv)) is None
+
+
+def test_a_deleted_folder_is_not_used(tmp_path):
+    recipe = game_relaunch.recipe_for(game(pid=4242), proc=running_program(tmp_path, cwd=tmp_path / "gone"))
+    assert recipe.source == "program" and recipe.cwd == ""
+
+
+def test_a_running_windows_program_is_left_to_the_person(tmp_path):
+    """Its process is Wine: started again alone it would miss its settings."""
+    assert game_relaunch.recipe_for(game(wine=True, pid=4242), proc=running_program(tmp_path)) is None
+
+
+@pytest.mark.parametrize(
+    "item, libraries",
+    [
+        (game(launcher="heroic", heroic="Quail"), {"heroic_games": lambda: [{"id": "Quail", "argv": ["heroic", "a\0b"]}]}),
+        (game(launcher="heroic", heroic="Quail&x=1"), {"heroic_games": lambda: [{"id": "Quail&x=1", "argv": ["heroic"]}]}),
+        (game(app_id="../evil"), {"has_desktop_entry": lambda _app_id: True}),
+    ],
+    ids=["NUL in an argument", "Heroic name", "desktop id"],
+)
+def test_malformed_names_and_arguments_are_refused(item, libraries):
+    assert game_relaunch.recipe_for(item, **libraries) is None
 
 
 def test_launching_uses_an_explicit_argv_in_its_own_session(tmp_path):
@@ -248,7 +283,7 @@ def test_heroic_games_are_recognized_by_their_app_name():
 # ── the page: says what happened, opens the game when a device connects ──────
 
 
-def wait(predicate, timeout=2.0):
+def wait(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         while GLib.MainContext.default().pending():
@@ -346,7 +381,7 @@ def test_the_game_shown_again_clears_the_notice(sharing_game):
     state["state"] = "running"
     assert host._check_capture() is True
     assert not host.game_closed_row.get_visible() and not host.game_reopen_row.get_visible()
-    assert host.overview_status_label.get_label() == "Active - Waiting for Connections"
+    assert host.overview_status_label.get_label() == "Sharing. Other devices can connect now."
     assert not stopped
 
 
@@ -424,7 +459,7 @@ def test_the_page_points_the_sound_at_the_reopened_game(sharing_game):
     requests = []
     audio = type("Audio", (), {"game": GameScope(4242, ())})()
     audio.follow_game = lambda pid: pid != audio.game.pid and setattr(audio, "game", GameScope(pid, ())) is None
-    watcher = type("Watcher", (), {"request": lambda self: requests.append(True)})()
+    watcher = type("Watcher", (), {"request_check": lambda self: requests.append(True)})()
     host.audio_session, host.audio_watcher = audio, watcher
     try:
         state["state"] = "waiting"

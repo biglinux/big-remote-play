@@ -77,6 +77,12 @@ class Scene:
             handle.write(text)
 
 
+def test_a_long_log_is_read_from_its_end(tmp_path):
+    log = tmp_path / "sunshine.log"
+    log.write_text(CONNECT + "x" * 79 + "\n" + ("y" * 79 + "\n") * 14_000 + START)  # over 1 MB after an old session
+    assert LogReader(log).poll() == 0
+
+
 def test_a_device_is_connected_only_while_its_session_is_active(tmp_path):
     scene = Scene(tmp_path)
     scene.ss_output = SS_HANDSHAKE

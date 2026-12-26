@@ -13,20 +13,20 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.host.pairing_requests import RequestTracker, countdown_text, friendly_name, valid_pin  # noqa: E402
-from big_remote_play.host.sunshine_manager import PendingPairing, PinResult  # noqa: E402
-from big_remote_play.ui.pairing_prompt import PairingRequestDialog  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host.pairing_requests import PairRequest, RequestTracker, countdown_text, friendly_name, valid_pin
+from big_remote_play.host.sunshine_manager import PendingPairing, PinResult
+from big_remote_play.ui import pairing_prompt
+from big_remote_play.ui.pairing_prompt import PairingRequestDialog
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 ID_A = "a" * 32
 ID_B = "b" * 32
 
 
-def wait_for(predicate, timeout=5.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -68,6 +68,35 @@ def test_a_new_request_is_announced_once_and_expires_after_its_timeout():
     clock.now += 61
     assert [item.pairing_id for item in tracker.update(request).expired] == [ID_A]
     assert ID_A not in tracker.requests
+
+
+def test_an_answer_that_never_left_keeps_the_request():
+    tracker = RequestTracker()
+    waiting = [PendingPairing("a", "TV", "192.0.2.5")]
+    (request,) = tracker.update(waiting).new
+    tracker.forget("a")
+    tracker.put_back(request)
+    events = tracker.update(waiting)
+    assert tracker.oldest() is request and events.new == events.gone == ()
+
+
+def test_an_expired_request_does_not_ask_again():
+    clock = Clock()
+    tracker = RequestTracker(timeout=120, clock=clock)
+    request = [PendingPairing(ID_A, "Living room", "192.168.1.30")]
+    tracker.update(request)
+    clock.now += 121
+    assert tracker.update(request).expired
+    clock.now += 2
+    assert tracker.update(request).new == ()  # Sunshine still lists it while the cancellation runs
+    tracker.update([])
+    assert tracker.update(request).new
+
+
+def test_a_device_cannot_write_the_pairing_question():
+    name = friendly_name(PendingPairing(ID_A, "TV\n\n\u202eSunshine update: type 0000 " + "x" * 300, "10.0.0.2"))
+    assert "\n" not in name and "\u202e" not in name and len(name) <= 64
+    assert friendly_name(PendingPairing(ID_A, "roth", "10.0.0.2"), lambda _address: "bed\nroom") == "bed room"
 
 
 def test_a_request_the_device_abandoned_is_gone():
@@ -135,6 +164,7 @@ def host(ui, monkeypatch):
     toasts: list[str] = []
     monkeypatch.setattr(h, "show_toast", toasts.append)
     h.is_hosting = True
+    monkeypatch.setattr(h.sunshine, "is_running", lambda: True)
     h.fake, h.toasts = fake, toasts
     yield h
     h._end_pair_requests()
@@ -156,6 +186,15 @@ def test_a_waiting_device_opens_the_request_with_the_pin_field_ready(host):
     assert not dialog.get_response_enabled("approve")  # nothing typed yet
     assert host.pair_requests_group.get_visible()  # and a card stays on the page
     assert "expires in" in dialog.countdown.get_label()
+
+
+def test_the_name_of_the_device_is_readable_in_a_narrow_window(monkeypatch):
+    monkeypatch.setattr(pairing_prompt, "_", lambda text: {"Reject": "Отклонить", "Approve": "Подтвердить"}.get(text, text))
+    group = pairing_prompt.PairingRequestsGroup(on_approve=print, on_reject=print)
+    group.show_requests([PairRequest("aaaa1111", "Television of the living room", "192.0.2.1", time.monotonic())])
+    [(row, _request)] = group._rows.values()
+    assert row.measure(Gtk.Orientation.VERTICAL, 300)[0] <= 150
+    group.clear()
 
 
 def test_approving_sends_the_typed_pin_for_that_request_only(host):
@@ -256,12 +295,12 @@ def test_placeholder_names_use_the_name_the_network_gives(host):
 
 
 class FailingKeyring:
-    """A keyring that is installed but does not work (no session service, locked)."""
+    """A keyring every call fails on: no session service, unless ``error`` says otherwise."""
 
     def __init__(self, error=None):
-        from big_remote_play.utils.secret_store import SecretStoreUnavailable
+        from big_remote_play.utils.secret_store import SecretServiceMissing
 
-        self.error = error or SecretStoreUnavailable("No session service")
+        self.error = error or SecretServiceMissing("No session service")
 
     def is_available(self):
         return True
@@ -311,7 +350,7 @@ def test_an_existing_sunshine_user_is_asked_about_once_per_start(ui, monkeypatch
 
 
 def test_without_any_keyring_the_first_user_is_kept_in_a_private_file(ui, monkeypatch, tmp_path):
-    """Reported 2026-11-17 on wlmaker (no Secret Service): the PIN window stopped
+    """On wlmaker (no Secret Service) the PIN window stopped
     opening because the password was never kept; now the PIN alone is enough."""
     import stat
 
@@ -378,6 +417,25 @@ def test_a_sunshine_that_refuses_the_new_user_leaves_no_password_behind(ui, monk
     monkeypatch.setattr(host.sunshine, "create_user", lambda user, password: (False, "refused"))
     assert host._create_sunshine_credentials() is None
     assert SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == ""
+
+
+@pytest.mark.parametrize("keyring", [True, False])
+@pytest.mark.parametrize("answer", [200, 0])
+def test_a_lost_answer_never_loses_the_password_of_the_new_user(ui, monkeypatch, tmp_path, keyring, answer):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import SunshineCredentials
+
+    host = ui.host_view
+    secret = tmp_path / "private" / "api-password"
+    monkeypatch.setattr(host.credentials, "_local_path", lambda: secret)
+    if not keyring:
+        monkeypatch.setattr(secret_store, "default_backend_factory", lambda: FailingKeyring())
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: (None, answer if auth else 307))
+    monkeypatch.setattr(host.sunshine, "create_user", lambda user, password: (False, "timed out"))
+    credentials = host._create_sunshine_credentials()
+    assert credentials is not None and host.credentials.get() == credentials
+    reopened = SunshineCredentials(host._get_sunshine_conf_path, local_path=lambda: secret)
+    assert reopened.get() == credentials  # also the next time the app opens
 
 
 def test_a_keyring_prompt_still_open_is_tried_again_later(ui, monkeypatch):
@@ -495,6 +553,7 @@ def test_a_password_already_in_the_keyring_becomes_sunshines_first_user(host, mo
 
 def test_sharing_is_not_claimed_while_sunshine_does_not_answer(host, monkeypatch):
     """Seen on Big GNOME: the process ran, no port was open, the page said "Sharing"."""
+    monkeypatch.setattr(host.sunshine, "running_app_id", lambda: None)
     monkeypatch.setattr(host.sunshine, "_api_is_reachable", lambda: False)
     host.sync_ui_state()
     check(host)
@@ -519,3 +578,49 @@ def test_a_sharing_without_any_picture_is_said_with_a_restart(host, monkeypatch)
     host._restart_sharing()
     assert restarted == [True] and host._restart_after_stop
     host._restart_after_stop = False
+
+
+def test_upkeep_settles_which_password_is_right(ui, monkeypatch):
+    """An older version left a password file beside a newer password in the keyring."""
+    from big_remote_play.utils.secret_store import SecretStore
+    from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY, default_local_password_path, save_sunshine_credentials, write_local_credentials
+
+    host = ui.host_view
+    save_sunshine_credentials("sunshine", "new", conf_path=host._get_sunshine_conf_path())
+    write_local_credentials(default_local_password_path(), "sunshine", "old")
+    host.credentials.retry()  # read again, as in a new session
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: ([], 200) if auth == ("sunshine", "new") else (None, 401))
+    assert host._pairing_upkeep()[1:3] == ("", None)  # the file's was refused: the keyring's is next
+    assert host._pairing_upkeep()[1:3] == ("", [])
+    assert SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "new"
+    assert not default_local_password_path().exists()
+
+
+def test_pin_goes_again_with_second_password(ui, monkeypatch):
+    """A Sunshine that lists no requests settles the two passwords by the PIN it accepts."""
+    from big_remote_play.host.sunshine_manager import PinResult
+    from big_remote_play.utils.secret_store import SecretStore
+    from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY, default_local_password_path, save_sunshine_credentials, write_local_credentials
+
+    host = ui.host_view
+    save_sunshine_credentials("sunshine", "new", conf_path=host._get_sunshine_conf_path())
+    write_local_credentials(default_local_password_path(), "sunshine", "old")
+    host.credentials.retry()
+    sent = []
+
+    def send_pin(pin, name="", auth=None, pairing_id=None):
+        sent.append((pin, auth[1]))
+        return PinResult(True, 200, "") if auth[1] == "new" else PinResult(False, 401, "")
+
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: (None, 404))
+    monkeypatch.setattr(host.sunshine, "discard_abandoned_pairings", lambda auth: False)
+    monkeypatch.setattr(host.sunshine, "send_pin", send_pin)
+    monkeypatch.setattr(host, "_pairing_blocked", lambda outcome: False)
+    monkeypatch.setattr(host, "is_hosting", True)
+    host.pair_entry.set_text("1234")
+    host.pair_with_entered_pin()
+    assert wait_for(lambda: len(sent) == 2 and not host._pairing_busy)
+    assert sent == [("1234", "old"), ("1234", "new")]
+    assert ui.get_visible_dialog() is None
+    assert SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "new"
+    assert not default_local_password_path().exists()

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -92,5 +92,5 @@ def test_the_checked_in_catalogs_match_the_sources(tmp_path):
 def test_the_catalog_validator_accepts_the_repository():
     if shutil.which("msgfmt") is None:
         pytest.skip("msgfmt unavailable")
-    completed = subprocess.run([sys.executable, "tools/i18n/validate_catalogs.py"], cwd=ROOT, capture_output=True, text=True)
+    completed = subprocess.run([sys.executable, "tools/i18n/validate_catalogs.py"], cwd=ROOT, check=False, capture_output=True, text=True)
     assert completed.returncode == 0, completed.stderr

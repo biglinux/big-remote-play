@@ -22,15 +22,14 @@ address instead of guessing one.
 
 from __future__ import annotations
 
-from collections import Counter
-
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
 import os
-from pathlib import Path
 import re
 import subprocess
 import time
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
 from big_remote_play.utils.connection_health import valid_address

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 import gzip
 import importlib
 import os
-from pathlib import Path
 import re
 import tarfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any, Iterator
+from typing import Any
 
 from build_version import build_version
 
@@ -166,15 +167,18 @@ def _strip_sdist_compatibility_copy(archive: Path) -> None:
         temporary_path = Path(temporary.name)
 
     try:
-        with tarfile.open(archive, mode="r:gz") as source, temporary_path.open("wb") as raw:
-            with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=gzip_mtime) as compressed:
-                with tarfile.open(fileobj=compressed, mode="w|", format=tarfile.PAX_FORMAT) as target:
-                    for member in source:
-                        if member.name == "pyproject.toml.orig" or member.name.endswith("/pyproject.toml.orig"):
-                            removed += 1
-                            continue
-                        payload = source.extractfile(member) if member.isfile() else None
-                        target.addfile(member, payload)
+        with (
+            tarfile.open(archive, mode="r:gz") as source,
+            temporary_path.open("wb") as raw,
+            gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=gzip_mtime) as compressed,
+            tarfile.open(fileobj=compressed, mode="w|", format=tarfile.PAX_FORMAT) as target,
+        ):
+            for member in source:
+                if member.name == "pyproject.toml.orig" or member.name.endswith("/pyproject.toml.orig"):
+                    removed += 1
+                    continue
+                payload = source.extractfile(member) if member.isfile() else None
+                target.addfile(member, payload)
 
         if removed > 1:
             raise RuntimeError(f"source distribution contains {removed} pyproject.toml.orig entries")

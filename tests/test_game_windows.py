@@ -19,7 +19,7 @@ UUID = "{11111111-2222-3333-4444-555555555555}"
 
 
 def uuid(n: int) -> str:
-    return "{%08d-2222-3333-4444-555555555555}" % n
+    return f"{{{n:08d}-2222-3333-4444-555555555555}}"
 
 
 def window(n: int, pid: int, *, title: str = "", app_id: str = "", **extra) -> RawWindow:
@@ -48,7 +48,7 @@ GAME_EXE = proc(
 STEAM_NAMES = {"750920": "Shadow of the Tomb Raider"}
 
 
-def build(raw, read, table=lambda: [], **kwargs):
+def build(raw, read, table=list, **kwargs):
     kwargs.setdefault("own_pid", OWN_PID)
     return gw.build_game_windows(raw, read=read, table=table, **kwargs)
 
@@ -294,6 +294,6 @@ def test_sunshine_version_is_read_from_its_own_output():
         return subprocess.CompletedProcess(argv, 0, "[2026-09-30 14:33:13.188]: Info: Sunshine version: 2026.914.233613 commit: 63d35f7\n", "")
 
     assert gw.sunshine_version(which=lambda name: f"/usr/bin/{name}", run=run) == (2026, 914)
-    old = lambda argv, **kwargs: subprocess.CompletedProcess(argv, 0, "", "Info: Sunshine version: v2025.924.154138\n")  # noqa: E731
+    old = lambda argv, **kwargs: subprocess.CompletedProcess(argv, 0, "", "Info: Sunshine version: v2025.924.154138\n")
     assert gw.sunshine_version(which=lambda name: "/usr/bin/sunshine", run=old) == (2025, 924)
     assert gw.sunshine_version(which=lambda name: None) is None

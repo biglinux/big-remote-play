@@ -14,8 +14,8 @@ gi.require_version("Gtk", "4.0")
 from big_remote_play.host.connection_notices import MAX_NAME_LENGTH, ConnectionNotices, clean_name, session_key
 from big_remote_play.host.sunshine_sessions import SessionTracker
 from big_remote_play.utils.connection_health import ConnectionInfo, Transport
-
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: F401
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -102,10 +102,7 @@ def test_the_monitor_marks_a_session_without_a_found_name(ui, monkeypatch):
     monkeypatch.setattr(monitor, "_session_details", lambda session, newest: ("", ()))
     monkeypatch.setattr(monitor, "_transport", lambda address, now: Transport.LOCAL)
     monkeypatch.setattr(monitor_module, "ping_once", lambda address: None)
-    while not monitor._data_queue.empty():
-        monitor._data_queue.get_nowait()
-    monitor._fetch_and_process_data()
-    named, unnamed = monitor._data_queue.get_nowait()
+    named, unnamed = monitor._measure()
     assert named.name_known and named.device_name == "Living Room TV"
     assert not unnamed.name_known and unnamed.device_name  # still labelled on screen
     assert [notice.device_name for notice in ConnectionNotices().update([named, unnamed])] == ["Living Room TV", ""]
@@ -121,7 +118,7 @@ def test_sessions_already_playing_when_watching_began_are_not_announced():
 
 def test_untrusted_names_are_one_short_plain_line():
     assert clean_name("TV\nIP: 10.0.0.1\x07") == "TV IP: 10.0.0.1"
-    assert clean_name("‮evil​ name") == "evil name"  # bidirectional override and zero-width space dropped
+    assert clean_name("\u202eevil\u200b name") == "evil name"  # bidirectional override and zero-width space dropped
     assert clean_name("<b>TV</b>") == "<b>TV</b>"  # kept as text; the title is never markup
     assert len(clean_name("x" * 500)) == MAX_NAME_LENGTH
     assert clean_name(None) == "" and clean_name(42) == ""

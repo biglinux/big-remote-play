@@ -9,19 +9,20 @@ device by itself.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 import time
+from collections.abc import Callable, Iterable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.host.pairing_requests import PairRequest, countdown_text, valid_pin
 from big_remote_play.utils.i18n import _
+from big_remote_play.utils.icons import create_icon_widget
 
-from .components import set_row_icon
+from .components import WrapRow, weakly, wrapping_button
 
 
 class PairingRequestDialog(Adw.AlertDialog):
@@ -45,14 +46,13 @@ class PairingRequestDialog(Adw.AlertDialog):
         self.entry.set_input_purpose(Gtk.InputPurpose.DIGITS)
         self.entry.add_css_class("brp-code-entry")
         self.entry.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("The four digits shown by Moonlight on the other computer.")])
-        self.entry.connect("changed", lambda _entry: self._validate())
-        self.entry.connect("entry-activated", lambda _entry: self._approve_from_keyboard())
+        self.entry.connect("changed", weakly(self._validate))
+        self.entry.connect("entry-activated", weakly(self._approve_from_keyboard))
         group.add(self.entry)
         box.append(group)
-        self.error = Gtk.Label(label=_("The PIN has four digits, as shown on the other computer."), xalign=0, wrap=True, visible=False)
+        self.error = Gtk.Label(label=_("The PIN has four digits, as shown on the other computer."), xalign=0, wrap=True, visible=False, accessible_role=Gtk.AccessibleRole.ALERT)
         self.error.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self.error.add_css_class("error")
-        self.error.set_accessible_role(Gtk.AccessibleRole.ALERT)
         box.append(self.error)
         self.countdown = Gtk.Label(xalign=0, wrap=True)
         self.countdown.add_css_class("caption")
@@ -137,7 +137,7 @@ class PairingRequestsGroup(Adw.PreferencesGroup):
         self._on_approve = on_approve
         self._on_reject = on_reject
         self._clock = clock
-        self._rows: dict[str, tuple[Adw.ActionRow, PairRequest]] = {}
+        self._rows: dict[str, tuple[WrapRow, PairRequest]] = {}
         self._timer = 0
         self.set_visible(False)
 
@@ -150,20 +150,15 @@ class PairingRequestsGroup(Adw.PreferencesGroup):
         for pairing_id, request in sorted(wanted.items(), key=lambda item: item[1].first_seen):
             if pairing_id in self._rows:
                 continue
-            row = Adw.ActionRow(title=_("{name} wants to connect").format(name=request.name), use_markup=False)
-            row.set_title_lines(0)
-            row.set_subtitle_lines(0)
-            set_row_icon(row, "brp-computer-symbolic")
-            reject = Gtk.Button(label=_("Reject"), valign=Gtk.Align.CENTER)
+            reject = wrapping_button(_("Reject"))
             reject.add_css_class("flat")
-            reject.connect("clicked", lambda _button, item=request: self._on_reject(item))
-            approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
+            reject.connect("clicked", lambda _button, answer=self._on_reject, item=request: answer(item))
+            approve = wrapping_button(_("Approve"))
             approve.add_css_class("suggested-action")
             approve.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Type the PIN shown on {name}").format(name=request.name)])
-            approve.connect("clicked", lambda _button, item=request: self._on_approve(item))
-            row.add_suffix(reject)
-            row.add_suffix(approve)
-            row.set_activatable_widget(approve)
+            approve.connect("clicked", lambda _button, answer=self._on_approve, item=request: answer(item))
+            icon = create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon")
+            row = WrapRow(_("{name} wants to connect").format(name=request.name), "", icon, [reject, approve])
             self.add(row)
             self._rows[pairing_id] = (row, request)
         self.set_visible(bool(self._rows))

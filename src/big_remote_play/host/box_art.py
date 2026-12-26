@@ -1,8 +1,7 @@
 """Box art Moonlight shows for each entry: real game covers and drawn entry art.
 
-Reported on 2026-11-17 (phone screenshot): Desktop Low and the three screen
-entries all showed Sunshine's generic "DESKTOP" picture, so nobody could tell
-them apart, and games showed only their names.
+Without it Sunshine gives the same "DESKTOP" picture to every ready-made entry,
+and Moonlight shows only the name of a game.
 
 - Games: the cover the launcher already keeps on this computer, converted to
   PNG (Sunshine accepts nothing else). Steam's library cache
@@ -22,13 +21,13 @@ instead of keeping a cached one. Runs on worker threads (no GTK widgets).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 import hashlib
 import json
 import logging
 import math
-from pathlib import Path
 import re
+from collections.abc import Callable, Iterable
+from pathlib import Path
 
 from big_remote_play import paths
 
@@ -182,7 +181,7 @@ def _pixbuf(path: Path, width: int, height: int):
     import gi
 
     gi.require_version("GdkPixbuf", "2.0")
-    from gi.repository import GdkPixbuf  # type: ignore
+    from gi.repository import GdkPixbuf
 
     return GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), width, height, True)
 
@@ -215,11 +214,10 @@ def game_cover(game_key: str, home: Path | None = None) -> str:
         return str(target)
     try:
         import cairo
-
         import gi
 
         gi.require_version("GdkPixbuf", "2.0")
-        from gi.repository import GdkPixbuf  # type: ignore
+        from gi.repository import GdkPixbuf
 
         original = GdkPixbuf.Pixbuf.new_from_file(str(source))
         scale = max(WIDTH / original.get_width(), HEIGHT / original.get_height())
@@ -231,7 +229,7 @@ def game_cover(game_key: str, home: Path | None = None) -> str:
         context.paint()
         _paint_pixbuf(context, scaled, (WIDTH - width) / 2, (HEIGHT - height) / 2)
         return str(_save(surface, target))
-    except Exception as error:  # a cover is a nicety: the entry still works without one
+    except Exception as error:  # noqa: BLE001 - a cover is a nicety: the entry still works without one
         _log.info("No cover for %s: %s", game_key, error)
         return ""
 
@@ -241,7 +239,7 @@ def _layout(context, text: str, size: float, *, bold: bool = False, width: int =
 
     gi.require_version("Pango", "1.0")
     gi.require_version("PangoCairo", "1.0")
-    from gi.repository import Pango, PangoCairo  # type: ignore
+    from gi.repository import Pango, PangoCairo
 
     layout = PangoCairo.create_layout(context)
     font = Pango.FontDescription.from_string(f"Sans {'Bold' if bold else ''} {size}")
@@ -259,7 +257,7 @@ def _text(context, text: str, y: float, size: float, color, *, bold: bool = Fals
     import gi
 
     gi.require_version("PangoCairo", "1.0")
-    from gi.repository import PangoCairo  # type: ignore
+    from gi.repository import PangoCairo
 
     layout = _layout(context, text, size, bold=bold)
     context.set_source_rgb(*color)
@@ -304,7 +302,7 @@ def _logo(context, logo: Path | None, size: int, x: float, y: float) -> bool:
         return False
     try:
         pixbuf = _pixbuf(logo, size, size)
-    except Exception:
+    except Exception:  # noqa: BLE001 - a logo that cannot be read is left out
         return False
     _paint_pixbuf(context, pixbuf, x + (size - pixbuf.get_width()) / 2, y + (size - pixbuf.get_height()) / 2)
     return True
@@ -327,12 +325,12 @@ def _monitor(context, number: int, x: float, y: float, width: float, height: flo
     import gi
 
     gi.require_version("PangoCairo", "1.0")
-    from gi.repository import PangoCairo  # type: ignore
+    from gi.repository import PangoCairo
 
     layout = _layout(context, f"{number:02d}", 92, bold=True, width=int(width))
-    tw, th = layout.get_pixel_size()
+    _text_width, text_height = layout.get_pixel_size()
     context.set_source_rgb(*_TEXT)
-    context.move_to(x, y + (height - th) / 2)
+    context.move_to(x, y + (height - text_height) / 2)
     PangoCairo.show_layout(context, layout)
 
 
@@ -340,7 +338,7 @@ def _badge(context, text: str, y: float) -> None:
     import gi
 
     gi.require_version("PangoCairo", "1.0")
-    from gi.repository import PangoCairo  # type: ignore
+    from gi.repository import PangoCairo
 
     layout = _layout(context, text, 24, bold=True, width=WIDTH - 120)
     tw, th = layout.get_pixel_size()
@@ -382,7 +380,7 @@ def entry_art(kind: str, title: str, *, subtitle: str = "", badge: str = "", num
         if badge:
             _badge(context, badge, HEIGHT - 120)
         return str(_save(surface, target))
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - the entry works without its art
         _log.info("Entry art not drawn: %s", error)
         return ""
 
@@ -402,9 +400,6 @@ def forget_unused(keep: Iterable[str]) -> int:
             except OSError:
                 pass
     return removed
-
-
-ArtMaker = Callable[..., str]
 
 
 # ── which picture each entry gets ─────────────────────────────────────────

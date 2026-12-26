@@ -1,6 +1,6 @@
 """Box art in Moonlight: real game covers and pictures that tell entries apart.
 
-Reported on 2026-11-17 (phone screenshot): Desktop Low and the three screen
+Desktop Low and the three screen
 entries all showed Sunshine's generic "DESKTOP" picture, and games only their
 names.
 """
@@ -95,6 +95,35 @@ def test_each_entry_gets_its_own_picture_and_a_persons_picture_is_kept(home):
     assert mine["image-path"] == "/home/me/emu.png" and steam["image-path"] == "steam.png"
     # Same content, same file: nothing changes the next time.
     assert not box_art.decorate(apps, screens={"DP-1": "LG ULTRAWIDE", "DP-2": "LG HDR WFHD"}, low_label=lambda kbps: f"{kbps}", release=release)
+
+
+@pytest.mark.parametrize("picture", ["/home/me/emu.png", "/home/me/brp-emu.png", "covers/emu.png"])
+def test_a_game_keeps_the_picture_the_person_chose(home, picture):
+    _jpeg(home / ".local/share/Steam/appcache/librarycache/10/library_600x900.jpg")
+    assert box_art.game_cover("steam:10", home)
+    desktop = {"name": "Desktop", "cmd": "", "image-path": picture}
+    assert not box_art.decorate([desktop], release={"NAME": "Linux"})
+    assert desktop["image-path"] == picture
+
+
+def test_a_steam_id_never_leaves_the_cover_folder(home):
+    root = home / ".local/share/Steam"
+    (root / "appcache/librarycache").mkdir(parents=True)
+    _jpeg(root / "elsewhere/library_600x900.jpg")
+    assert box_art.steam_cover("../../elsewhere", home) is None
+
+
+def test_a_logo_name_never_leaves_the_icon_folders(tmp_path):
+    (tmp_path / "icons/apps").mkdir(parents=True)
+    (tmp_path / "secret.png").write_bytes(b"x")
+    assert box_art.distro_logo({"LOGO": "../secret"}, roots=[tmp_path / "icons/apps/.."]) is None
+
+
+def test_a_broken_cover_gives_no_picture(home):
+    cover = home / ".local/share/Steam/appcache/librarycache/10/library_600x900.jpg"
+    cover.parent.mkdir(parents=True)
+    cover.write_bytes(b"not a picture")
+    assert box_art.game_cover("steam:10", home) == ""
 
 
 def test_pictures_nobody_uses_are_removed(home):

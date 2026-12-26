@@ -85,12 +85,3 @@ def test_paired_devices_are_visible_on_server_overview_page() -> None:
     assert "overview_body.append(self._create_paired_devices_overview())" in source
     assert "open_paired_devices_dialog" in source
     assert "Open paired device management" in source
-
-
-def test_service_dialog_falls_back_to_the_sunshine_manager_without_a_unit() -> None:
-    # Sunshine ships without a systemd unit on some builds; systemctl then has
-    # no unit name to act on and the Start button did nothing.
-    source = Path("src/big_remote_play/ui/main_window.py").read_text()
-    assert 'if sid == "sunshine" and current_type == "service" and not has_unit:' in source
-    assert "self._run_sunshine_action(action, dialog)" in source
-    assert 'if meta["type"] == "service" and has_unit:' in source  # no Enable/Disable without a unit

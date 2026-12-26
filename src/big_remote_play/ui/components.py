@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Callable
+from types import MethodType
 from typing import Literal
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GObject, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, GObject, Gtk, Pango
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget, set_icon
@@ -84,6 +86,58 @@ def intro(title: str, description: str, icon: str, *, tone: str = "accent") -> G
     return box
 
 
+def weakly(method: MethodType, *args: object, **options: object) -> Callable[..., object]:
+    """Call ``method`` with these arguments, whatever the signal passes, while its object exists.
+
+    For what a widget keeps: a handler that holds the page it is on makes a
+    cycle through GTK, which Python cannot collect, and the closed page stays
+    in memory.
+    """
+    owner, function = method.__self__, method.__func__
+    # A widget's Python object can end and be made again while the widget lives.
+    reference = owner.weak_ref() if isinstance(owner, GObject.Object) else weakref.ref(owner)
+
+    def call(*_signal: object) -> object:
+        alive = reference()
+        return function(alive, *args, **options) if alive is not None else None
+
+    return call
+
+
+def on_removed(widget: Gtk.Widget, action: Callable[[], object]) -> None:
+    """Call ``action`` once ``widget`` has left its window, or the window is gone.
+
+    Crossing a breakpoint also unrealizes a page, which libadwaita moves and
+    shows again: what the page started goes on then.
+    """
+    reference = widget.weak_ref()
+
+    def look() -> bool:
+        alive = reference()
+        root = alive.get_root() if alive is not None else None
+        if root is None or not root.get_realized():
+            action()
+        return GLib.SOURCE_REMOVE
+
+    widget.connect("unrealize", lambda _widget: GLib.idle_add(look))
+
+
+def release_widgets(owner: object, *, keep: tuple[str, ...] = ()) -> None:
+    """Let the controller of a closed surface go of its widgets, except those named in ``keep``.
+
+    Their handlers hold the controller: the same cycle through GTK that
+    ``weakly`` avoids, ended here where one object drives many pages.
+    """
+    for name, value in list(vars(owner).items()):
+        if name in keep:
+            continue
+        if isinstance(value, dict):
+            if any(isinstance(item, Gtk.Widget) for item in value.values()):
+                value.clear()
+        elif isinstance(value, Gtk.Widget) or (isinstance(value, tuple) and any(isinstance(item, Gtk.Widget) for item in value)):
+            setattr(owner, name, None)
+
+
 def action_row(
     title: str,
     subtitle: str,
@@ -100,7 +154,8 @@ def action_row(
     reserved for a small number of high-level choices (for example selecting a
     VPN provider), so blue is meaningful instead of accidental decoration.
     """
-    row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title, activatable=True)
+    row.set_subtitle(subtitle)
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
     if icon_style == "tile":
@@ -179,74 +234,14 @@ def preferences_page(title: str, groups: list[Adw.PreferencesGroup], *, descript
     return page
 
 
-class ChoiceGroup(Adw.PreferencesGroup):
-    """A one-of-many choice as visible radio rows instead of a dropdown.
+def show_split_content(split: Adw.NavigationSplitView) -> None:
+    """Go to the content page. libadwaita 1.10 writes to the view once idle, even after it was freed."""
 
-    Mirrors the small part of the ``Adw.ComboRow`` API the views use
-    (``get_selected``/``set_selected``/``get_selected_item`` plus the
-    ``selected`` and ``selected-item`` notifications) so a combo can be
-    replaced without rewriting its readers.
-    """
+    def written(_split: Adw.NavigationSplitView) -> bool:
+        return GLib.SOURCE_REMOVE
 
-    __gtype_name__ = "BrpChoiceGroup"
-
-    selected = GObject.Property(type=int, default=0)
-    selected_item = GObject.Property(type=GObject.Object)
-
-    def __init__(self, labels: list[str], *, subtitles: list[str] | None = None, **kwargs) -> None:
-        super().__init__(**kwargs)
-        self._model = Gtk.StringList.new(list(labels))
-        self._buttons: list[Gtk.CheckButton] = []
-        # Exposed so a caller can react to re-activating the option that is
-        # already selected (picking "Custom" again must reopen its sheet).
-        self.rows: list[Adw.ActionRow] = []
-        for index, label in enumerate(labels):
-            row = Adw.ActionRow(title=label, activatable=True, use_markup=False)
-            row.set_title_lines(0)
-            if subtitles and index < len(subtitles) and subtitles[index]:
-                row.set_subtitle(subtitles[index])
-                row.set_subtitle_lines(0)
-            check = Gtk.CheckButton(valign=Gtk.Align.CENTER)
-            check.update_property([Gtk.AccessibleProperty.LABEL], [label])
-            if subtitles and index < len(subtitles) and subtitles[index]:
-                check.update_property([Gtk.AccessibleProperty.DESCRIPTION], [subtitles[index]])
-            if self._buttons:
-                check.set_group(self._buttons[0])
-            check.connect("toggled", self._on_toggled, index)
-            row.add_prefix(check)
-            row.set_activatable_widget(check)
-            self._buttons.append(check)
-            self.rows.append(row)
-            self.add(row)
-        if self._buttons:
-            self._buttons[0].set_active(True)
-            self.props.selected_item = self._model.get_item(0)
-
-    def _on_toggled(self, button: Gtk.CheckButton, index: int) -> None:
-        if button.get_active():
-            self.set_selected(index)
-
-    def get_selected(self) -> int:
-        return self.props.selected
-
-    def set_selected(self, index: int) -> None:
-        """Select an option, or pass -1 to leave every option unselected."""
-        if index < 0:
-            for button in self._buttons:
-                button.set_active(False)
-            if self.props.selected != -1:
-                self.props.selected = -1
-                self.props.selected_item = None
-            return
-        if index >= len(self._buttons):
-            return
-        self._buttons[index].set_active(True)
-        if self.props.selected != index:
-            self.props.selected = index
-            self.props.selected_item = self._model.get_item(index)
-
-    def get_selected_item(self) -> Gtk.StringObject | None:
-        return self.props.selected_item
+    split.set_show_content(True)
+    GLib.idle_add(written, split)  # runs after libadwaita's, and keeps the view until then
 
 
 def sidebar_dialog(title: str, pages: list[tuple[str, str, Gtk.Widget]], *, width: int = 900, height: int = 660) -> Adw.Dialog:
@@ -270,9 +265,11 @@ def sidebar_dialog(title: str, pages: list[tuple[str, str, Gtk.Widget]], *, widt
         stack.set_visible_child_name(row.brp_category)
         content_title.set_title(row.brp_category)
         if split.get_collapsed():
-            split.set_show_content(True)
+            show_split_content(split)
 
-    categories.connect("row-selected", on_selected)
+    # The handler holds the widgets around the list, which would keep a closed dialog alive.
+    selected = categories.connect("row-selected", on_selected)
+    dialog.connect("closed", lambda _dialog: categories.disconnect(selected))
 
     for name, icon, child in pages:
         scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=child)
@@ -308,12 +305,6 @@ def sidebar_dialog(title: str, pages: list[tuple[str, str, Gtk.Widget]], *, widt
     return dialog
 
 
-def add_preferences_intro(page: Adw.PreferencesPage, title: str, description: str, icon: str) -> None:
-    group = Adw.PreferencesGroup()
-    group.add(intro(title, description, icon))
-    page.add(group)
-
-
 def set_row_icon(row: Adw.ActionRow | Adw.ExpanderRow, name: str) -> None:
     """Monochrome native row prefix, recoloured by the current Adwaita theme."""
     image = getattr(row, "_brp_prefix_icon", None)
@@ -324,6 +315,68 @@ def set_row_icon(row: Adw.ActionRow | Adw.ExpanderRow, name: str) -> None:
         row._brp_prefix_icon = image
     else:
         set_icon(image, name)
+
+
+class WrapRow(Adw.PreferencesRow):
+    """A row whose controls go under its text when the window is narrow.
+
+    ``Adw.ActionRow`` keeps its suffixes on the line of the title, which
+    leaves the title a letter wide beside a badge and two buttons.
+    """
+
+    __gtype_name__ = "BrpWrapRow"
+
+    def __init__(self, title: str, subtitle: str, prefix: Gtk.Widget, controls: list[Gtk.Widget], *, opens: bool = False) -> None:
+        super().__init__(use_markup=False, title=title, activatable=opens)
+        header = Gtk.Box()
+        header.add_css_class("header")
+        prefix.set_valign(Gtk.Align.CENTER)
+        header.append(prefix)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+        texts.add_css_class("title")
+        self._lines = Adw.WrapBox(child_spacing=12, line_spacing=6, hexpand=True, margin_top=6, margin_bottom=6)
+        self._subtitle = Gtk.Label(label=subtitle, visible=bool(subtitle))
+        self._subtitle.add_css_class("subtitle")
+        for label in (Gtk.Label(label=title), self._subtitle):
+            label.set_wrap(True)
+            label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            label.set_xalign(0)
+            label.set_max_width_chars(28)  # the room it asks for before the controls move under it
+            texts.append(label)
+        self._lines.append(texts)
+        for control in controls:
+            self.add_control(control)
+        header.append(self._lines)
+        if opens:
+            header.append(Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION))
+        self.set_child(header)
+        self.update_property([Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [title, subtitle])
+
+    def add_control(self, control: Gtk.Widget) -> None:
+        control.set_valign(Gtk.Align.CENTER)
+        self._lines.append(control)
+
+    def get_subtitle(self) -> str:
+        return self._subtitle.get_label()
+
+    def set_subtitle(self, subtitle: str) -> None:
+        self._subtitle.set_label(subtitle)
+        self._subtitle.set_visible(bool(subtitle))
+        self.update_property([Gtk.AccessibleProperty.DESCRIPTION], [subtitle])
+
+
+def wrapping_button(text: str, **properties) -> Gtk.Button:
+    """A button whose text takes a second line where a translation has no room for one."""
+    button = Gtk.Button(label=text, **properties)
+    wrap_button_text(button)
+    return button
+
+
+def wrap_button_text(button: Gtk.Button) -> None:
+    label = button.get_child()
+    label.set_wrap(True)
+    label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    label.set_justify(Gtk.Justification.CENTER)
 
 
 def content_page(title: str, content: Gtk.Widget, *, description: str = "", tag: str = "") -> Adw.NavigationPage:

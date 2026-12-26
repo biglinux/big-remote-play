@@ -7,25 +7,28 @@ local user. This migration:
 
 * tightens both files to 0600 immediately;
 * moves each secret value into the Secret Service, labelled so the person can
-  find it ("Big Remote Play legacy …"), and only then removes it from JSON;
+  find it ("Big Remote Play legacy …"), or into ``secrets.json`` where there is
+  none, and only then removes it from JSON;
 * keeps every entry and every non-secret field; nothing is deleted if the
-  keyring is unavailable (only the permissions are fixed).
+  keyring is locked or refuses (only the permissions are fixed).
 
 It is idempotent and never logs a secret value.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import logging
 import os
-from pathlib import Path
 import stat
+from dataclasses import dataclass
+from pathlib import Path
 
 from big_remote_play import paths
 from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.secure_io import secure_write_text
+
+from .credentials import KeyringOrFile
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -54,7 +57,7 @@ def _tighten(path: Path) -> bool:
 
 def migrate_legacy_secrets(store: SecretStore | None = None, directory: Path | None = None) -> MigrationReport:
     base = directory or (paths.CONFIG_DIR / "private_network")
-    secrets = store  # created only when a secret is actually found
+    secrets: KeyringOrFile | None = None  # created only when a secret is actually found
     files = moved = kept = fixed = 0
     for name in LEGACY_FILES:
         path = base / name
@@ -82,7 +85,7 @@ def migrate_legacy_secrets(store: SecretStore | None = None, directory: Path | N
                 label = f"Big Remote Play legacy {provider} {field.replace('_', ' ')} ({entry.get('domain') or entry.get('network_id') or entry.get('timestamp') or index})"
                 try:
                     if secrets is None:
-                        secrets = SecretStore()
+                        secrets = KeyringOrFile(store or SecretStore(), base / "secrets.json")
                     secrets.store(SecretKey(provider, f"legacy_{field}", identifier), value, label)
                 except SecretStoreUnavailable:
                     kept += 1
@@ -93,33 +96,5 @@ def migrate_legacy_secrets(store: SecretStore | None = None, directory: Path | N
         if changed:
             secure_write_text(str(path), json.dumps(payload, indent=2) + "\n")
     if moved or fixed:
-        _log.info("Legacy private-network files secured: %d secrets moved to the keyring, %d files made owner-only", moved, fixed)
+        _log.info("Legacy private-network files secured: %d secrets moved out, %d files made owner-only", moved, fixed)
     return MigrationReport(files, moved, kept, fixed)
-
-
-def clear_migrated_secrets(store: SecretStore | None = None, directory: Path | None = None) -> int:
-    """Remove the keyring items created by :func:`migrate_legacy_secrets`.
-
-    Their identifiers are derived from the (sanitized) legacy files, which keep
-    every entry, so they can be recomputed without searching the keyring.
-    """
-    base = directory or (paths.CONFIG_DIR / "private_network")
-    secrets = store or SecretStore()
-    cleared = 0
-    for name in LEGACY_FILES:
-        try:
-            payload = json.loads((base / name).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        entries = payload.get("history") if isinstance(payload, dict) else None
-        for index, entry in enumerate(entries if isinstance(entries, list) else []):
-            if not isinstance(entry, dict):
-                continue
-            provider = str(entry.get("vpn") or "private-network")
-            identifier = f"{name}:{entry.get('id', index)}"
-            for field in LEGACY_SECRET_FIELDS:
-                try:
-                    cleared += int(bool(secrets.clear(SecretKey(provider, f"legacy_{field}", identifier))))
-                except SecretStoreUnavailable:
-                    return cleared
-    return cleared

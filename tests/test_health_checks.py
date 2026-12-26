@@ -1,6 +1,12 @@
 """Support → Check this computer: each state in words, a safe action only when one exists."""
 
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
 from big_remote_play.host import health_checks as hc
+from big_remote_play.host.firewall_check import FirewallReport
 
 
 def by_key(facts):
@@ -54,6 +60,55 @@ def test_checks_that_need_sharing_say_so_instead_of_guessing():
     assert rows["pointer"].state == rows["firewall"].state == hc.INFO
 
 
+def test_rules_that_cannot_be_read_are_not_called_open():
+    row = by_key(hc.Facts(sunshine_installed=True, sunshine_running=True, firewall_blocked_ports=None))["firewall"]
+    waiting = by_key(hc.Facts(sunshine_installed=True))["firewall"]
+    assert row.state == waiting.state == hc.INFO and row.detail != waiting.detail
+
+
+@pytest.mark.parametrize("import_failed", [False, True])
+def test_a_picture_that_never_started_is_a_problem(import_failed):
+    rows = by_key(hc.Facts(sunshine_installed=True, sunshine_running=True, encoders=("AMD (VAAPI)",), no_picture=True, import_failed=import_failed))
+    assert rows["picture"].state == hc.PROBLEM and rows["picture"].title == hc.no_picture_texts(import_failed)[0]
+    assert rows["pointer"].state == hc.INFO
+
+
+class FakeSunshine:
+    api_port = 47990
+    refused_is_foreign = False
+
+    def __init__(self, folder, *, running=True):
+        self.config_dir = folder
+        self.running = running
+
+    def is_running(self):
+        return self.running
+
+    def certificate_refused(self):
+        return False
+
+
+STATUS = SimpleNamespace(keyring="available", known=True, persisted=True, rejected=False, location="keyring")
+
+
+@pytest.mark.parametrize(
+    "report, known",
+    [(FirewallReport("unknown", True), None), (FirewallReport("none"), ()), (FirewallReport("ufw", True, {"local": ("47989/tcp",)}), ("47989/tcp",)), (RuntimeError("broken"), None)],
+)
+def test_facts_keep_what_the_firewall_check_does_not_know(tmp_path, monkeypatch, report, known):
+    monkeypatch.setattr("big_remote_play.host.firewall_check.check_firewall", Mock(side_effect=[report]))
+    facts = hc.gather_facts(sunshine=FakeSunshine(tmp_path), credentials_status=STATUS, environ={})
+    assert facts.firewall_blocked_ports == known
+    assert hc.facts_without_secrets(facts)["firewall_known"] is (known is not None)
+
+
+@pytest.mark.parametrize("running", [True, False])
+def test_the_log_is_judged_only_while_sharing(tmp_path, monkeypatch, running):
+    monkeypatch.setattr("big_remote_play.host.firewall_check.check_firewall", lambda _port: FirewallReport("none"))
+    (tmp_path / "sunshine.log").write_text("Sunshine version: 1\nUnable to find display or encoder during startup\n", encoding="utf-8")
+    assert hc.gather_facts(sunshine=FakeSunshine(tmp_path, running=running), credentials_status=STATUS, environ={}).no_picture is running
+
+
 def test_keyring_states_are_distinct():
     assert by_key(hc.Facts(keyring="unresponsive"))["keyring"].action == hc.ACTION_RETRY_KEYRING
     assert by_key(hc.Facts(password_rejected=True))["keyring"].action == hc.ACTION_ENTER_PASSWORD
@@ -94,6 +149,7 @@ SCENARIOS = (
         firewall_tool="ufw",
     ),
     hc.Facts(sunshine_installed=True, sunshine_running=True, cursor_problem="cannot capture", firewall_blocked_ports=()),
+    hc.Facts(sunshine_installed=True, sunshine_running=True, no_picture=True),
     hc.Facts(keyring="unresponsive"),
     hc.Facts(password_rejected=True),
     hc.Facts(keyring="unavailable"),
@@ -147,7 +203,7 @@ def test_a_flatpak_only_moonlight_is_started_through_flatpak(tmp_path):
     from big_remote_play.guest.moonlight_client import moonlight_command
 
     (tmp_path / ".local/share/flatpak/app/com.moonlight_stream.Moonlight").mkdir(parents=True)
-    flatpak_only = lambda name: "/usr/bin/flatpak" if name == "flatpak" else None  # noqa: E731
+    flatpak_only = lambda name: "/usr/bin/flatpak" if name == "flatpak" else None
     assert moonlight_command(flatpak_only, home=tmp_path) == ["/usr/bin/flatpak", "run", "com.moonlight_stream.Moonlight"]
-    both = lambda name: f"/usr/bin/{name}"  # noqa: E731
+    both = lambda name: f"/usr/bin/{name}"
     assert moonlight_command(both, home=tmp_path) == "moonlight-qt"

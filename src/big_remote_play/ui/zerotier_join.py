@@ -10,23 +10,23 @@ at a slow pace, and only while it is on screen.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import socket
 import threading
+from collections.abc import Callable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.private_network.zerotier_join import JoinPhase, JoinSnapshot, ZeroTierJoiner
 from big_remote_play.utils.i18n import _
-from big_remote_play.utils.vpn_accounts import valid_zerotier_network_id
 from big_remote_play.utils.uri import open_uri
+from big_remote_play.utils.vpn_accounts import valid_zerotier_network_id
 
-from .components import icon_tile, name_icon_button
-from .network_common import Worker, copy_row, copy_to_clipboard
+from .components import icon_tile, name_icon_button, weakly, wrapping_button
+from .network_common import Worker, copy_row, copy_to_clipboard, turn_on_again
 
 EXAMPLE_CODE = "8056c2e21c000001"
 # Checking again while the owner decides: often at first, then calmly.
@@ -35,7 +35,7 @@ SLOW_CHECK_SECONDS = 15
 FAST_CHECKS = 24  # two minutes
 
 
-def join_words(snapshot: JoinSnapshot, *, advanced: bool = False, slow: bool = False) -> tuple[str, str, str, str]:
+def join_words(snapshot: JoinSnapshot, *, slow: bool = False) -> tuple[str, str, str, str]:
     """``(icon, tone, title, body)`` for one state, in words a child can follow.
 
     ``slow``: the network has not answered after the first wait. A mistyped
@@ -61,10 +61,7 @@ def join_words(snapshot: JoinSnapshot, *, advanced: bool = False, slow: bool = F
     if phase is JoinPhase.WAITING_CONFIGURATION:
         return "brp-network-idle-symbolic", "offline", _("Connecting to the network…"), _("ZeroTier is receiving the network settings.")
     if phase is JoinPhase.NODE_OFFLINE:
-        body = _("Check the internet connection of this computer.")
-        if advanced:
-            body = _("The ZeroTier service cannot reach the internet. Check the connection, or a firewall blocking UDP port 9993.")
-        return "brp-network-offline-symbolic", "attention", _("ZeroTier cannot reach the internet"), body
+        return "brp-network-offline-symbolic", "attention", _("ZeroTier cannot reach the internet"), _("Check the internet connection of this computer.")
     if phase is JoinPhase.WAITING_AUTHORIZATION:
         return (
             "brp-emblem-ok-symbolic",
@@ -99,7 +96,7 @@ def join_words(snapshot: JoinSnapshot, *, advanced: bool = False, slow: bool = F
 
 def action_for(phase: JoinPhase) -> str:
     """The label of the one primary button for a state."""
-    if phase.waiting:
+    if phase.waiting or phase is JoinPhase.SIGN_IN_REQUIRED:
         return _("Check again")
     if phase is JoinPhase.SERVICE_STOPPED:
         return _("Start ZeroTier")
@@ -121,17 +118,16 @@ class ZeroTierJoinPanel(Gtk.Box):
         self,
         main_window,
         *,
-        advanced: bool = False,
         on_connected: Callable[[JoinSnapshot], object] | None = None,
         on_change: Callable[[JoinSnapshot], object] | None = None,
         joiner_factory: Callable[[], ZeroTierJoiner] | None = None,
     ) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=16)
         self.main_window = main_window
-        self.advanced = advanced
         self._on_connected = on_connected
         self._on_change = on_change
         self._slow: set[str] = set()  # networks that did not answer during the first wait
+        self._remembered = ""  # the network already added to the previous networks
         self._joiner_factory = joiner_factory or self._default_joiner
         self._worker = Worker()
         self._cancel = threading.Event()
@@ -141,7 +137,6 @@ class ZeroTierJoinPanel(Gtk.Box):
         self._build()
         self.connect("map", lambda *_args: self._resume_checking())
         self.connect("unmap", lambda *_args: self._stop_checking())
-        self.connect("destroy", lambda *_args: self.close())
 
     def _default_joiner(self) -> ZeroTierJoiner:
         from big_remote_play.utils.vpn_accounts import VPNAccountManager
@@ -152,10 +147,10 @@ class ZeroTierJoinPanel(Gtk.Box):
     # ── layout ──────────────────────────────────────────────────────────────
     def _build(self) -> None:
         group = self.group = Adw.PreferencesGroup()
-        self.entry = Adw.EntryRow(title=_("Network ID (16 characters)") if self.advanced else _("Network code"), use_markup=False)
+        self.entry = Adw.EntryRow(title=_("Network code"), use_markup=False)
         self.entry.set_input_hints(Gtk.InputHints.NO_SPELLCHECK | Gtk.InputHints.UPPERCASE_CHARS)
-        self.entry.connect("entry-activated", lambda *_args: self.join())
-        self.entry.connect("changed", lambda *_args: self.entry.remove_css_class("error"))
+        self.entry.connect("entry-activated", weakly(self.join))
+        self.entry.connect("changed", lambda entry: entry.remove_css_class("error"))
         info = Gtk.MenuButton(icon_name="brp-dialog-information-symbolic", valign=Gtk.Align.CENTER)
         info.add_css_class("flat")
         name_icon_button(info, _("What is the network code?"))
@@ -183,13 +178,12 @@ class ZeroTierJoinPanel(Gtk.Box):
         inner.append(self.spinner)
         inner.append(self.button_label)
         self.button.set_child(inner)
-        self.button.connect("clicked", lambda _button: self._primary())
+        self.button.connect("clicked", weakly(self._primary))
         self.append(self.button)
 
         # The state, read aloud when it changes.
-        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, visible=False)
+        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, visible=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.card.add_css_class("network-hero")
-        self.card.set_accessible_role(Gtk.AccessibleRole.STATUS)
         top = Gtk.Box(spacing=16)
         self.card_icon = Gtk.Box()
         top.append(self.card_icon)
@@ -209,16 +203,16 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.device_group = Adw.PreferencesGroup(title=_("Your device"), visible=False)
         self._device_rows: list[Gtk.Widget] = []
         self.card.append(self.device_group)
-        self.website = Gtk.Button(label=_("Approve on the ZeroTier website"), halign=Gtk.Align.START, visible=False)
+        self.website = wrapping_button(_("Approve on the ZeroTier website"), halign=Gtk.Align.START, visible=False)
         self.website.add_css_class("flat")
         self.website.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("For the network owner: opens ZeroTier Central in the browser.")])
-        self.website.connect("clicked", lambda button: open_uri(button, f"https://my.zerotier.com/network/{self.snapshot.network_id if self.snapshot else ''}"))
+        self.website.connect("clicked", weakly(self._open_website))
         self.card.append(self.website)
         # Undo a request that should not stay open (wrong code, changed mind).
-        self.leave = Gtk.Button(label=_("Cancel the request"), halign=Gtk.Align.START, visible=False)
+        self.leave = wrapping_button(_("Cancel the request"), halign=Gtk.Align.START, visible=False)
         self.leave.add_css_class("flat")
         self.leave.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("This computer leaves the network. You can join again later with the same code.")])
-        self.leave.connect("clicked", lambda _button: self.cancel_request())
+        self.leave.connect("clicked", weakly(self.cancel_request))
         self.card.append(self.leave)
         self.append(self.card)
 
@@ -233,7 +227,7 @@ class ZeroTierJoinPanel(Gtk.Box):
         copy_details = Gtk.Button(icon_name="brp-edit-copy-symbolic", valign=Gtk.Align.CENTER)
         copy_details.add_css_class("flat")
         name_icon_button(copy_details, _("Copy technical details"))
-        copy_details.connect("clicked", lambda button: copy_to_clipboard(button, self.details_label.get_text(), self.main_window.show_toast))
+        copy_details.connect("clicked", lambda button, details=self.details_label, toast=self.main_window.show_toast: copy_to_clipboard(button, details.get_text(), toast))
         self.details.add_suffix(copy_details)
         self.details_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, visible=False)
         self.details_list.add_css_class("boxed-list")
@@ -245,8 +239,8 @@ class ZeroTierJoinPanel(Gtk.Box):
     def network_id(self) -> str:
         return "".join(self.entry.get_text().split()).replace("-", "").lower()
 
-    def set_code(self, code: str) -> None:
-        self.entry.set_text(code or "")
+    def _open_website(self) -> None:
+        open_uri(self, f"https://my.zerotier.com/network/{self.snapshot.network_id if self.snapshot else ''}")
 
     def _primary(self) -> None:
         snapshot = self.snapshot
@@ -281,11 +275,12 @@ class ZeroTierJoinPanel(Gtk.Box):
         self._worker.submit(lambda: self._joiner_factory().join(code, report=report, cancelled=cancel.is_set), self._finished, failed=self._crashed)
 
     def check_now(self) -> None:
-        snapshot = self.snapshot
-        if snapshot is None or not snapshot.network_id:
-            return
-        network_id = snapshot.network_id
-        self._set_busy(True)
+        """The person asked: the form shows that it is looking."""
+        if self.snapshot is not None and self.snapshot.network_id:
+            self._set_busy(True)
+            self._check(self.snapshot.network_id)
+
+    def _check(self, network_id: str) -> None:
         self._worker.submit(lambda: self._joiner_factory().check(network_id), self._finished, failed=self._crashed)
 
     def cancel_request(self) -> None:
@@ -297,15 +292,19 @@ class ZeroTierJoinPanel(Gtk.Box):
         self._set_busy(True)
         joiner = self._joiner_factory()
 
-        def work() -> JoinSnapshot:
-            joiner.manager.leave_zerotier_network(network_id, allow_privileged=True)
-            return joiner.check(network_id, with_peers=False)
+        def work() -> tuple[bool, JoinSnapshot]:
+            left = joiner.manager.leave_zerotier_network(network_id, allow_privileged=True)
+            return left.returncode == 0, joiner.check(network_id, with_peers=False)
 
-        def done(snapshot: JoinSnapshot) -> None:
-            self._slow.discard(network_id)
+        def done(answer: tuple[bool, JoinSnapshot]) -> None:
+            left, snapshot = answer
+            if left:
+                self._slow.discard(network_id)
             self._finished(snapshot)
             if snapshot.phase is JoinPhase.NOT_JOINED:
                 self.main_window.show_toast(_("Request cancelled"))
+            elif not left:
+                self.main_window.show_toast(_("The request could not be cancelled."))
 
         self._worker.submit(work, done, failed=self._crashed)
 
@@ -316,20 +315,23 @@ class ZeroTierJoinPanel(Gtk.Box):
         self._render(snapshot)
         if snapshot.phase is JoinPhase.CONNECTED:
             self._stop_checking()
-            from big_remote_play.ui.private_network_view import _save_history
-
-            _save_history({"vpn": "zerotier", "network_id": snapshot.network_id})
+            self._remember(snapshot.network_id)
             if self._on_connected is not None:
                 self._on_connected(snapshot)
         elif snapshot.phase.waiting:
             if snapshot.phase is JoinPhase.WAITING_AUTHORIZATION:
-                from big_remote_play.ui.private_network_view import _save_history
-
                 # Remembered so the code is there next time; the request stays open.
-                _save_history({"vpn": "zerotier", "network_id": snapshot.network_id})
+                self._remember(snapshot.network_id)
             self._schedule_check()
         else:
             self._stop_checking()
+
+    def _remember(self, network_id: str) -> None:
+        from big_remote_play.ui.private_network_view import _remember_network
+
+        if network_id != self._remembered:
+            self._remembered = network_id
+            _remember_network({"vpn": "zerotier", "network_id": network_id}, self.main_window.show_toast)
 
     def _crashed(self, error: BaseException) -> None:
         self._render(JoinSnapshot(JoinPhase.FAILED, network_id=self.network_id, detail=str(error)))
@@ -345,7 +347,9 @@ class ZeroTierJoinPanel(Gtk.Box):
     def _tick(self) -> bool:
         self._timer = 0
         self._checks += 1
-        self.check_now()
+        if self.snapshot is not None:
+            # Nobody asked for this one: the form stays usable, with its focus.
+            self._check(self.snapshot.network_id)
         return False
 
     def _stop_checking(self) -> None:
@@ -365,13 +369,16 @@ class ZeroTierJoinPanel(Gtk.Box):
     # ── rendering ──────────────────────────────────────────────────────────
     def _set_busy(self, busy: bool) -> None:
         self.spinner.set_visible(busy)
-        self.button.set_sensitive(not busy)
         self.entry.set_sensitive(not busy)
+        if busy:
+            self.button.set_sensitive(False)
+        elif not self.button.get_sensitive():  # a check nobody asked for leaves the focus where it is
+            turn_on_again(self.button)
 
     def _render(self, snapshot: JoinSnapshot) -> None:
-        self.snapshot = snapshot
+        previous, self.snapshot = self.snapshot, snapshot
         phase = snapshot.phase
-        icon, tone, title, body = join_words(snapshot, advanced=self.advanced, slow=snapshot.network_id in self._slow)
+        icon, tone, title, body = join_words(snapshot, slow=snapshot.network_id in self._slow)
         child = self.card_icon.get_first_child()
         if child is not None:
             self.card_icon.remove(child)
@@ -388,12 +395,13 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.button.update_property([Gtk.AccessibleProperty.LABEL], [self.button_label.get_label()])
         # Connected: nothing is left to press here; the caller offers the next step.
         self.button.set_visible(phase is not JoinPhase.CONNECTED)
-        self._render_device(snapshot)
+        if previous is None or (previous.phase, previous.node_id) != (phase, snapshot.node_id):
+            self._render_device(snapshot)
         self.website.set_visible(phase is JoinPhase.WAITING_AUTHORIZATION)
         self.leave.set_visible(phase is JoinPhase.WAITING_AUTHORIZATION or (phase is JoinPhase.WAITING_CONFIGURATION and snapshot.network_id in self._slow))
         lines = snapshot.technical_lines()
         self.details_label.set_label("\n".join(lines))
-        self.details_list.set_visible(not phase.busy)
+        self.details_list.set_visible(not phase.busy and phase is not JoinPhase.INVALID_ID)  # an incomplete code is refused without asking ZeroTier
         if self._on_change is not None:
             self._on_change(snapshot)
 
@@ -405,7 +413,7 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.device_group.set_visible(show)
         if not show:
             return
-        name = Adw.ActionRow(title=_("This computer"), subtitle=socket.gethostname(), use_markup=False)
+        name = Adw.ActionRow(use_markup=False, title=_("This computer"), subtitle=socket.gethostname())
         name.add_css_class("property")
         rows: list[Gtk.Widget] = [name, copy_row(_("Node ID"), snapshot.node_id, icon="brp-dialog-password-symbolic", toast=self.main_window.show_toast)]
         for row in rows:

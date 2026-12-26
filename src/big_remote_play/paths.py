@@ -57,8 +57,10 @@ def __getattr__(name: str) -> Path:
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def migrate_legacy_config_dir() -> None:
+def migrate_legacy_config_dir() -> str:
     """Reconcile the pre-2.0 config dir into the canonical one (idempotent).
+
+    Returns what kept settings behind, ``""`` for nothing: the program's log opens after this.
 
     Three states are handled:
       * only the legacy dir exists  -> rename it to the canonical name;
@@ -72,13 +74,13 @@ def migrate_legacy_config_dir() -> None:
     legacy = legacy_config_dir()
     canonical = _config_dir()
     if not legacy.exists() or legacy.resolve() == canonical.resolve():
-        return
+        return ""
     if not canonical.exists():
         try:
             legacy.rename(canonical)
-        except OSError:
-            pass
-        return
+        except OSError as error:
+            return f"The settings in {legacy} could not be taken over: {error}"
+        return ""
 
     # Merge missing descendants only. Conflicting legacy files may hold newer
     # credentials or a different game library; never delete them implicitly.
@@ -99,8 +101,9 @@ def migrate_legacy_config_dir() -> None:
     try:
         if not legacy.is_symlink() and not canonical.is_symlink():
             merge_missing(legacy, canonical)
-    except OSError:
-        pass
+    except OSError as error:
+        return f"The settings in {legacy} could not all be taken over: {error}"
+    return ""
 
 
 def _resolve_data_dir() -> Path:

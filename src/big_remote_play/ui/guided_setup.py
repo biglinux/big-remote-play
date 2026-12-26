@@ -22,15 +22,15 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gtk, Pango
 
 from big_remote_play.private_network.models import ConnectionState, ProviderId
 from big_remote_play.private_network.plan import ConnectionPlan, PlanKind, plan_connection
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import icon_tile
-from .network_common import PROVIDER_ICONS, Worker, state_pill
+from .components import icon_tile, release_widgets
+from .network_common import PROVIDER_ICONS, Worker, push_page, state_pill
 
 ROLES = ("host", "guest")
 
@@ -43,7 +43,7 @@ def choice_card(title: str, description: str, icon: str, on_click: Callable[[], 
     content = Gtk.Box(spacing=16)
     content.append(icon_tile(icon, large=True, tone=tone))
     texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True, valign=Gtk.Align.CENTER)
-    heading = Gtk.Box(spacing=8)
+    heading = Adw.WrapBox(child_spacing=8, line_spacing=4)  # the badge goes under a title it has no room beside
     label = Gtk.Label(label=title, xalign=0, wrap=True)
     label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     label.add_css_class("title-3")
@@ -110,7 +110,6 @@ class GuidedSetup:
         self.role: str | None = None
         self.plan: ConnectionPlan | None = None
         self._worker = Worker()
-        self._zerotier_panel = None
 
     # ── the questions ──────────────────────────────────────────────────────
     def start(self) -> None:
@@ -123,8 +122,12 @@ class GuidedSetup:
                 "",
                 choice_card(_("Share my game"), _("This is the computer that will run the game."), "brp-host-symbolic", lambda: self.choose_role("host")),
                 choice_card(_("Connect to another computer"), _("I will play using another computer."), "brp-client-symbolic", lambda: self.choose_role("guest"), tone="guest"),
-            )
+            ),
+            on_closed=self._closed,
         )
+
+    def _closed(self) -> None:
+        release_widgets(self, keep=("window", "navigation"))
 
     def choose_role(self, role: str) -> None:
         if role not in ROLES:
@@ -190,8 +193,7 @@ class GuidedSetup:
 
     # ── looking at what this computer already has ─────────────────────────
     def detect(self) -> None:
-        self._result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        self._result.set_accessible_role(Gtk.AccessibleRole.STATUS)
+        self._result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, accessible_role=Gtk.AccessibleRole.STATUS)
         spinner_row = Gtk.Box(spacing=12)
         spinner_row.append(Adw.Spinner())
         spinner_row.append(Gtk.Label(label=_("Looking for a connection on this computer…"), xalign=0, wrap=True))
@@ -204,7 +206,7 @@ class GuidedSetup:
             self._result,
         )
         self._detect_page = page
-        self._push(page)
+        self._push(page, on_closed=self._worker.cancel)
         preferred = self._preferred()
 
         def load():
@@ -213,7 +215,7 @@ class GuidedSetup:
             internet = True if any(status.connected for status in statuses) else service.internet_available()
             return plan_connection(statuses, internet=internet, preferred=preferred)
 
-        self._worker.submit(load, self._show_detection, failed=lambda _error: self.choose_method())
+        self._worker.submit(load, self._show_detection, failed=lambda _error: self._nothing_found())
 
     def _preferred(self) -> ProviderId | None:
         try:
@@ -221,12 +223,15 @@ class GuidedSetup:
         except ValueError:
             return None
 
+    def _nothing_found(self) -> None:
+        """The choice takes the place of the search, so Back does not lead to a search that ended."""
+        self.navigation.pop()
+        self.choose_method()
+
     def _show_detection(self, plan: ConnectionPlan) -> None:
         self.plan = plan
         if plan.kind in (PlanKind.INSTALL, PlanKind.SET_UP):
-            # Nothing is set up yet: skip straight to the choice.
-            self.navigation.pop()
-            self.choose_method()
+            self._nothing_found()
             return
         box = self._result
         while child := box.get_first_child():
@@ -236,9 +241,9 @@ class GuidedSetup:
         status = plan.status
         network = (status.network_name or next((item.name for item in status.networks if item.state is ConnectionState.CONNECTED), "")) if status is not None else ""
         name = network or plan.provider.display_name
-        row = Adw.ActionRow(title=plan.provider.display_name, subtitle=name if name != plan.provider.display_name else "", use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=plan.provider.display_name, subtitle=name if name != plan.provider.display_name else "")
         row.add_prefix(icon_tile(PROVIDER_ICONS[plan.provider]))
-        buttons = Gtk.Box(spacing=12)
+        buttons = Adw.WrapBox(child_spacing=12, line_spacing=8)
         other = Gtk.Button(label=_("Choose another option"))
         other.add_css_class("pill")
         other.connect("clicked", lambda _button: self.choose_method())
@@ -301,6 +306,7 @@ class GuidedSetup:
 
         check = self.window.system_check
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        on_closed = None
         if not _installed(check.has_zerotier):
             from .private_network_view import InstallSection
 
@@ -310,14 +316,15 @@ class GuidedSetup:
             self._continue.add_css_class("suggested-action")
             self._continue.add_css_class("pill")
             self._continue.connect("clicked", lambda _button: self.finish(internet=True))
-            self._zerotier_panel = ZeroTierJoinPanel(self.window, on_connected=self._zerotier_connected, on_change=self._zerotier_changed)
-            content.append(self._zerotier_panel)
+            panel = ZeroTierJoinPanel(self.window, on_connected=self._zerotier_connected, on_change=self._zerotier_changed)
+            on_closed = panel.close
+            content.append(panel)
             content.append(self._continue)
             no_code = Gtk.Button(label=_("I don't have a code"), halign=Gtk.Align.CENTER)
             no_code.add_css_class("flat")
             no_code.connect("clicked", lambda _button: self._explain_no_code())
             content.append(no_code)
-        self._push(question_page("guided-zerotier", _("Guided setup"), _("Did you receive a network code?"), _("The owner of the network sends it to you."), content))
+        self._push(question_page("guided-zerotier", _("Guided setup"), _("Did you receive a network code?"), _("The owner of the network sends it to you."), content), on_closed=on_closed)
 
     def _rebuild_zerotier(self) -> None:
         self.navigation.pop()
@@ -368,19 +375,16 @@ class GuidedSetup:
         role = self.role or "host"
         if internet:
             self._return_to_task()
-        self._worker.cancel()
-        if self._zerotier_panel is not None:
-            self._zerotier_panel.close()
         self.navigation.pop_to_tag("choices")
         self.window._select_home_role(role)
 
-    def _push(self, page: Adw.NavigationPage) -> None:
+    def _push(self, page: Adw.NavigationPage, *, on_closed: Callable[[], object] | None = None) -> None:
         # Asking again replaces the later answers instead of stacking copies.
         existing = self.navigation.find_page(page.get_tag() or "")
         if existing is not None:
             self.navigation.pop_to_page(existing)
             self.navigation.pop()
-        self.navigation.push(page)
+        push_page(self.navigation, page, on_closed=on_closed)
 
 
 def visible_tag(navigation: Adw.NavigationView) -> str:
@@ -391,7 +395,7 @@ def visible_tag(navigation: Adw.NavigationView) -> str:
 def _installed(check) -> bool:
     try:
         return bool(check())
-    except Exception:
+    except Exception:  # noqa: BLE001 - what cannot be checked is offered as not installed
         return False
 
 

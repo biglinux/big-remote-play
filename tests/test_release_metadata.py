@@ -10,6 +10,8 @@ import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
+
 from big_remote_play import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,7 +123,7 @@ def test_pkgbuild_alone_or_forced_builds_current_project_main(tmp_path: Path) ->
 def test_the_repository_has_exactly_one_pkgbuild() -> None:
     """Package builders find the recipe by its name and enter its folder.
 
-    Reported on 2026-11-17: BigLinux's package builder failed with
+    BigLinux's package builder failed with
     ``cd: too many arguments`` once the Sunshine recipe was also called
     ``PKGBUILD`` (pkgbuild/sunshine/). Other recipes use another file name
     (build-aux/sunshine/sunshine.PKGBUILD, built with ``makepkg -p``)."""
@@ -129,3 +131,35 @@ def test_the_repository_has_exactly_one_pkgbuild() -> None:
     assert tracked.returncode == 0, "the release tests run in a git checkout"
     names = [path for path in tracked.stdout.split("\0") if path and path.rsplit("/", 1)[-1].lower() == "pkgbuild"]
     assert names == ["pkgbuild/PKGBUILD"]
+
+
+NEUTRAL_RELEASE = '<release version="0.0.0" date="1970-01-01"/>'
+
+
+@pytest.mark.parametrize(
+    ("wheels", "release", "refusal"),
+    [(1, NEUTRAL_RELEASE, ""), (0, NEUTRAL_RELEASE, "exactly one wheel"), (2, NEUTRAL_RELEASE, "exactly one wheel"), (1, '<release version="26.1.2" date="2026-01-02"/>', "could not be dated")],
+    ids=["one wheel", "no wheel", "an older wheel left over", "a release already dated"],
+)
+def test_package_holds_the_program_just_built(tmp_path: Path, wheels: int, release: str, refusal: str) -> None:
+    tree, target = tmp_path / "src/big-remote-play", tmp_path / "pkg"
+    for name, text in {
+        "tools/release/install_private_wheel.py": "",
+        "usr/bin/big-remote-play": "",
+        "usr/share/big-remote-play/icons/big-remote-play.svg": "<svg/>",
+        "usr/share/metainfo/br.com.biglinux.remoteplay.metainfo.xml": f"<component><releases>{release}</releases></component>",
+        "locale/LINGUAS": "",
+        **{f"dist/big_remote_play-{number}-py3-none-any.whl": "" for number in range(wheels)},
+    }.items():
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        (tree / name).write_text(text, encoding="utf-8")
+    (target / "usr/share").mkdir(parents=True)
+    (target / "usr/lib").mkdir()
+
+    script = 'source "$1"; srcdir=$2 pkgdir=$3 pkgver=26.12.25; package'
+    result = subprocess.run(["bash", "-c", script, "bash", ROOT / "pkgbuild/PKGBUILD", tmp_path / "src", target], capture_output=True, text=True, timeout=30, check=False)
+
+    assert (result.returncode != 0, refusal in result.stderr) == (bool(refusal), True), result.stderr
+    if not refusal:
+        metainfo = target / "usr/share/metainfo/br.com.biglinux.remoteplay.metainfo.xml"
+        assert 'version="26.12.25" date="2026-12-25"' in metainfo.read_text(encoding="utf-8")

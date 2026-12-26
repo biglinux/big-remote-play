@@ -8,6 +8,8 @@ which split config across both names. These tests pin the reconciliation.
 import json
 from pathlib import Path
 
+import pytest
+
 from big_remote_play import paths
 from big_remote_play.utils.config import Config
 
@@ -87,3 +89,42 @@ def test_migration_recurses_without_erasing_conflicting_libraries(fake_home):
     assert (legacy / "apps.json").read_text() == "legacy games"
     paths.migrate_legacy_config_dir()
     assert (legacy / "apps.json").read_text() == "legacy games"
+
+
+def test_merge_never_follows_a_link(fake_home: Path) -> None:
+    legacy, canonical, outside = _legacy(fake_home), _canonical(fake_home), fake_home / "outside"
+    for folder in (legacy / "sunshine", canonical, outside):
+        folder.mkdir(parents=True)
+    (legacy / "sunshine/apps.json").write_text("{}")
+    (outside / "private").write_text("x")
+    (legacy / "link").symlink_to(outside)
+    (canonical / "sunshine").symlink_to(outside)
+
+    paths.migrate_legacy_config_dir()
+
+    assert [item.name for item in outside.iterdir()] == ["private"]
+    assert (legacy / "link").is_symlink() and not (canonical / "link").exists()
+
+    # A whole folder that is a link is not merged either.
+    (legacy / "sunshine/apps.json").unlink()
+    (legacy / "sunshine").rmdir()
+    (legacy / "link").unlink()
+    legacy.rmdir()
+    legacy.symlink_to(outside)
+    paths.migrate_legacy_config_dir()
+    assert (outside / "private").exists() and not (canonical / "private").exists()
+
+
+@pytest.mark.parametrize("both", [False, True])
+def test_settings_that_stay_in_the_old_folder_are_named(fake_home: Path, monkeypatch, both) -> None:
+    def refused(*_args):
+        raise PermissionError("read-only")
+
+    _legacy(fake_home).mkdir(parents=True)
+    (_legacy(fake_home) / "config.json").write_text("{}")
+    if both:
+        _canonical(fake_home).mkdir()
+    monkeypatch.setattr(Path, "rename", refused)
+    monkeypatch.setattr(paths.shutil, "move", refused)
+    problem = paths.migrate_legacy_config_dir()
+    assert str(_legacy(fake_home)) in problem and "read-only" in problem

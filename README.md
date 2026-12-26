@@ -1,30 +1,26 @@
-<p align="center">
-  <img src="usr/share/icons/hicolor/scalable/apps/br.com.biglinux.remoteplay.svg" width="168" alt="Big Remote Play">
-</p>
-
-<h3 align="center">Your games. Any screen. Anywhere.</h3>
+# Big Remote Play
 
 <p align="center">
-  Play with friends far away, or use the power of your computer on another device.<br>
-  One friendly Linux app for Sunshine, Moonlight and secure private networks.
+  <img src="usr/share/icons/hicolor/scalable/apps/br.com.biglinux.remoteplay.svg" width="168" alt="Big Remote Play logo">
 </p>
+
+Play your computer's games on any screen, near or far, alone or with friends.
+
+One friendly Linux app for Sunshine, Moonlight and secure private networks.
 
 <p align="center">
   <img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-3da639">
-  <img alt="Python 3.11 or newer" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="GTK 4 and libadwaita" src="https://img.shields.io/badge/UI-GTK%204%20%2B%20libadwaita-4A86CF?logo=gnome&logoColor=white">
   <img alt="Wayland and X11" src="https://img.shields.io/badge/session-Wayland%20%7C%20X11-1D99F3?logo=kde&logoColor=white">
-  <img alt="Sunshine and Moonlight" src="https://img.shields.io/badge/streaming-Sunshine%20%2B%20Moonlight-f5a623">
   <img alt="32 languages" src="https://img.shields.io/badge/i18n-32%20languages-6f42c1">
 </p>
 
 <p align="center">
-  <a href="#whats-new">What's new</a> ·
   <a href="#install">Install</a> ·
   <a href="#your-phone-as-a-controller-multi-touch">Phone as a controller</a> ·
   <a href="docs/user-guide.md">User guide</a> ·
   <a href="docs/troubleshooting.md">Troubleshooting</a> ·
   <a href="#technologies">Technologies</a> ·
+  <a href="#whats-new">What's new</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -114,9 +110,9 @@ The official Moonlight for Android turns every finger into the mouse, so it cann
 |---|---|
 | Phone or tablet | Android 5.0 or newer, with **Big Remote Play Controller** |
 | Game computer | Big Remote Play, **Big WM Virtual Keyboard** with remote touch (`big-keyboard` 0.1.0-2 or newer) and Sunshine |
-| Sunshine | **2026.1113 or newer**. Sunshine 2026.914 puts the touch above the finger when the picture has black bars, worst at the bottom of the screen; the fix is LizardByte/Sunshine@4062cb7 |
+| Sunshine | 2026.914 or newer. The current stable version, 2026.914, puts the touch above the finger when the picture has black bars, worst at the bottom of the screen. The fix (LizardByte/Sunshine@4062cb7) is in the [pre-releases](https://github.com/LizardByte/Sunshine/releases) from 2026.1113 on |
 
-At the time of writing, the `big-keyboard` with remote touch is not yet in a package repository. Big Remote Play says **Update Big WM Virtual Keyboard: this version cannot read touch from the phone** when the installed one is older.
+`big-keyboard` with remote touch is in the signed [Big WindowMaker repository](https://github.com/big-windowmaker/repo) (`big-wm`), not in the BigLinux ones. Big Remote Play says **Update Big WM Virtual Keyboard: this version cannot read touch from the phone** when the installed one is older.
 
 ### 1. Download the app
 
@@ -158,10 +154,14 @@ To update, install the new APK over the old one (`adb install -r …`): pairing 
 
 ### 3. Turn it on
 
-1. **Game computer** — open **Share → Preferences → Mouse, keyboard and controllers → Touch controls** and set **What touch does** to **On-screen controller**. Keep **Open when a device starts playing** on. Then press **Start sharing** (**Full Desktop**; with **Game Window** the phone sees only the game, not this controller, so it is not opened by itself: turn on the app's own controller on the **Controller** page of the stream menu instead).
-2. **Phone** — open **Big Remote Play Controller**, choose the game computer and pair with the PIN, like in Moonlight.
-3. In the app's **Settings**, **Send touch to the computer (multi-touch)** is already on. Leave the app's own on-screen controller off (**Controller** page of the stream menu), or the game sees two controllers. Sunshine keeps the phone's own controller until sharing stops, so after using it Big Remote Play does not open this one by itself, and says so if the phone's controller is turned on while this one is open; stop and start sharing to switch back.
+1. **Game computer**: open **Share → Preferences → Mouse, keyboard and controllers → Touch controls** and set **What touch does** to **On-screen controller**. Keep **Open when a device starts playing** on, then press **Start sharing** with **Full Desktop**.
+2. **Phone**: open **Big Remote Play Controller**, choose the game computer and pair with the PIN, like in Moonlight.
+3. In the app's **Settings**, **Send touch to the computer (multi-touch)** is already on. Leave the app's own on-screen controller off (**Controller** page of the stream menu), or the game sees two controllers.
 4. Open **Desktop**. The controller appears on the shared screen when the phone starts playing, and closes when the last device leaves. **Edit layout** moves and resizes the buttons from the phone.
+
+With **Game Window** the phone sees only the game, not this controller, so it does not open by itself: turn on the app's own controller instead.
+
+Sunshine keeps the phone's own controller until sharing stops. After using it, Big Remote Play does not open this one by itself, and says so when both are on; stop and start sharing to switch back.
 
 **Compatibility** in the same sheet says what is ready and what is missing, in words. **Release all buttons** lets go of anything still pressed after a network drop.
 
@@ -192,53 +192,17 @@ The picture fills the phone without bars when the stream has the phone's shape a
 
 Technical details, the test plan and measured results: [touch controls](docs/touch/03-arquitetura.md) and [phone controls](docs/mobile-controls.md#a-controller-drawn-by-the-game-pc-touch-controls).
 
-## What's new
-
-### Version 26.12.01
-
-Game Window on more desktops and a game that opens again by itself, a smooth picture from small game PCs, and the phone's stream menu.
-
-- **A smooth picture from a game PC that encodes on its processor** — when the game PC's Sunshine offers only H.264 (no HEVC or AV1: most often it encodes in software, as on small ARM boards), **Connect** asks for at most **1280x720, 60 FPS and 8 Mbps**, even with **Use this screen's resolution** on, and says **The game PC offers only H.264 video: streaming at 1280x720, 60 FPS to keep the picture smooth.** The picture keeps your screen's shape (an ultrawide 3440x1440 screen gets 1280x534), settings already lower are kept, and **Lower quality and connect again** starts below the rate that was really used. Asking such a board for a 3440x1440 monitor gave under 10 FPS; at 720p it streams at about 30 to 60 FPS, depending on the board and what is on screen. Computers with a graphics card are not affected.
-- **A closed game no longer ends Game Window** — quitting the shared game from the other device (or a crash) used to stop sharing with **The game window closed**, so that device could not connect again. Now the picture stays black (nothing else on this computer is shown), sharing goes on, and Share says **The game was closed**. When the device connects again — or is still connected — Big Remote Play opens the same game again through Steam, Heroic, Lutris, its menu entry or its own program, and its window is shared again by itself; **Open the game again** does it by hand. With **Send only the game's sound**, the reopened game's sound is sent too. Checked on a real Big WindowMaker desktop with Streets of Rage 4 through Steam and Moonlight ([details](docs/game-window.md#when-the-game-is-closed)).
-- **Game Window on Big WindowMaker** — **Share → Source → Game Window** now works on Big WindowMaker, on X11 and on Wayland (through Xwayland), and on X11 desktops without a compositor: Big Remote Play keeps the game's picture off-screen by itself, so nothing else is needed ([details](docs/game-window.md)).
-- **Game Window with KWin 6.8 on hybrid graphics** — on a computer with two graphics adapters the private game screen and Sunshine now use the same one (the adapter driving the monitors), so the stream has a picture again instead of only sound ([details](docs/game-window.md)).
-- **Controller type** — **Share → Preferences → Mouse, keyboard and controllers → Controller type** chooses what the other device's own controller is on this computer. **Xbox 360** is the default because it works with the most games; with the newer Xbox Series pad some games, such as Double Dragon Gaiden under Proton, read only the Guide button ([troubleshooting](docs/troubleshooting.md)).
-- **One controller at a time** — with **Game Window**, or while Sunshine still has the phone's own controller, the on-screen controller is not opened by itself, and Big Remote Play says so when the phone's controller is turned on while the on-screen one is open; the game would see two controllers and follow only one.
-- **Pending items you can see, with the fix next to them** — while **Share → Support → Check this computer** has an item marked **Check** or **Problem**, a yellow exclamation and the number of pending items appear on the **Support** tab, and a yellow exclamation appears next to **Share** in the sidebar. Every item opens what is happening and what to do, step by step, with its fix button. Without a system keyring, Sunshine's password kept in the owner-only file is no longer reported as a problem, and **Install** now appears when Sunshine is missing ([details](docs/user-guide.md)).
-- **Headscale starts again after Stop** — **Start** reconnects this computer to your Headscale server again; Tailscale 1.102 repeats the command's own `--timeout` in the settings it asks for, and that suggestion used to be refused, so Start said **Headscale could not be started**.
-- **The stream menu on the phone** — Big Remote Play Controller **12.2-brpc3** adds the Big Remote Play look and a stream menu: extra keys (Ctrl, Alt, Esc, F1–F24), controller layouts for shooters, racing and fighting games, switching between the computer's screens, bitrate and codec, statistics and reconnect ([what it does](#the-stream-menu-stream-control-center), [download](https://github.com/ruscher/big-remote-play/releases/tag/controller-v12.2-brpc3)).
-
-### Earlier versions
-
-Before that: a calmer, native look and the phone as a controller. The phone part was checked on a real phone (Android, Redmi Note 11 Pro 5G) streaming a Wayland desktop (wlmaker, three monitors) with Shadow of the Tomb Raider through Steam; the full test plan, with what is still pending, is in [touch controls](docs/touch/08-validacao-android.md).
-
-- **A calmer, native look** — the window now follows AshyWall's design: the menu at the top of the sidebar, places grouped under **Streaming** and **Secure connection**, each task's state as quiet text, services as ordinary rows, and plain native cards without gradients. Every page, setting and flow is the same ([design notes](docs/redesign/02-decisoes.md)).
-- **Touch controls** — **Share → Preferences → Mouse, keyboard and controllers → Touch controls** opens the Big WM Virtual Keyboard's on-screen controller when a phone starts playing, releases it when a player leaves and closes it with the last one. Several fingers press several buttons; nothing becomes a mouse click ([details](#your-phone-as-a-controller-multi-touch)).
-- **Big Remote Play Controller for Android** — a Moonlight 12.2 build that sends every finger as its own touch, installs next to the official Moonlight and picks a resolution the phone can decode instead of failing with error -5.
-- **Host has priority keeps the controller working** — the host's mouse and keyboard still pause remote input, but never the touchscreen that drives the on-screen controller ([details](docs/host-input-priority.md)).
-- **Touch where you put your finger** — with Sunshine 2026.914 the touch landed above the finger when the picture had black bars; Sunshine 2026.1113 fixes it, and the [touch notes](docs/touch/06-testes.md) explain how to tell.
-
-Before that, finding things by themselves: your installed games, the computers on a friend's ZeroTier network and the right screen.
-
-- **A game library that finds your games** — Steam (native and Flatpak, every library on every disk), Lutris and Heroic (Epic, GOG, Amazon). Only installed games are listed, Proton and Steam runtimes are left out, and you choose which ones Moonlight offers. It works with sharing off ([details](docs/game-library-detection.md)).
-- **Computers on someone else's ZeroTier network** — **Find computers to play on** asks the network which computers share games, without the owner's ZeroTier account; they appear in **Connect** as **Ready to play** ([how it works](docs/zerotier-discovery.md)).
-- **ZeroTier on and off without a password** — a helper limited to starting and stopping the private-network service, allowed for the person at the computer; no sudoers rule ([details](docs/zerotier-permissions.md)).
-- **Choose the screen where the game opens** — **Connect → Image → Open on** opens Moonlight on the chosen screen of this computer on X11 ([several screens](docs/moonlight-multi-monitor.md)).
-- **The shared monitor you chose, really shared** — on X11 the game PC now sends the monitor picked in **Share**, and each monitor is listed once instead of twice.
-- **The mouse pointer on the phone with an X11 desktop** — with **Capture Method** on **Automatic**, an X11 session now uses X11 capture, which draws the pointer into the picture; KMS capture on X11 sent none and is now reported in **Needs attention** ([details](docs/mouse-cursor-compatibility.md)).
-- **Controls on the phone** — **Shortcuts & Instructions** has a tab for Moonlight on a computer, Android, iPhone/iPad and controllers, and a QR code that opens the guide on the phone ([guide](docs/mobile-controls.md)).
-
-Earlier: a simpler Share page, automatic pairing with Sunshine's password kept in the keyring, up to four players at once, streams that drop explained with **Lower quality and connect again**, and the mouse pointer on Wayland.
-
 ## Install
 
 ### BigLinux and Manjaro
 
-Big Remote Play is packaged for BigLinux (currently in the `biglinux-testing` repository). The native package installs the application, launcher, icons, translations and desktop integration together:
+Big Remote Play is in the BigLinux repositories. The package installs the application, launcher, icons, translations and desktop integration together:
 
 ```bash
 sudo pacman -Syu big-remote-play
 ```
+
+The repository can hold an older version than the one described here. **About** in the app shows yours; to get the newest, [build the package from source](#build-the-package-from-source).
 
 Then open the task you want: anything missing is listed in the app with **Install what's needed**, which installs it through Pamac or PolicyKit (your password is asked in the system's own window). It never installs software without that button. To install by hand instead:
 
@@ -295,11 +259,11 @@ The Python wheel alone is not a complete desktop installation: icons, styles, tr
 
 | | Packages (Arch/BigLinux names) |
 |---|---|
-| **Required** | `python` ≥ 3.11, `gtk4` ≥ 4.17, `libadwaita` ≥ 1.7, `glib2`, `gdk-pixbuf2`, `pango`, `python-gobject`, `python-cairo`, `libsecret`, `avahi`, `curl`, `iproute2`, `iputils`, `jq`, `polkit`, `procps-ng`, `systemd`, `util-linux`, `hicolor-icon-theme` |
+| **Required** | `python` ≥ 3.11, `gtk4` ≥ 4.17, `libadwaita` ≥ 1.7, `glib2`, `gdk-pixbuf2`, `pango`, `python-gobject`, `python-cairo`, `bash`, `libsecret`, `avahi`, `curl`, `iproute2`, `iputils`, `jq`, `polkit`, `procps-ng`, `systemd`, `util-linux`, `hicolor-icon-theme` |
 | **Share** | `sunshine`; for the Game Library, the launchers whose games you offer: `steam`, `lutris`, Heroic Games Launcher (native or Flatpak); `miniupnpc` to open the game ports on the router (play over the internet without a VPN) |
 | **Connect** | `moonlight-qt` (or the Moonlight Flatpak with `flatpak`) |
 | **Game Window** | Sunshine ≥ 2026.516; KDE Plasma (`kwin`, `xdg-desktop-portal-kde`) on Wayland, Big WindowMaker (X11 or Wayland) or another X11 desktop; `kwin` (private screen); `gst-plugin-pipewire`, `gst-plugins-base`, `gst-plugins-bad-libs`, `gst-plugins-good` |
-| **Touch controls** | `big-keyboard` ≥ 0.1.0-2 (remote touch; ≥ 0.2.4 for the phone's touchpad-style mouse on Big WindowMaker with the keyboard and controller hidden) and Sunshine ≥ 2026.1113 on the game PC; the Big Remote Play Controller app on the phone ([install](#your-phone-as-a-controller-multi-touch)) |
+| **Touch controls** | `big-keyboard` ≥ 0.1.0-2 (remote touch; ≥ 0.2.4 for the phone's touchpad-style mouse on Big WindowMaker with the keyboard and controller hidden) and Sunshine ≥ 2026.914 on the game PC (pre-releases from 2026.1113 on place the touch right with black bars); the Big Remote Play Controller app on the phone ([install](#your-phone-as-a-controller-multi-touch)) |
 | **Connect your devices** | one of `tailscale` or `zerotier-one`; to host your own Headscale server on this computer, `headscale` and `caddy` (`miniupnpc` reads the router's public address) |
 | **Optional** | a Secret Service provider (GNOME Keyring or KWallet) for saved passwords, `libpulse` and `pipewire` for sound, `libkscreen` (screen mode and HDR for the connecting device), `pciutils` (graphics detection), `xorg-xrandr` (monitors and the main screen on X11), `flatpak` (Moonlight, VPN clients, Steam, Lutris or Heroic installed as Flatpaks), `xdg-utils` (start Heroic games when only its link handler exists). Pamac is used to install components when it is present. |
 
@@ -334,9 +298,76 @@ Games are listed by name from their process tree — Steam, Proton, Wine, Lutris
 | Security | Secret Service keyring (`libsecret`) for passwords and tokens, narrowly scoped PolicyKit helpers, ufw/firewalld checks, owner-only atomic writes |
 | Internationalization | gettext, 32 translated catalogs (distinct `pt`/`pt_BR` and `zh_CN`/`zh_TW`) |
 | Packaging | PEP 517 build on `uv_build`, private `/usr/lib/big-remote-play` layout that survives Python upgrades, PKGBUILD and Nix flake, reproducible `YY.MM.DD` versions |
-| Quality | pytest (about 1,800 tests, GTK task flows under Xvfb and D-Bus), ruff, pyright, catalog and metadata validators |
+| Quality | pytest (over 3,000 tests, GTK task flows under Xvfb and D-Bus), ruff, pyright, catalog and metadata validators |
 
 How the pieces fit together is described in [architecture](docs/architecture.md) and the [host and network policy](docs/host-network-policy.md).
+
+## What's new
+
+### Version 26.12.26
+
+What the app says about sharing, devices and networks is now what really happened.
+
+- **Turn "Start with the session" on again**: if Sunshine already started with your session, select **Start with the session** once more in Sunshine's card in the sidebar. Sunshine then starts with the settings and paired devices you see in **Share**; before, it started with a separate configuration.
+- **Sunshine's certificate is checked**: the app sends Sunshine's password only to the Sunshine it knows. When the certificate changes and your own files cannot confirm it, **Needs attention** says so and offers **Trust the new certificate** ([when to trust it](docs/troubleshooting.md#share-says-sunshines-certificate-changed)).
+- **Disconnect tells what it does**: in **Support**, **Disconnect** ends the game through Sunshine, without the administrator password. Sunshine ends it for everyone who is playing, so the app asks first.
+- **Router ports are closed when sharing stops**: also the ones the router refuses to list. When the router or the firewall cannot confirm the result, the app says that instead of reporting success.
+- **Your screen comes back**: on KDE Plasma, the app checks after a stream that the screen returned to its own mode, tries again when it did not, and never gives a new monitor the mode of the one it replaced.
+- **Private networks answer clearly**: a failed join or sign-in is never shown as connected, a new key or token replaces the saved one only after it works, and the Headscale setup refuses a server behind Cloudflare's proxy, where Tailscale cannot connect.
+- **Backups follow your links**: when `config.json`, `sunshine.conf`, `apps.json`, `Moonlight.conf` or Moonlight's folder is a link, its settings are saved and restored in their real place ([details](docs/backup-restore.md)).
+- **Easier with the keyboard, large text and narrow windows**: the focus stays where you were after an action, and buttons, help topics and messages are shown whole.
+- **Flatpak reaches the computer's own programs**: graphics card, screens, sound and router checks now run on the computer instead of failing inside the sandbox.
+
+### Earlier versions
+
+#### Version 26.12.25
+
+Your passwords, settings and backups are safer, and the app tells you when something could not be saved.
+
+- **Backups never carry a password**: Sunshine's password and the private-network tokens stay out of every backup, also on a computer without a system keyring. A restore never removes or replaces the ones saved on this computer ([details](docs/backup-restore.md)).
+- **Restore only your own backups**: the restore dialog now says that a backup from someone else can run programs on this computer. Damaged files, and files made to unpack without end, are refused.
+- **A file that could not be read is never written over**: this covers the settings, account names, device names and previous networks. A changed setting then lasts until you close the app; a new name or network is not saved. A damaged settings file is kept beside the new one.
+- **You are told when settings cannot be saved**: a full disk or a folder without permission now shows a message. Before, the change was lost without a word when the app closed.
+- **The right password is kept**: a password kept in a private file, because there was no keyring, moves into the keyring once one exists. If the keyring holds a different Sunshine password, the one Sunshine accepts is kept.
+- **Clear Everything is all or nothing with a locked keyring**: when the keyring is locked or refuses, it stops before removing any file.
+- **Restoring closes the app when it finishes**: the pages can no longer write the old settings over the restored ones.
+- **Your folders stay as you left them**: saving keeps the permissions of folders that are not the app's own, such as Moonlight's, and keeps files that are links to another place.
+
+#### Version 26.12.01
+
+Game Window on more desktops and a game that opens again by itself, a smooth picture from small game PCs, and the phone's stream menu.
+
+- **A smooth picture from a game PC that encodes on its processor** — when the game PC's Sunshine offers only H.264, as on small ARM boards, **Connect** asks for at most **1280x720, 60 FPS and 8 Mbps** and says so. The picture keeps your screen's shape, settings already lower are kept, and computers with a graphics card are not affected. Asking such a board for a 3440x1440 monitor gave under 10 FPS; at 720p it streams at about 30 to 60 FPS.
+- **A closed game no longer ends Game Window** — quitting the shared game (or a crash) used to stop sharing, so the other device could not connect again. Now the picture stays black, sharing goes on and Share says **The game was closed**. When the device connects again, or is still connected, the same game opens and is shared again by itself; **Open the game again** does it by hand ([details](docs/game-window.md#when-the-game-is-closed)).
+- **Game Window on Big WindowMaker** — **Share → Source → Game Window** now works on Big WindowMaker, on X11 and on Wayland (through Xwayland), and on X11 desktops without a compositor: Big Remote Play keeps the game's picture off-screen by itself, so nothing else is needed ([details](docs/game-window.md)).
+- **Game Window with KWin 6.8 on hybrid graphics** — on a computer with two graphics adapters the private game screen and Sunshine now use the same one (the adapter driving the monitors), so the stream has a picture again instead of only sound ([details](docs/game-window.md)).
+- **Controller type** — **Share → Preferences → Mouse, keyboard and controllers → Controller type** chooses what the other device's own controller is on this computer. **Xbox 360** is the default because it works with the most games; with the newer Xbox Series pad some games, such as Double Dragon Gaiden under Proton, read only the Guide button ([troubleshooting](docs/troubleshooting.md)).
+- **One controller at a time** — with **Game Window**, or while Sunshine still has the phone's own controller, the on-screen controller is not opened by itself, and Big Remote Play says so when the phone's controller is turned on while the on-screen one is open; the game would see two controllers and follow only one.
+- **Pending items you can see, with the fix next to them** — while **Share → Support → Check this computer** has an item marked **Check** or **Problem**, a yellow exclamation and the number of pending items appear on the **Support** tab, and a yellow exclamation appears next to **Share** in the sidebar. Every item opens what is happening and what to do, step by step, with its fix button. Without a system keyring, Sunshine's password kept in the owner-only file is no longer reported as a problem, and **Install** now appears when Sunshine is missing ([details](docs/user-guide.md)).
+- **Headscale starts again after Stop** — **Start** reconnects this computer to your Headscale server again; Tailscale 1.102 repeats the command's own `--timeout` in the settings it asks for, and that suggestion used to be refused, so Start said **Headscale could not be started**.
+- **The stream menu on the phone** — Big Remote Play Controller **12.2-brpc3** adds the Big Remote Play look and a stream menu: extra keys (Ctrl, Alt, Esc, F1–F24), controller layouts for shooters, racing and fighting games, switching between the computer's screens, bitrate and codec, statistics and reconnect ([what it does](#the-stream-menu-stream-control-center), [download](https://github.com/ruscher/big-remote-play/releases/tag/controller-v12.2-brpc3)).
+
+#### Before 26.12.01
+
+Before that: a calmer, native look and the phone as a controller. The phone part was checked on a real phone (Android, Redmi Note 11 Pro 5G) streaming a Wayland desktop (wlmaker, three monitors) with Shadow of the Tomb Raider through Steam; the full test plan, with what is still pending, is in [touch controls](docs/touch/08-validacao-android.md).
+
+- **A calmer, native look** — the window now follows AshyWall's design: the menu at the top of the sidebar, places grouped under **Streaming** and **Secure connection**, each task's state as quiet text, services as ordinary rows, and plain native cards without gradients. Every page, setting and flow is the same ([design notes](docs/redesign/02-decisoes.md)).
+- **Touch controls** — **Share → Preferences → Mouse, keyboard and controllers → Touch controls** opens the Big WM Virtual Keyboard's on-screen controller when a phone starts playing, releases it when a player leaves and closes it with the last one. Several fingers press several buttons; nothing becomes a mouse click ([details](#your-phone-as-a-controller-multi-touch)).
+- **Big Remote Play Controller for Android** — a Moonlight 12.2 build that sends every finger as its own touch, installs next to the official Moonlight and picks a resolution the phone can decode instead of failing with error -5.
+- **Host has priority keeps the controller working** — the host's mouse and keyboard still pause remote input, but never the touchscreen that drives the on-screen controller ([details](docs/host-input-priority.md)).
+- **Touch where you put your finger** — with Sunshine 2026.914 the touch landed above the finger when the picture had black bars; Sunshine's pre-releases from 2026.1113 on fix it, and the [touch notes](docs/touch/06-testes.md) explain how to tell.
+
+Before that, finding things by themselves: your installed games, the computers on a friend's ZeroTier network and the right screen.
+
+- **A game library that finds your games** — Steam (native and Flatpak, every library on every disk), Lutris and Heroic (Epic, GOG, Amazon). Only installed games are listed, Proton and Steam runtimes are left out, and you choose which ones Moonlight offers. It works with sharing off ([details](docs/game-library-detection.md)).
+- **Computers on someone else's ZeroTier network** — **Find computers to play on** asks the network which computers share games, without the owner's ZeroTier account; they appear in **Connect** as **Ready to play** ([how it works](docs/zerotier-discovery.md)).
+- **ZeroTier on and off without a password** — a helper limited to starting and stopping the private-network service, allowed for the person at the computer; no sudoers rule ([details](docs/zerotier-permissions.md)).
+- **Choose the screen where the game opens** — **Connect → Image → Open on** opens Moonlight on the chosen screen of this computer on X11 ([several screens](docs/moonlight-multi-monitor.md)).
+- **The shared monitor you chose, really shared** — on X11 the game PC now sends the monitor picked in **Share**, and each monitor is listed once instead of twice.
+- **The mouse pointer on the phone with an X11 desktop** — with **Capture Method** on **Automatic**, an X11 session now uses X11 capture, which draws the pointer into the picture; KMS capture on X11 sent none and is now reported in **Needs attention** ([details](docs/mouse-cursor-compatibility.md)).
+- **Controls on the phone** — **Shortcuts & Instructions** has a tab for Moonlight on a computer, Android, iPhone/iPad and controllers, and a QR code that opens the guide on the phone ([guide](docs/mobile-controls.md)).
+
+Earlier: a simpler Share page, automatic pairing with Sunshine's password kept in the keyring, up to four players at once, streams that drop explained with **Lower quality and connect again**, and the mouse pointer on Wayland.
 
 ## Project status
 

@@ -1,4 +1,4 @@
-"""Separate native guides for direct game access and for a Headscale VPN.
+"""Native guides for playing over the internet without a private network.
 
 These dialogs only explain configuration and open official websites on request.
 Opening a guide never opens ports, queries an external IP or changes a service.
@@ -6,27 +6,32 @@ Opening a guide never opens ports, queries an external IP or changes a service.
 
 from __future__ import annotations
 
+import logging
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # type: ignore
+from gi.repository import Adw
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
+
 from .components import action_row, preferences_dialog, preferences_page
+
+_log = logging.getLogger("big-remoteplay")
 
 SUNSHINE_NETWORK_DOCS = "https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2configuration.html#upnp"
 MOONLIGHT_SETUP_DOCS = "https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"
 CLOUDFLARE_DNS_DOCS = "https://developers.cloudflare.com/dns/proxy-status/"
 DIGITALPLAT_WEBSITE = "https://domain.digitalplat.org/"
-HEADSCALE_DOCS = "https://headscale.net/stable/"
 
 
 def _section(title: str, text: str) -> Adw.PreferencesGroup:
-    group = Adw.PreferencesGroup(title=title)
-    row = Adw.ActionRow(title=text, use_markup=False)
+    group = Adw.PreferencesGroup()
+    row = Adw.ActionRow(use_markup=False, title=title, subtitle=text)  # a group's own title is cut after one line
     row.set_title_lines(0)
+    row.set_subtitle_lines(0)
     group.add(row)
     return group
 
@@ -96,68 +101,15 @@ def build_direct_internet_dialog(*, as_page: bool = False) -> Adw.PreferencesDia
     )
 
 
-def build_headscale_hosting_dialog(*, as_page: bool = False) -> Adw.PreferencesDialog | Adw.NavigationPage:
-    """Self-hosting a control server still creates a private Tailscale network."""
-    role = _section(
-        _("This still creates a VPN"),
-        _(
-            "Headscale is a self-hosted control server for a private network. Its domain points to that control server, not directly to the game stream. For direct game access without a VPN, use the separate guide on the Connect your devices page."
-        ),
-    )
-    needs = _section(
-        _("What you need"),
-        _("A Linux server that stays on (a small VPS is enough), a domain or subdomain you control, and SSH access to that server. Big Remote Play never changes a remote server by itself."),
-    )
-    install = _section(
-        _("1. Install Headscale on the server"),
-        _(
-            "Follow the official installation page; the Debian/Ubuntu package is the recommended method and installs a systemd service. Keep the configuration in /etc/headscale/config.yaml and set server_url to your https address."
-        ),
-    )
-    install.add(_link(_("Headscale documentation"), HEADSCALE_DOCS))
-    tls = _section(
-        _("2. Domain and HTTPS"),
-        _(
-            "Point an A (and AAAA, if the server has IPv6) record at the server. Use Headscale's built-in Let's Encrypt support or a reverse proxy that passes WebSocket upgrades. Cloudflare's proxy (orange cloud) and Cloudflare Tunnel are not supported by Headscale: keep that record DNS only."
-        ),
-    )
-    tls.add(_link(_("Cloudflare DNS-only documentation"), CLOUDFLARE_DNS_DOCS))
-    ports = _section(
-        _("3. Open only the server's ports"),
-        _(
-            "Allow HTTPS (443/TCP) and, when using the embedded relay, STUN (3478/UDP) on the server firewall. These are not Sunshine's streaming ports, and the game computer needs no open port for this."
-        ),
-    )
-    keys = _section(
-        _("4. Connect Big Remote Play"),
-        _(
-            "On the server, create a user and an API key (“headscale apikeys create --expiration 90d”). In Big Remote Play add the server address and the key under API access. The API key manages the server; a pre-auth key only registers one computer."
-        ),
-    )
-    join = _section(
-        _("5. Join the private network on every computer"),
-        _(
-            "Open Connect your devices → Headscale → Set up, enter the server address, and approve each computer from Add device. Once the computers can reach one another privately, share on the game computer and connect using its private address."
-        ),
-    )
-    return _sheet(
-        as_page,
-        _("Host a Headscale VPN server"),
-        [role, needs, install, tls, ports, keys, join],
-        description=_("For administrators who want to run their own VPN. This is separate from direct internet play through a public domain."),
-        height=660,
-    )
-
-
 def build_internet_check_dialog(facts_loader=None, firewall_loader=None, *, as_page: bool = False) -> Adw.PreferencesDialog | Adw.NavigationPage:
     """Explain CGNAT, IPv6, UPnP and firewalls, with what this computer shows.
 
     The facts come from this computer's own interfaces; no external address
     lookup is made and nothing is changed.
     """
-    from gi.repository import GLib  # type: ignore
-
     import threading
+
+    from gi.repository import GLib
 
     from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports, sunshine_web_ui_port
     from big_remote_play.private_network import diagnostics
@@ -196,13 +148,13 @@ def build_internet_check_dialog(facts_loader=None, firewall_loader=None, *, as_p
     upnp = _section(
         _("UPnP"),
         _(
-            "When enabled in Share → Advanced, the router tries to open the needed ports automatically when sharing starts. It is off by default, may be refused by the router and does not prove that access from outside works."
+            "When enabled in Share → Preferences → Network and access, the router tries to open the needed ports automatically when sharing starts. It is off by default, may be refused by the router and does not prove that access from outside works."
         ),
     )
     firewall = _section(
         _("Firewall on this computer"),
         _(
-            "Over a private network the streaming ports must be allowed on the VPN interface. Share → Advanced can add rules for the streaming ports only, after you confirm; the administration panel stays closed."
+            "Over a private network the streaming ports must be allowed on the VPN interface. Share → Preferences → Network and access can add rules for the streaming ports only, after you confirm; the administration panel stays closed."
         ),
     )
 
@@ -221,15 +173,20 @@ def build_internet_check_dialog(facts_loader=None, firewall_loader=None, *, as_p
             (_("Firewall service"), active or _("None detected (firewalld and ufw checked)")),
         ]
         for title, subtitle in rows:
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             row.set_subtitle_lines(0)
             row.set_subtitle_selectable(True)
             this_pc.add(row)
         return False
 
     def load() -> None:
-        facts = facts_loader()
-        active = firewall_loader()
+        try:
+            facts = facts_loader()
+            active = firewall_loader()
+        except diagnostics.UNREADABLE as error:
+            _log.warning("The network of this computer could not be read: %s", error)
+            GLib.idle_add(loading.set_title, _("The network interfaces could not be read."))
+            return
         GLib.idle_add(apply, facts, active)
 
     threading.Thread(target=load, daemon=True).start()

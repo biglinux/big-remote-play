@@ -12,14 +12,14 @@ attempted, and is discarded again if it ends almost at once with an error
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import asdict, dataclass
 import json
-from pathlib import Path
 import threading
 import time
-from typing import Any
 import uuid
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from typing import Any
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import secure_write_text
@@ -122,16 +122,14 @@ class SessionHistory:
             payload = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return {"version": 1, "retention_days": DEFAULT_RETENTION_DAYS, "sessions": []}
-        except (OSError, ValueError):
-            # Unreadable history is not silently replaced: keep it for the
-            # user to inspect and simply record nothing new into it.
-            raise
+        # Any other error reaches the caller: an unreadable history is never
+        # replaced, and nothing new is recorded into it.
         if not isinstance(payload, dict):
-            raise ValueError("history file is not an object")
+            raise ValueError("history file is not an object")  # noqa: TRY004 - every damaged file is a ValueError to the callers
         payload.setdefault("version", 1)
         payload.setdefault("retention_days", DEFAULT_RETENTION_DAYS)
-        if not isinstance(payload.get("sessions"), list):
-            payload["sessions"] = []
+        if not isinstance(payload.setdefault("sessions", []), list):
+            raise ValueError("the sessions are not a list")  # noqa: TRY004 - every damaged file is a ValueError to the callers
         return payload
 
     def _write(self, payload: dict[str, Any]) -> None:
@@ -149,10 +147,7 @@ class SessionHistory:
     # ── public API ─────────────────────────────────────────────────────────
     @property
     def retention_days(self) -> int | None:
-        try:
-            value = self._read().get("retention_days")
-        except (OSError, ValueError):
-            return DEFAULT_RETENTION_DAYS
+        value = self._read().get("retention_days")
         return value if isinstance(value, int) and value > 0 else None
 
     def set_retention(self, days: int | None) -> None:
@@ -165,11 +160,9 @@ class SessionHistory:
             self._write(payload)
 
     def sessions(self) -> list[SessionRecord]:
+        """The kept sessions, latest first; ``OSError`` or ``ValueError`` when they cannot be read."""
         with _LOCK:
-            try:
-                return self._records(self._read())
-            except (OSError, ValueError):
-                return []
+            return self._records(self._read())
 
     def start(
         self,
@@ -222,11 +215,10 @@ class SessionHistory:
             now = self._clock()
             kept: list[dict[str, Any]] = []
             for record in self._records(payload):
-                if record.id == session_id and record.ended_at is None:
-                    if failed and now - record.started_at < FAILED_SESSION_SECONDS:
-                        continue
-                    record = SessionRecord(**{**asdict(record), "ended_at": now})
-                kept.append(asdict(record))
+                ending = record.id == session_id and record.ended_at is None
+                if ending and failed and now - record.started_at < FAILED_SESSION_SECONDS:
+                    continue
+                kept.append(asdict(replace(record, ended_at=now) if ending else record))
             payload["sessions"] = kept
             self._write(payload)
 
@@ -239,26 +231,15 @@ class SessionHistory:
             payload["sessions"] = []
             self._write(payload)
 
-    def forget_host(self, address: str, port: int | None = None) -> int:
-        """Remove every session with this computer; returns how many."""
-        target = (address or "").strip().lower()
-        with _LOCK:
-            try:
-                payload = self._read()
-            except (OSError, ValueError):
-                return 0
-            sessions = payload.get("sessions") or []
-            kept = [s for s in sessions if not (isinstance(s, dict) and str(s.get("host_address", "")).lower() == target and (port is None or s.get("port") == port))]
-            removed = len(sessions) - len(kept)
-            if removed:
-                payload["sessions"] = kept
-                self._write(payload)
-            return removed
-
     def recent_hosts(self, limit: int = 5) -> list[HostCandidate]:
+        """The computers played on lately; none while the history cannot be read (History says so)."""
         seen: set[tuple[str, int]] = set()
         hosts: list[HostCandidate] = []
-        for record in self.sessions():
+        try:
+            records = self.sessions()
+        except (OSError, ValueError):
+            return []
+        for record in records:
             key = (record.host_address.lower(), record.port)
             if key in seen:
                 continue

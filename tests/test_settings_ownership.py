@@ -22,13 +22,14 @@ def _sunshine_keys_written_by_the_sharing_page() -> set[str]:
     saved = source.split("sunshine_settings = {", 1)[1].split("}", 1)[0]
     presets = source.split("def _encoding_settings", 1)[1].split("def _build_sunshine_config", 1)[0]
     started = source.split("config = {", 1)[1].split("return config", 1)[0]
-    return set(re.findall(r'"([a-z0-9_.]+)":', saved)) | set(re.findall(r'"([a-z0-9_]+)":\s*"', presets)) | set(re.findall(r'"([a-z0-9_.]+)":', started))
+    assigned = set(re.findall(r'sunshine_config\["([a-z0-9_]+)"\] = ', source))
+    return assigned | set(re.findall(r'"([a-z0-9_.]+)":', saved)) | set(re.findall(r'"([a-z0-9_]+)":\s*"', presets)) | set(re.findall(r'"([a-z0-9_.]+)":', started))
 
 
 def _sunshine_keys_offered_by_the_advanced_sheet() -> set[str]:
     source = SUNSHINE_SHEET.read_text()
-    inline = set(re.findall(r'^\s*\(\s*"([a-z0-9_.]+)"\s*,', source, re.M))
-    wrapped = set(re.findall(r'^\s*"([a-z0-9_.]+)",\s*$', source, re.M))
+    inline = set(re.findall(r'^\s*\(\s*"([a-z0-9_.]+)"\s*,', source, re.MULTILINE))
+    wrapped = set(re.findall(r'^\s*"([a-z0-9_.]+)",\s*$', source, re.MULTILINE))
     # Values of choice lists are not keys; only tuples that start an option are.
     return {key for key in inline | wrapped if key not in {"auto"}}
 

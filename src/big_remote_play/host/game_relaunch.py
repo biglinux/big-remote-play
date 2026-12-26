@@ -24,14 +24,14 @@ stored on disk, and only the program's name reaches the log.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 import logging
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -76,8 +76,8 @@ def _program(pid: int, proc: Path) -> Relaunch | None:
         cwd = os.readlink(root / "cwd")
     except (OSError, ValueError):
         return None
-    argv = tuple(part.decode("utf-8", "surrogateescape") for part in raw.split(b"\0") if part)
-    if not argv or len(argv) > _MAX_ARGS or len(raw) > _MAX_ARGV_BYTES:
+    argv = tuple(part.decode("utf-8", "surrogateescape") for part in raw.removesuffix(b"\0").split(b"\0"))
+    if not argv[0] or len(argv) > _MAX_ARGS or len(raw) > _MAX_ARGV_BYTES:
         return None
     # A deleted or temporary program (an updated binary, an AppImage's mount) cannot start again.
     if exe.endswith(" (deleted)") or not os.path.isabs(exe) or not os.path.isfile(exe) or not os.access(exe, os.X_OK):
@@ -145,7 +145,7 @@ def resolve(item) -> Relaunch | None:
             heroic_games=detector.detect_heroic,
             has_desktop_entry=lambda app_id: game_windows._desktop_info(app_id) is not None,
         )
-    except Exception as error:  # never a reason not to share
+    except Exception as error:  # noqa: BLE001 - never a reason not to share
         _log.warning("Game Window: could not work out how to open the game again: %s", error)
         return None
     _log.info("Game Window: the game can be opened again with %s", recipe.describe() if recipe else "nothing (the person opens it)")
@@ -182,7 +182,7 @@ def launch(
                 start_new_session=True,
             )
             started = True
-    except Exception as error:  # OSError, GLib.Error: the game is simply not started
+    except Exception as error:  # noqa: BLE001 - OSError, GLib.Error: the game is simply not started
         _log.warning("Game Window: could not open the game again (%s): %s", recipe.describe(), error)
         return False
     _log.info("Game Window: opening the game again (%s)", recipe.describe())

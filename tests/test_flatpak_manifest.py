@@ -6,8 +6,13 @@ text it is, so the suite keeps running without an extra dependency.
 
 from __future__ import annotations
 
+import ast
+import os
 import re
+import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "build-aux/flatpak/br.com.biglinux.remoteplay.yaml"
@@ -20,7 +25,7 @@ def _manifest() -> str:
 
 
 def _wrapped_tools() -> set[str]:
-    block = re.search(r"for tool in (.+?); do", _manifest(), re.S)
+    block = re.search(r"for tool in (.+?); do", _manifest(), re.DOTALL)
     assert block, "the host-tool loop is missing from the manifest"
     return set(block.group(1).replace("\\\n", " ").split())
 
@@ -50,11 +55,47 @@ def test_relocation_and_the_host_bridge_are_declared() -> None:
     assert "flatpak-spawn --host" in HOST_TOOL.read_text(encoding="utf-8")
 
 
-def test_every_probed_host_program_has_a_wrapper() -> None:
-    """A program the code looks up with shutil.which is absent in the runtime:
-    without a wrapper the Flatpak build silently reports it as not installed."""
-    sources = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "src").rglob("*.py"))
-    probed = set(re.findall(r'shutil\.which\("([^"]+)"\)', sources))
+# In the GNOME runtime itself, or used where the sandbox refuses the feature first.
+IN_THE_SANDBOX = {"curl", "ip", "setsid", "xdg-open", "kwin_wayland", "dbus-run-session"}
+# A wrapper makes a program look installed. The code has another way when these are missing.
+OPTIONAL = {"pamac", "steam", "big-keyboard"}
+RUNS_A_PROGRAM = re.compile(r"(run|Popen|check_call|check_output|call|runner|_run|_ss)$")
 
-    assert probed, "no host program probes found — the regex no longer matches"
-    assert probed <= _wrapped_tools(), f"missing host-tool wrappers: {sorted(probed - _wrapped_tools())}"
+
+def _programs_run() -> set[str]:
+    """Names given to shutil.which, and the first word of each argument list a call starts."""
+    names: set[str] = set()
+    for path in (ROOT / "src").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call) or not node.args:
+                continue
+            function = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+            first = node.args[0]
+            if RUNS_A_PROGRAM.search(function) and isinstance(first, ast.List) and first.elts:
+                first = first.elts[0]
+            elif function not in {"which", "_which"}:
+                continue
+            if isinstance(first, ast.Constant) and isinstance(first.value, str) and not first.value.startswith("-"):
+                names.add(first.value)
+    return names
+
+
+def test_every_host_program_has_a_wrapper() -> None:
+    """A program the runtime lacks is reported as missing, and pgrep of the
+    sandbox never sees the Sunshine that runs on the host."""
+    programs = _programs_run()
+
+    assert {"pgrep", "pw-dump", "tailscale"} <= programs, "the search for started programs finds nothing"
+    missing = programs - _wrapped_tools() - IN_THE_SANDBOX - OPTIONAL
+    assert not missing, f"missing host-tool wrappers: {sorted(missing)}"
+
+
+@pytest.mark.parametrize("version,date", [("26.09.19", "2026-09-19"), ("2026.09.19", "2026-09-19")])
+def test_the_bundle_names_its_version_and_date(tmp_path: Path, version: str, date: str) -> None:
+    step = next(block for block in re.findall(r"      - \|\n((?:        .*\n)+)", _manifest()) if "1970-01-01" in block)
+    script = re.sub(r"^        ", "", step, flags=re.MULTILINE).replace("/app/", f"{tmp_path}/")
+
+    subprocess.run(["sh", "-c", script], cwd=ROOT, env={**os.environ, "BRP_BUILD_VERSION": version}, check=True)
+
+    installed = (tmp_path / f"share/metainfo/{APP_ID}.metainfo.xml").read_text(encoding="utf-8")
+    assert f'version="{version}" date="{date}"' in installed and "1970-01-01" not in installed

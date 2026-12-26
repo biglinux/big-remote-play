@@ -16,15 +16,15 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.host.game_library import FILE, PROTECTED_APPS, SERVER, Change, GameLibrary, LibraryState  # noqa: E402
-from big_remote_play.host.moonlight_entries import DESKTOP_LOW_NAME, DESKTOP_NAME, LOW_BITRATES_KBPS, MARKER, STEAM_BIG_PICTURE_NAME, monitor_entry_name, settings_from  # noqa: E402
-from big_remote_play.utils.game_detector import Game, GameDetector, in_library  # noqa: E402
-from big_remote_play.utils.i18n import _, ngettext  # noqa: E402
+from big_remote_play.host.game_library import FILE, PROTECTED_APPS, SERVER, Change, GameLibrary, LibraryState
+from big_remote_play.host.moonlight_entries import DESKTOP_LOW_NAME, DESKTOP_NAME, LOW_BITRATES_KBPS, MARKER, STEAM_BIG_PICTURE_NAME, monitor_entry_name, settings_from
+from big_remote_play.utils.game_detector import Game, GameDetector, in_library
+from big_remote_play.utils.i18n import _, ngettext
 
-from .components import create_icon_widget  # noqa: E402
-from .network_common import Worker  # noqa: E402
+from .components import create_icon_widget, weakly
+from .network_common import Worker
 
 _FILTERS = ("", "steam", "lutris", "heroic")
 
@@ -68,6 +68,7 @@ class GameLibraryDialog(Adw.Dialog):
         self._games: list[Game] = []
         self._state = LibraryState((), FILE)
         self._present: set[str] = set()
+        self._chosen: set[str] = set()  # keys of the games to add, listed or filtered out
         self._checks: dict[str, Gtk.CheckButton] = {}
         self._library_worker = Worker()
         self._games_worker = Worker()
@@ -86,13 +87,15 @@ class GameLibraryDialog(Adw.Dialog):
         toolbar.set_content(self._toast_overlay)
 
         # Bottom bar: the one primary action of this sheet.
-        bottom = Gtk.Box(spacing=8, margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
+        bottom = Adw.WrapBox(child_spacing=8, line_spacing=8, justify=Adw.JustifyMode.SPREAD, justify_last_line=True)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(bottom, f"set_margin_{side}")(8)
         self.manual_button = Gtk.Button(label=_("Add Manually…"))
-        self.manual_button.connect("clicked", lambda *_a: self._open_manual())
-        self.add_button = Gtk.Button(label=_("Add Selected"), hexpand=True, halign=Gtk.Align.END, sensitive=False)
+        self.manual_button.connect("clicked", weakly(self._open_manual))
+        self.add_button = Gtk.Button(label=_("Add Selected"), sensitive=False)
         self.add_button.add_css_class("suggested-action")
         self.add_button.add_css_class("pill")
-        self.add_button.connect("clicked", lambda *_a: self._add_selected())
+        self.add_button.connect("clicked", weakly(self._add_selected))
         bottom.append(self.manual_button)
         bottom.append(self.add_button)
         toolbar.add_bottom_bar(bottom)
@@ -104,28 +107,32 @@ class GameLibraryDialog(Adw.Dialog):
         # In Moonlight now.
         self.library_group = Adw.PreferencesGroup(title=_("In Moonlight"))
         self.library_group.set_description(_("Loading…"))
+        self.read_again_button = Gtk.Button(label=_("Try again"), valign=Gtk.Align.CENTER, visible=False)
+        self.read_again_button.connect("clicked", weakly(self.refresh_library))
+        self.library_group.set_header_suffix(self.read_again_button)
         page.add(self.library_group)
         self._library_rows: list[Gtk.Widget] = []
 
         # Installed on this computer.
         self.games_group = Adw.PreferencesGroup(title=_("Installed Games"))
         self.games_group.set_description(_("Searching Steam, Lutris and Heroic…"))
-        refresh = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Search Again"))
+        refresh = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Search again"))
         refresh.set_child(create_icon_widget("brp-view-refresh-symbolic", size=16))
         refresh.add_css_class("flat")
-        refresh.update_property([Gtk.AccessibleProperty.LABEL], [_("Search Again")])
-        refresh.connect("clicked", lambda *_a: self.search_games())
+        refresh.update_property([Gtk.AccessibleProperty.LABEL], [_("Search again")])
+        refresh.connect("clicked", weakly(self.search_games))
         self.games_group.set_header_suffix(refresh)
         page.add(self.games_group)
 
         controls = Gtk.Box(spacing=8, margin_bottom=8)
         self.search_entry = Gtk.SearchEntry(hexpand=True, placeholder_text=_("Search games"))
         self.search_entry.update_property([Gtk.AccessibleProperty.LABEL], [_("Search games")])
-        self.search_entry.connect("search-changed", lambda *_a: self._render_games())
+        self.search_entry.connect("search-changed", weakly(self._render_games))
         # TRANSLATORS: filter of the game list; the others are launcher names.
         self.filter_dropdown = Gtk.DropDown.new_from_strings([_("All"), "Steam", "Lutris", "Heroic"])
-        self.filter_dropdown.update_property([Gtk.AccessibleProperty.LABEL], [_("Launcher")])
-        self.filter_dropdown.connect("notify::selected", lambda *_a: self._render_games())
+        # The name of a drop-down is its choice, whatever label it is given.
+        self.filter_dropdown.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Launcher")])
+        self.filter_dropdown.connect("notify::selected", weakly(self._render_games))
         controls.append(self.search_entry)
         controls.append(self.filter_dropdown)
         self.games_group.add(controls)
@@ -142,7 +149,7 @@ class GameLibraryDialog(Adw.Dialog):
             worker.close()
 
     def _notify(self, text: str) -> None:
-        self._toast_overlay.add_toast(Adw.Toast(title=text))
+        self._toast_overlay.add_toast(Adw.Toast(use_markup=False, title=text))
 
     # ── the library ─────────────────────────────────────────────────────
     def refresh_library(self) -> None:
@@ -153,6 +160,8 @@ class GameLibraryDialog(Adw.Dialog):
         for row in self._library_rows:
             self.library_group.remove(row)
         self._library_rows = []
+        self.read_again_button.set_visible(not state.readable)
+        self.games_list.set_sensitive(state.readable)  # nothing can be added to it
         if not state.readable:
             self.library_group.set_description(_("The game library file could not be read. It was left as it is; fix or remove it and try again."))
         elif state.source == SERVER:
@@ -165,7 +174,7 @@ class GameLibraryDialog(Adw.Dialog):
             self.library_group.add(row)
             self._library_rows.append(row)
         for app in apps:
-            row = Adw.ActionRow(title=str(app.get("name")), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=str(app.get("name")))
             row.set_title_lines(1)
             if app.get("name") in PROTECTED_APPS:
                 row.set_subtitle(_("The whole screen"))
@@ -179,11 +188,12 @@ class GameLibraryDialog(Adw.Dialog):
                 remove.update_property(
                     [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [_("Remove {name} from Moonlight").format(name=app.get("name")), _("The game stays installed.")]
                 )
-                remove.connect("clicked", lambda _b, item=app: self._remove(item))
+                remove.connect("clicked", weakly(self._remove, app))
                 row.add_suffix(remove)
             self.library_group.add(row)
             self._library_rows.append(row)
         self._present = in_library(self._games, list(state.apps))
+        self._chosen -= self._present
         self._render_games()
 
     # ── ready-made entries ──────────────────────────────────────────────
@@ -199,7 +209,7 @@ class GameLibraryDialog(Adw.Dialog):
         self.low_row = Adw.SwitchRow(title=DESKTOP_LOW_NAME)
         self.low_row.add_prefix(create_icon_widget("brp-network-wireless-symbolic", size=16))
         self.entries_group.add(self.low_row)
-        self.low_rate_row = Adw.ComboRow(title=_("Desktop Low limit"), subtitle=_("Highest video bitrate of Desktop Low."))
+        self.low_rate_row = Adw.ComboRow(title=_("Desktop Low limit"), use_subtitle=True)
         self.low_rate_row.set_model(Gtk.StringList.new([bitrate_text(kbps) for kbps in LOW_BITRATES_KBPS]))
         self.entries_group.add(self.low_rate_row)
 
@@ -207,7 +217,7 @@ class GameLibraryDialog(Adw.Dialog):
         self.steam_row.add_prefix(create_icon_widget("brp-steam-symbolic", size=16))
         self.entries_group.add(self.steam_row)
 
-        self.screens_row = Adw.SwitchRow(title=_("One entry per screen"))
+        self.screens_row = Adw.SwitchRow(title=_("One entry per screen"), use_markup=False)
         self.screens_row.add_prefix(create_icon_widget("brp-video-display-symbolic", size=16))
         self.screens_row.set_subtitle_lines(0)
         self.entries_group.add(self.screens_row)
@@ -227,10 +237,10 @@ class GameLibraryDialog(Adw.Dialog):
             row.set_sensitive(False)
         self.low_rate_row.set_sensitive(False)
         self._show_entry_settings(self._entries.settings(), supported=False, steam=False)
-        self.low_row.connect("notify::active", lambda *_a: self._entries_changed())
-        self.steam_row.connect("notify::active", lambda *_a: self._entries_changed())
-        self.screens_row.connect("notify::active", lambda *_a: self._entries_changed())
-        self.low_rate_row.connect("notify::selected", lambda *_a: self._entries_changed())
+        self.low_row.connect("notify::active", weakly(self._entries_changed))
+        self.steam_row.connect("notify::active", weakly(self._entries_changed))
+        self.screens_row.connect("notify::active", weakly(self._entries_changed))
+        self.low_rate_row.connect("notify::selected", weakly(self._entries_changed))
         self._entries_worker.submit(self._entries.probe, self._entries_probed, failed=lambda _e: self._entries_probed((False, False)))
 
     def _show_entry_settings(self, settings: dict, *, supported: bool, steam: bool) -> None:
@@ -316,14 +326,13 @@ class GameLibraryDialog(Adw.Dialog):
         return [game for game in self._games if (not launcher or game.launcher == launcher) and (not query or query in game.name.casefold())]
 
     def _render_games(self) -> None:
-        checked = {key for key, check in self._checks.items() if check.get_active()}
         self.games_list.remove_all()
         self._checks = {}
         visible = self._visible_games()
         if self._games and not visible:
             self.games_list.append(Adw.ActionRow(title=_("No game matches the search")))
         for game in visible:
-            row = Adw.ActionRow(title=game.name, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=game.name)
             platform = f"{game.platform} · {game.store}" if game.store else game.platform
             check = Gtk.CheckButton(valign=Gtk.Align.CENTER)
             check.update_property([Gtk.AccessibleProperty.LABEL], [game.name])
@@ -334,8 +343,8 @@ class GameLibraryDialog(Adw.Dialog):
                 check.set_sensitive(False)
             else:
                 row.set_subtitle(platform)
-                check.set_active(game.key in checked)
-                check.connect("toggled", lambda *_a: self._update_add_button())
+                check.set_active(game.key in self._chosen)
+                check.connect("toggled", weakly(self._choose, game.key, check))
                 self._checks[game.key] = check
                 row.set_activatable_widget(check)
             row.add_prefix(check)
@@ -343,8 +352,14 @@ class GameLibraryDialog(Adw.Dialog):
         self._update_add_button()
 
     def _selected(self) -> list[Game]:
-        keys = {key for key, check in self._checks.items() if check.get_active()}
-        return [game for game in self._games if game.key in keys]
+        return [game for game in self._games if game.key in self._chosen and game.key not in self._present]
+
+    def _choose(self, key: str, check: Gtk.CheckButton) -> None:
+        if check.get_active():
+            self._chosen.add(key)
+        else:
+            self._chosen.discard(key)
+        self._update_add_button()
 
     def _update_add_button(self) -> None:
         count = len(self._selected())
@@ -363,6 +378,8 @@ class GameLibraryDialog(Adw.Dialog):
         games = self._selected()
         if not games:
             return
+        if self.add_button.is_focus():
+            self.search_entry.grab_focus()
         self.add_button.set_sensitive(False)
         self._change_worker.submit(
             lambda: self.library.add(games),

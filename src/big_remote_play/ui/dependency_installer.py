@@ -13,20 +13,21 @@ application: a second button waits instead of starting another transaction.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 import threading
+from collections.abc import Callable, Sequence
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.utils import dependencies
 from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
-from .network_common import Worker
+from .components import on_removed, weakly
+from .network_common import Worker, take_lost_focus, turn_on_again
 
 # One package transaction at a time, whichever page started it.
 _INSTALLING = threading.Lock()
@@ -41,12 +42,9 @@ def installation_running() -> bool:
 class _InstallSession:
     """The running (or last) installation, seen by every checklist (GTK thread).
 
-    Reported (2026-11-17): Headscale's install page was rebuilt while Pamac
-    waited for the password; the new page only said "Another installation is
-    running", with no technical details and a button that stayed disabled
-    after the other installation ended. Every checklist now follows the
-    same session: its log, its packages, and its end, which makes each one
-    look at the computer again.
+    A page can be rebuilt while Pamac waits for the password. Every checklist
+    follows the same session: its log, its packages, and its end, which makes
+    each one look at the computer again.
     """
 
     def __init__(self) -> None:
@@ -117,6 +115,7 @@ class ComponentChecklist(Gtk.Box):
         # caller continue with steps that change something (a sign-in).
         self.installed_here = False
         self._ready_reported = False
+        self._look_again = False  # the button checks this computer instead of installing
         self._worker = Worker()
         self._install_label = install_label or _("Install what's needed")
 
@@ -132,7 +131,7 @@ class ComponentChecklist(Gtk.Box):
         self._row_widgets: dict[str, tuple[Adw.ActionRow, Gtk.Image, Gtk.Label]] = {}
         for component_id in self.component_ids:
             component = dependencies.COMPONENTS[component_id]
-            row = Adw.ActionRow(title=component.name, subtitle=dependencies.purpose(component_id), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=component.name, subtitle=dependencies.purpose(component_id))
             row.set_subtitle_lines(0)
             icon = create_icon_widget("brp-media-record-symbolic", size=16, css_class="brp-check-icon")
             icon.set_valign(Gtk.Align.CENTER)
@@ -147,9 +146,8 @@ class ComponentChecklist(Gtk.Box):
         self.append(self.rows)
 
         # The live region: a screen reader hears each step as it happens.
-        self.status = Gtk.Label(xalign=0, wrap=True, visible=False)
+        self.status = Gtk.Label(xalign=0, wrap=True, visible=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.status.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        self.status.set_accessible_role(Gtk.AccessibleRole.STATUS)
         self.append(self.status)
 
         self.button = Gtk.Button(halign=Gtk.Align.START, visible=False)
@@ -163,7 +161,7 @@ class ComponentChecklist(Gtk.Box):
         inner.append(self.spinner)
         inner.append(self.button_label)
         self.button.set_child(inner)
-        self.button.connect("clicked", lambda _button: self.install())
+        self.button.connect("clicked", weakly(self._on_button))
         self.append(self.button)
 
         # Package names, the method and the package manager's own words: for
@@ -185,7 +183,7 @@ class ComponentChecklist(Gtk.Box):
 
         # Removed from the window (page replaced, window closed): nothing it
         # started may continue a flow afterwards.
-        self.connect("unrealize", lambda *_args: self.close())
+        on_removed(self, weakly(self.close))
         _SESSION.subscribe(self._on_session)
         self._show_session()
         self.refresh()
@@ -219,7 +217,14 @@ class ComponentChecklist(Gtk.Box):
             set_icon(icon, "brp-emblem-ok-symbolic" if state.installed else "dialog-warning-symbolic")
             icon.add_css_class("success" if state.installed else "warning")
             row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [f"{words}. {dependencies.purpose(component_id)}"])
-        absent = dependencies.missing(self.states) if len(self.states) == len(self.component_ids) else list(self.component_ids)
+        if len(self.states) < len(self.component_ids):
+            self.ready = False
+            self.heading.set_label(_("This computer could not be checked."))
+            self._offer(_("Check again"))
+            self._look_again = True
+            return
+        self._look_again = False
+        absent = dependencies.missing(self.states)
         self.ready = not absent
         if self.ready:
             self.heading.set_label(_("Everything is ready"))
@@ -233,17 +238,30 @@ class ComponentChecklist(Gtk.Box):
                 len(absent),
             ).format(count=len(absent))
         )
-        self.button.set_visible(True)
+        self._offer(self._install_label)
         self.button.set_sensitive(not installation_running())
-        self.button_label.set_label(self._install_label)
         if installation_running():
             self._say_other_installation()
+
+    def _offer(self, action: str) -> None:
+        self.button_label.set_label(action)
+        self.button.set_visible(True)
+        turn_on_again(self.button)
+
+    def _on_button(self) -> None:
+        if self._look_again:
+            self._look_again = False
+            self._say("")
+            self.button.set_sensitive(False)  # a second press would install, with nothing known yet
+            self.refresh()
+        else:
+            self.install()
 
     # ── installing ─────────────────────────────────────────────────────────
     def install(self) -> None:
         if self.busy or self.ready:
             return
-        targets = dependencies.missing(self.states) or list(self.component_ids)
+        targets = dependencies.missing(self.states)
         if not _INSTALLING.acquire(blocking=False):
             self._say_other_installation()
             return
@@ -255,6 +273,7 @@ class ComponentChecklist(Gtk.Box):
         self._owns_session = True
         _SESSION.begin()
         self.details.set_visible(True)
+        take_lost_focus(self.details)
         generation = self._worker.generation
 
         def add_line(text: str) -> bool:
@@ -270,12 +289,14 @@ class ComponentChecklist(Gtk.Box):
                 return None
             return dependencies.install(plan, on_line=lambda line: GLib.idle_add(add_line, line))
 
-        def finish(outcome) -> bool:
+        def finish(outcome: dependencies.InstallOutcome | None, *, broke: bool = False) -> bool:
             _INSTALLING.release()
             self._set_busy(False)
             self.spinner.set_visible(False)
             alive = generation == self._worker.generation
-            if alive:
+            if alive and broke:
+                self._not_finished()
+            elif alive:
                 self._installed(outcome, targets)
             # Then every other page showing a checklist looks again.
             _SESSION.finish("ok" if outcome is not None and outcome.ok else "failed")
@@ -284,9 +305,10 @@ class ComponentChecklist(Gtk.Box):
         def run() -> None:
             try:
                 outcome = work()
-            except Exception as error:  # reported in words; the next refresh looks again
+            except Exception as error:  # noqa: BLE001 - reported in words; the next refresh looks again
                 GLib.idle_add(add_line, str(error))
-                outcome = None
+                GLib.idle_add(lambda: finish(None, broke=True))
+                return
             GLib.idle_add(finish, outcome)
 
         threading.Thread(target=run, daemon=True).start()
@@ -329,8 +351,7 @@ class ComponentChecklist(Gtk.Box):
                 self._owns_session = False  # this page already said how it went
                 return
             # Whatever the other page installed may be what this one needs.
-            if _SESSION.result != "ok":
-                self._say(_("The other installation did not finish. Technical details say what happened; you can try again here."))
+            self._say("" if _SESSION.result == "ok" else _("The other installation did not finish. Technical details say what happened; you can try again here."))
             self.refresh()
 
     def _say_other_installation(self) -> None:
@@ -342,7 +363,8 @@ class ComponentChecklist(Gtk.Box):
         if outcome is None:
             packages = ", ".join(dependencies.COMPONENTS[component_id].package for component_id in targets)
             self._say(_("Big Remote Play cannot install programs on this system. Install these packages with your software center: {packages}").format(packages=packages))
-            self.button.set_visible(False)
+            self._offer(_("Check again"))
+            self._look_again = True
             return
         self._show_states(list(outcome.states))
         if outcome.ok:
@@ -352,8 +374,8 @@ class ComponentChecklist(Gtk.Box):
             else:
                 self._say(_("All set!"))
             return
-        self.button.set_sensitive(True)
-        self.button_label.set_label(_("Try again"))
+        if outcome.cancelled or outcome.unavailable:
+            self._offer(_("Try again"))
         if outcome.cancelled:
             self._say(_("The installation was cancelled. Nothing was changed."))
         elif outcome.unavailable:
@@ -363,7 +385,11 @@ class ComponentChecklist(Gtk.Box):
                 )
             )
         else:
-            self._say(_("The installation did not finish. Check your internet connection and try again. The technical details say what happened."))
+            self._not_finished()
+
+    def _not_finished(self) -> None:
+        self._offer(_("Try again"))
+        self._say(_("The installation did not finish. Check your internet connection and try again. The technical details say what happened."))
 
     def _say(self, text: str) -> None:
         self.status.set_label(text)
@@ -401,11 +427,11 @@ class InstallDialog(Adw.Dialog):
     def __init__(self, component_ids: Sequence[str], *, title: str, description: str, on_ready: Callable[[], object] | None = None) -> None:
         super().__init__(title=title)
         self.add_css_class("brp-dialog")
-        self.set_content_width(560)
-        self.set_follows_content_size(True)
+        self.set_content_width(560)  # alone: the height still follows what it says
         self._continue = on_ready
         toolbar = Adw.ToolbarView()
-        toolbar.add_top_bar(Adw.HeaderBar())
+        self._header = Adw.HeaderBar()
+        toolbar.add_top_bar(self._header)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
         for edge in ("top", "bottom", "start", "end"):
             getattr(box, f"set_margin_{edge}")(20)
@@ -414,11 +440,18 @@ class InstallDialog(Adw.Dialog):
         intro.add_css_class("dim-label")
         box.append(intro)
         # A package transaction cannot be abandoned half-way from here.
-        self.checklist = ComponentChecklist(component_ids, on_ready=self._ready, on_busy=lambda busy: self.set_can_close(not busy))
+        self.checklist = ComponentChecklist(component_ids, on_ready=weakly(self._ready), on_busy=weakly(self._follow_busy))
         box.append(self.checklist)
-        toolbar.set_content(box)
+        scroll = Gtk.ScrolledWindow(child=box, propagate_natural_height=True)
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        toolbar.set_content(scroll)
         self.set_child(toolbar)
         self.connect("closed", lambda *_args: self.checklist.close())
+
+    def _follow_busy(self) -> None:
+        self.set_can_close(not self.checklist.busy)
+        self._header.set_show_end_title_buttons(not self.checklist.busy)
+        self._header.set_show_start_title_buttons(not self.checklist.busy)
 
     def _ready(self) -> None:
         callback, self._continue = self._continue, None

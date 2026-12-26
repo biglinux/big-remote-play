@@ -10,7 +10,7 @@ import logging
 import os
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from .secure_io import secure_write_text
 
@@ -78,6 +78,8 @@ def paired_host_certificate(address: str, paths: list[Path] | None = None, *, uu
     host that once used the same address does not count.
     """
     wanted = address.strip().strip("[]").split("%")[0].lower()
+    if not wanted:
+        return ""
     wanted_uuid = uuid.strip().lower()
     for path in paths or moonlight_config_paths():
         try:
@@ -110,16 +112,26 @@ def paired_host_certificate(address: str, paths: list[Path] | None = None, *, uu
     return ""
 
 
+def _settings_path() -> Path:
+    """The file of the Moonlight this program starts, or of the one that left settings when none is installed."""
+    from big_remote_play.guest.moonlight_client import moonlight_command
+
+    native, flatpak = moonlight_config_paths()
+    command = moonlight_command()
+    if command is None:
+        return flatpak if flatpak.is_file() and not native.is_file() else native
+    return native if isinstance(command, str) else flatpak
+
+
 class MoonlightConfigManager:
-    _shared_state: dict[str, Any] = {}
+    _shared_state: ClassVar[dict[str, Any]] = {}
     _lock = threading.RLock()
 
     def __init__(self) -> None:
         self.__dict__ = self._shared_state
         if hasattr(self, "cp"):
             return
-        candidates = moonlight_config_paths()
-        self.config_file: Path = next((p for p in candidates if p.is_file()), candidates[0])
+        self.config_file: Path = _settings_path()
         self.cp = self._parser()
         self._load_error = False
         self.load()
@@ -159,6 +171,7 @@ class MoonlightConfigManager:
     def load(self) -> None:
         with self._lock:
             self._load_error = False
+            self.config_file = _settings_path()  # Moonlight may have been installed since
             parser = self._parser()
             try:
                 if self.config_file.exists():
@@ -183,7 +196,7 @@ class MoonlightConfigManager:
             try:
                 stream = io.StringIO()
                 self.cp.write(stream, space_around_delimiters=False)
-                secure_write_text(str(self.config_file), stream.getvalue())
+                secure_write_text(str(self.config_file), stream.getvalue(), durable=True)
                 return True
             except OSError as exc:
                 _log.error("Cannot save Moonlight settings: %s", exc)

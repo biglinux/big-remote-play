@@ -5,23 +5,27 @@ Run under Xvfb and a session D-Bus; no screenshot matching, internet or GPU need
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
+import threading
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
-import xml.etree.ElementTree as ET
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
+
 from big_remote_play import paths
-from big_remote_play.ui.components import action_row
-from big_remote_play.ui.main_window import MainWindow
-from big_remote_play.ui.host_view import HostView
 from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.ui.components import action_row
+from big_remote_play.ui.host_view import HostView
+from big_remote_play.ui.main_window import MainWindow
+from big_remote_play.utils.backup_restore import BackupError
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 from big_remote_play.utils.network import NetworkDiscovery
@@ -33,6 +37,17 @@ def drain() -> None:
         if not context.pending():
             break
         context.iteration(False)
+
+
+def wait(predicate, timeout=15.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        while GLib.MainContext.default().pending():
+            GLib.MainContext.default().iteration(False)
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return predicate()
 
 
 @pytest.fixture
@@ -92,6 +107,50 @@ def test_sharing_selects_source_before_start_and_keeps_advanced_off_main(ui):
     assert not host.bandwidth_row.is_ancestor(host)
     assert host.overview_start_button.get_accessible_role() == Gtk.AccessibleRole.BUTTON
     assert host.game_mode_row.get_use_subtitle()  # full selected source, not clipped suffix
+
+
+def labels(widget):
+    if isinstance(widget, Gtk.Label):
+        yield widget
+    for child in list(widget.observe_children()):
+        yield from labels(child)
+
+
+def test_each_tab_opens_at_its_beginning(ui):
+    host = ui.host_view
+    ui.navigate_to("host")
+    host.view_stack.set_visible_child_name("support")
+    position = host.content_clamp.get_ancestor(Gtk.ScrolledWindow).get_vadjustment()
+    assert wait(lambda: position.get_upper() > position.get_page_size() + 100)
+    position.set_value(position.get_upper())
+    assert position.get_value() > 0
+    host.view_stack.set_visible_child_name("overview")
+    assert position.get_value() == 0
+
+
+def test_long_words_fit_the_narrowest_window(ui):
+    # A window still being shown keeps its first size.
+    ui.set_visible(False)
+    ui.set_default_size(*ui.get_size_request())
+    ui.present()
+    assert wait(ui.split_view.get_collapsed)
+    host, guest = ui.host_view, ui.guest_view
+    host.overview_state_label.set_label("Остановлено")
+    for view, words in ((host, "Трансляция с этого компьютера"), (guest, "Choisissez un ordinateur")):
+        ui.navigate_to("host" if view is host else "guest")
+        for label in (label for label in labels(view) if label.has_css_class("title-2")):
+            label.set_label(words)
+        assert not wait(lambda view=view: view.content_clamp.measure(Gtk.Orientation.HORIZONTAL, -1)[0] > ui.get_size_request()[0], timeout=0.3)
+
+
+def test_the_window_changes_no_role_of_a_whole_class(ui):
+    """PyGObject's set_accessible_role() on one widget gives its role to every widget of the class."""
+    from big_remote_play.ui.connection_history import DayBars
+
+    ui.navigate_to("vpn_selector")
+    DayBars()
+    roles = {Gtk.Box: "GENERIC", Gtk.Label: "LABEL", Gtk.Image: "IMG", Gtk.ListBox: "LIST", Adw.ActionRow: "LIST_ITEM"}
+    assert {kind: kind().get_accessible_role().name for kind in roles} == roles
 
 
 def test_automatic_quality_locks_the_rows_it_owns_and_frees_them_when_turned_off(ui):
@@ -230,7 +289,7 @@ def test_connect_is_one_page_and_private_network_keeps_the_header_switcher(ui):
     assert ui._header_context == "network" and ui.header_view_switcher.get_stack() is page.view_stack
     assert ui._network_return_page == "guest"
     ui.navigate_to("connect_private")
-    assert ui.network_navigation.get_visible_page() is ui.provider_page.setup_page
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup"
     assert ui.get_visible_dialog() is None
     ui.network_back_button.emit("clicked")
     drain()
@@ -257,7 +316,6 @@ def test_computer_row_is_keyboard_activatable_and_handles_literal_markup(ui, mon
     labels = [w.get_label() for w in _descendants(card) if isinstance(w, Gtk.Label)]
     assert "Alice & Bob <Game>" in labels and not any(w.get_use_markup() for w in _descendants(card) if isinstance(w, Gtk.Label))
     card.emit("clicked")
-    assert guest.selected_host_card_data is host
     connect.assert_called_once_with(host)
 
 
@@ -297,7 +355,7 @@ def test_network_returns_to_original_role(ui):
 def test_no_duplicate_discovery_worker(ui, monkeypatch):
     guest = ui.guest_view
     callbacks = []
-    monkeypatch.setattr(NetworkDiscovery, "discover_hosts", lambda self, callback: callbacks.append(callback))
+    monkeypatch.setattr(NetworkDiscovery, "discover_hosts", lambda self, callback, **_kw: callbacks.append(callback))
     guest.discover_hosts()
     guest.discover_hosts()
     assert len(callbacks) == 1
@@ -369,13 +427,13 @@ class InlineThread:
         self.target()
 
 
-def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, monkeypatch):
+def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv.subprocess, "Popen", Mock(side_effect=FileNotFoundError("pkexec")))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._btn_connect.emit("clicked")
     drain()
     assert page._btn_connect.get_sensitive()
@@ -385,13 +443,13 @@ def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, monkeypa
 
 
 @pytest.mark.parametrize("network_id", ["", "abcdefghijklmnop", "a1b2c3d4", "a1b2c3d4e5f6a7b8;ls"])
-def test_zerotier_id_is_validated_before_launch(ui, monkeypatch, network_id):
+def test_zerotier_id_is_validated_before_launch(ui, navigator, monkeypatch, network_id):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     launch = Mock()
     monkeypatch.setattr(pnv.subprocess, "Popen", launch)
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._e_netid.set_text(network_id)
     page._btn_connect.emit("clicked")
     drain()
@@ -402,13 +460,13 @@ def test_zerotier_id_is_validated_before_launch(ui, monkeypatch, network_id):
     assert page._btn_connect.get_sensitive()
 
 
-def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, monkeypatch):
+def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: True)
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
 
     assert not page._connect_form.get_visible()
@@ -416,16 +474,16 @@ def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, 
     assert page._c_title.get_label() == "Already connected"
 
 
-def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch):
+def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, navigator, monkeypatch):
     """`tailscale up` never asks which tailnet: a new sign-in is the way to a friend's."""
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: True)
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
     selected = []
     monkeypatch.setattr(ui, "_apply_vpn_selection", lambda provider, **kwargs: selected.append((provider, kwargs)))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
     row = page._accounts.another_row
     assert row.get_visible() and row.get_title() == "Use another tailnet"
@@ -433,11 +491,10 @@ def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch
     drain()
     assert selected == [("tailscale", {"add_account": True})]
 
-    for provider in ("headscale", "zerotier"):
-        assert pnv.ConnectPage(provider, ui)._accounts is None
+    assert pnv.ConnectPage("zerotier", ui, navigator=navigator)._accounts is None
 
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: False)
-    signed_out = pnv.ConnectPage("tailscale", ui)
+    signed_out = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
     assert not signed_out._accounts.another_row.get_visible()  # the normal sign-in already asks
     assert signed_out._accounts.get_visible()  # yet switching back to a saved account stays possible
@@ -495,7 +552,7 @@ def test_tailscale_accounts_say_which_is_active_and_switch_to_another(ui, monkey
     active, other, empty = _group_rows(group)
     assert any(isinstance(w, Gtk.Label) and w.get_label() == "Active" for w in _walk_widgets(active))
     assert empty.get_title() == "Not signed in"
-    switch = other.get_activatable_widget()
+    switch = next(widget for widget in _walk_widgets(other) if isinstance(widget, Gtk.Button))
     assert switch.get_label() == "Switch"
     switch.emit("clicked")
     drain()
@@ -510,7 +567,7 @@ def test_tailscale_accounts_ask_for_permission_instead_of_cli_advice(ui, monkeyp
     group, _changed, toasts = _accounts_group(monkeypatch, fake)
     [row] = _group_rows(group)
     assert "sudo" not in (row.get_title() + row.get_subtitle())
-    row.get_activatable_widget().emit("clicked")
+    next(widget for widget in _walk_widgets(row) if isinstance(widget, Gtk.Button)).emit("clicked")
     drain()
     assert fake.calls == [("grant",)]
     assert toasts == ["Tailscale works without your password now"]
@@ -549,35 +606,228 @@ def test_backup_round_trips_and_refuses_a_crafted_archive(ui, tmp_path, monkeypa
     drain()
 
 
-def test_background_discovery_keeps_the_chosen_computer(ui, monkeypatch):
+@pytest.fixture
+def preferences(ui, monkeypatch):
+    """Preferences over a running window, with every dialog answered by a list."""
+    from big_remote_play.ui.preferences import PreferencesWindow
+
+    window = PreferencesWindow(transient_for=ui, config=ui.config)
+    window.present()
+    drain()
+    errors: list[str] = []
+    quits: list[bool] = []
+    monkeypatch.setattr(window, "_show_error", lambda _heading, body: errors.append(body))
+    monkeypatch.setattr(window, "get_application", lambda: SimpleNamespace(quit=lambda: quits.append(True)))
+    yield SimpleNamespace(window=window, errors=errors, quits=quits)
+    window._storage_busy = False
+    window.close()
+    drain()
+
+
+def test_restored_defaults_survive_closing_preferences(ui, monkeypatch):
+    """Share and Connect hold the older choices when the window closes."""
+    from big_remote_play.app import BigRemotePlayApp
+
+    ui.host_view.custom_name_entry.set_text("My game")
+    ui.host_view.audio_microphone_row.set_active(True)
+    ui.host_view.save_host_settings()
+    ui.guest_view.config.set("guest", {**ui.guest_view.config.get("guest"), "scale_native": False})
+    dialogs, parents = [], []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, parent: dialogs.append(dialog) or parents.append(parent))
+    app = BigRemotePlayApp()
+    app.window = ui
+    app.show_preferences()
+    window = next(top for top in Gtk.Window.list_toplevels() if top.get_transient_for() is ui)
+    window.on_restore_defaults_clicked()
+    dialogs[-1].emit("response", "confirm")
+    drain()
+    assert parents == [window, ui]  # the answer stays where it can be read: this window closes
+    saved = json.loads(Path(ui.config.config_file).read_text())
+    assert not saved["host"].get("custom_name") and not saved["host"].get("audio_send_microphone")
+    assert "scale_native" not in saved["guest"]
+    assert not ui.host_view.audio_microphone_row.get_active() and ui.guest_view.scale_row.get_active()
+
+
+def test_preferences_stay_open_during_restore(preferences, monkeypatch, tmp_path):
+    release = threading.Event()
+    monkeypatch.setattr(preferences.window, "_restore_backup", lambda _path: release.wait(5))
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    preferences.window.close()
+    drain()
+    assert preferences.window.get_visible()
+    assert not preferences.quits
+    release.set()
+    assert _wait_for(lambda: preferences.quits)
+
+
+def test_share_edit_keeps_restored_settings(ui, preferences, monkeypatch, tmp_path):
+    restored = '{"host": {"bandwidth_mbps": 77}}'
+    monkeypatch.setattr(preferences.window, "_restore_backup", lambda _path: Path(ui.config.config_file).write_text(restored))
+    ui.host_view.bandwidth_row.set_value(33)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    ui.host_view.bandwidth_row.set_value(44)
+    assert _wait_for(lambda: preferences.quits)
+    _wait_for(lambda: False, timeout=1)  # longer than the delay before an edit is saved
+    ui._shutdown_resources()
+    assert Path(ui.config.config_file).read_text() == restored
+
+
+def test_pages_save_after_failed_restore(ui, preferences, monkeypatch, tmp_path):
+    def fail(_path):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(preferences.window, "_restore_backup", fail)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    assert _wait_for(lambda: preferences.errors)
+    assert not preferences.quits
+    ui.host_view.bandwidth_row.set_value(44)
+    assert _wait_for(lambda: json.loads(Path(ui.config.config_file).read_text())["host"].get("bandwidth_mbps") == 44)
+
+
+def test_restore_explains_what_is_in_the_way(preferences, monkeypatch, tmp_path):
+    def refuse(_path):
+        raise BackupError("/home/me/apps")
+
+    monkeypatch.setattr(preferences.window, "_restore_backup", refuse)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    assert _wait_for(lambda: preferences.errors)
+    [body] = preferences.errors
+    assert body.endswith("/home/me/apps") and body != "/home/me/apps"
+
+
+LEGACY_CONF = "port = 1\nsunshine_user = me\nsunshine_password = SUN\n"
+LEGACY_HISTORY = '{"history": [{"id": 1, "vpn": "headscale", "auth_key": "AUTH"}]}'
+
+
+def _restore_over_legacy_secrets(window, tmp_path) -> None:
+    """Restore a backup of plain settings over settings where an older version left passwords."""
+    conf, history = paths.SUNSHINE_CONF, paths.CONFIG_DIR / "private_network" / "history.json"
+    for path, text in ((conf, "port = 2\n"), (history, '{"history": []}')):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    window._write_backup(tmp_path / "backup.tar.gz")
+    conf.write_text(LEGACY_CONF)
+    history.write_text(LEGACY_HISTORY)
+    window._restore_backup(tmp_path / "backup.tar.gz")
+
+
+def test_restore_keeps_legacy_secrets_in_files(preferences, monkeypatch, tmp_path):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import default_local_password_path, read_local_credentials
+
+    class Missing(secret_store.InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretServiceMissing("no keyring")
+
+        lookup = store = clear = _refuse
+
+        def is_available(self):
+            return False
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Missing)
+    _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == "port = 2\n"
+    assert read_local_credentials(default_local_password_path()) == ("me", "SUN")
+    assert "AUTH" in (paths.CONFIG_DIR / "private_network" / "secrets.json").read_text()
+
+
+def test_restore_asks_an_unlocked_keyring_again(preferences, tmp_path):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY
+
+    secret_store._BREAKER.open_for(60)  # it did not answer the last try
+    _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == "port = 2\n"
+    assert secret_store.SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "SUN"
+
+
+def test_restore_refused_while_secrets_would_go(preferences, monkeypatch, tmp_path):
+    from big_remote_play.utils import secret_store
+
+    class Locked(secret_store.InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+        lookup = store = clear = _refuse
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Locked)
+    with pytest.raises(secret_store.SecretStoreUnavailable):
+        _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == LEGACY_CONF
+    assert (paths.CONFIG_DIR / "private_network" / "history.json").read_text() == LEGACY_HISTORY
+
+
+def test_locked_keyring_stops_clear_everything(preferences, monkeypatch):
+    from big_remote_play.utils import secret_store
+
+    class Locked(secret_store.InMemorySecretBackend):
+        def lookup(self, key):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+        def clear_all(self):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Locked)
+    paths.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    kept = paths.CONFIG_DIR / "history.json"
+    kept.write_text("{}")
+    preferences.window._perform_clear_all()
+    assert _wait_for(lambda: preferences.errors)
+    assert kept.exists()
+    assert not preferences.quits
+    assert "keyring" in preferences.errors[0]
+
+
+def test_failed_settings_save_reported_once(ui, monkeypatch):
+    from big_remote_play.utils import config
+
+    def full(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    monkeypatch.setattr(config, "secure_write_text", full)
+    ui.config.set("theme", "light")
+    ui.config.set("theme", "dark")
+    assert _wait_for(lambda: toasts)
+    assert len(toasts) == 1
+    assert str(ui.config.config_file) in toasts[0]
+    assert ui.config.get("theme") == "dark"
+
+
+def test_monitor_uses_session_password(ui, monkeypatch):
+    monkeypatch.setattr(ui.host_view.credentials, "get", lambda: ("admin", "session-only"))
+    assert ui.host_view.perf_monitor._sunshine_auth() == ("admin", "session-only")
+
+
+def test_background_discovery_keeps_the_focused_computer(ui, monkeypatch):
     guest = ui.guest_view
+    monkeypatch.setattr(guest, "discover_hosts", lambda **_kw: None)
     hosts = [{"name": "one", "ip": "10.0.0.1", "port": 47989}, {"name": "two", "ip": "10.0.0.2", "port": 47989}]
-    monkeypatch.setattr(guest, "connect_to_host", lambda host: None)
+    ui.navigate_to("guest")
     guest.update_hosts_list(hosts)
     drain()
-    guest.host_card(1).emit("clicked")
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
+    guest.host_card(1).grab_focus()
     first = guest.host_card(0)
 
-    # Same set: the cards are left untouched, the choice included.
-    guest.update_hosts_list(list(hosts), keep_selection=True)
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
+    # Same set: the cards are left untouched.
+    guest.update_hosts_list(list(hosts))
     assert guest.host_card(0) is first
 
-    # A newcomer rebuilds the cards but the chosen computer stays chosen.
-    guest.update_hosts_list([*hosts, {"name": "three", "ip": "10.0.0.3", "port": 47989}], keep_selection=True)
+    # A newcomer rebuilds the cards; the focus stays on the same computer.
+    guest.update_hosts_list([{"name": "three", "ip": "10.0.0.3", "port": 47989}, *hosts])
     drain()
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
-    assert [host["name"] for host in guest.listed_hosts()] == ["one", "two", "three"]
+    assert [host["name"] for host in guest.listed_hosts()] == ["three", "one", "two"]
+    assert ui.get_focus() is guest.host_card(2)
 
 
 def _wait_for(predicate, timeout=2.0):
-    import time
 
     deadline = time.monotonic() + timeout
     while not predicate() and time.monotonic() < deadline:
-        GLib.MainContext.default().iteration(False)
-        time.sleep(0.01)
+        # Sleep only when idle: a sleep after each event lets redraws hold back a worker's answer.
+        if not GLib.MainContext.default().iteration(False):
+            time.sleep(0.01)
     return predicate()
 
 
@@ -602,14 +852,33 @@ def test_home_always_opens_the_connection_hub_first(ui):
     assert ui.current_page == "vpn_selector"
 
 
-def test_join_page_never_prefills_a_secret_from_old_history(ui, monkeypatch):
+def test_join_page_never_prefills_a_secret_from_old_history(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    old = [{"vpn": "headscale", "domain": "vpn.example.test", "auth_key": "hskey-auth-OLD"}]
+    old = [{"vpn": "zerotier", "network_id": "8056c2e21c000001", "api_key": "OLD-SECRET"}]
     monkeypatch.setattr(pnv, "_load_history", lambda: old)
-    page = pnv.ConnectPage("headscale", ui)
-    assert page._e_domain.get_text() == "vpn.example.test"
-    assert page._e_key.get_text() == ""
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
+    assert page._e_netid.get_text() == "8056c2e21c000001"
+    page._refresh_history()
+    assert not any("OLD-SECRET" in (row.get_subtitle() or "") for row in _walk_widgets(page._hist_list) if isinstance(row, Adw.ActionRow))
+
+
+def test_unreadable_network_list_reported(ui, navigator, monkeypatch):
+    import big_remote_play.ui.private_network_view as pnv
+
+    def unreadable():
+        raise PermissionError("no access")
+
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    monkeypatch.setattr(pnv, "_load_history", unreadable)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
+    page._refresh_history()
+    state = page._hist_list.get_first_child()
+    assert isinstance(state, Adw.StatusPage)
+    assert state.get_description() == "no access"
+    pnv._remember_network({"vpn": "zerotier", "network_id": "8056c2e21c000001"}, ui.show_toast)
+    assert len(toasts) == 1
 
 
 @pytest.mark.parametrize(
@@ -671,7 +940,9 @@ def test_password_validation_keeps_form_and_values_until_valid(ui, monkeypatch):
     change.assert_not_called()
     rows["Confirm New Password"].set_text("test-only-password")
     save.emit("clicked")
-    change.assert_called_once_with("sunshine", "test-only-password", ("sunshine", ""))
+    [(*asked, finished)] = [call.args for call in change.call_args_list]
+    assert asked == ["sunshine", "test-only-password", ("sunshine", "")]
+    finished(True, "Changed")
     drain()
     assert ui.get_visible_dialog() is None
 
@@ -702,21 +973,11 @@ def test_public_ip_diagnostics_are_lazy_and_do_not_overlap(ui, monkeypatch):
     assert host.field_widgets["ipv6_global"]["real_value"] == "[2001:db8::1]"
 
 
-def test_browser_rows_bind_their_own_target_and_accept_literal_names(ui):
-    callback = Mock()
-    first = ui.host_view._create_browse_button("A & B", "brp-folder-open-symbolic", "Open folder", callback, "/games/a")
-    second = ui.host_view._create_browse_button("C <D>", "brp-folder-open-symbolic", "Open folder", callback, "/games/c")
-    assert isinstance(first, Adw.ActionRow) and not first.get_use_markup()
-    first.emit("activated")
-    second.emit("activated")
-    assert [call.args[0] for call in callback.call_args_list] == ["/games/a", "/games/c"]
-
-
-def test_failed_reconnect_never_leaves_a_success_shortcut(ui, monkeypatch):
+def test_failed_reconnect_never_leaves_a_success_shortcut(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
-    page = pnv.ConnectPage("tailscale", ui)
+    monkeypatch.setattr(pnv, "_load_history", list)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._return_to_game.set_visible(True)
     page._c_done(False)
     assert not page._return_to_game.get_visible()
@@ -725,12 +986,12 @@ def test_failed_reconnect_never_leaves_a_success_shortcut(ui, monkeypatch):
 def test_reused_network_page_updates_return_label_for_current_role(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     ui._vpn_choice = "tailscale"
     for role, title in (("host", "Share"), ("guest", "Connect")):
         ui.navigate_to(role)
         ui.navigate_to("connect_private")
-        page = ui.provider_page.setup_page.get_child()
+        page = ui.network_navigation.find_page("setup").get_child()
         assert page._return_to_game.get_first_child().get_subtitle() == title
         # Ready to play? leaves the person on that task.
         page.navigator.finish()
@@ -823,27 +1084,13 @@ def test_sunshine_web_panel_is_not_opened_while_the_server_is_stopped(ui, monkey
     opened.assert_called_once()
 
 
-def test_sunshine_without_a_systemd_unit_is_driven_by_its_own_manager(ui, monkeypatch):
-    started = Mock(return_value=(True, None))
-    monkeypatch.setattr(SunshineHost, "start", started)
-    dialog = Gtk.Window()
-
-    ui._run_sunshine_action("start", dialog)
-    for _ in range(200):
-        if started.called:
-            break
-        GLib.usleep(5000)
-    drain()
-    started.assert_called_once()
-
-
 # ── Game Window ─────────────────────────────────────────────────────────────
 
 
 def _game(n: int, name: str, *, steam: str = ""):
     from big_remote_play.host import game_windows as gw
 
-    raw = gw.RawWindow("kwin", "{%08d-2222-3333-4444-555555555555}" % n, name, 4000 + n, app_id=f"steam_app_{n}", width=1280, height=720, decoration=(0, 30, 0, 0))
+    raw = gw.RawWindow("kwin", f"{{{n:08d}-2222-3333-4444-555555555555}}", name, 4000 + n, app_id=f"steam_app_{n}", width=1280, height=720, decoration=(0, 30, 0, 0))
     return gw.GameWindow(window=raw, name=name, launch=gw.Launch(launcher="steam", steam_app_id=steam, proton=True, wine=True), is_game=True)
 
 
@@ -1025,7 +1272,7 @@ def test_game_window_shares_only_its_private_screen(ui, open_games, monkeypatch)
     assert cfg["game_window"]["spec"].handle == _game(1, "Alpha").window.handle
 
     started = window_capture.Started(4321, "brp-game-0123456789ab", "/dev/dri/renderD129", 1280, 720)
-    monkeypatch.setattr(window_capture, "start_helper", lambda spec: (started, None))
+    monkeypatch.setattr(window_capture, "start_helper", lambda spec, **_options: (started, None))
     configured, starts = [], []
     monkeypatch.setattr(NetworkDiscovery, "start_pin_listener", lambda *a: lambda: None)
     monkeypatch.setattr(host.sunshine, "ensure_desktop_app", lambda: True)
@@ -1047,7 +1294,7 @@ def test_unconfirmed_game_window_never_starts_the_server(ui, open_games, monkeyp
     _choose(host, "Alpha")
     cfg = host._collect_hosting_config()
 
-    def refuse(spec):
+    def refuse(spec, **_options):
         raise window_capture.CaptureError("portal-cancelled")
 
     errors, starts = [], []
@@ -1075,8 +1322,9 @@ def test_closed_game_stops_sharing_and_never_falls_back_to_the_desktop(ui, monke
     assert host._check_capture() is False
     assert stops == [True] and starts == []
     assert dialogs[0][0] == "The game window closed"
-    assert host._game_window_session is None
-    host.is_hosting = False
+    monkeypatch.setattr(host, "show_toast", lambda _message: None)
+    host._on_hosting_stopped(True)
+    assert not host.is_hosting and host._game_window_session is None
 
 
 def test_game_window_session_is_described_by_the_game(ui):

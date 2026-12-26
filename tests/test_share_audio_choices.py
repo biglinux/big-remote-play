@@ -11,13 +11,13 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw
 
-from big_remote_play.ui.host_view import HostView  # noqa: E402
-from big_remote_play.utils.audio import AudioStatus, CapturePlan  # noqa: E402
-from big_remote_play.utils.config import Config  # noqa: E402
-
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.ui.host_view import HostView
+from big_remote_play.utils.audio import AudioStatus, CapturePlan
+from big_remote_play.utils.config import Config
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -99,6 +99,21 @@ class FakeWatcher:
 
     def stop(self) -> None:
         pass
+
+
+def test_a_change_made_while_sharing_starts_reaches_it(ui, monkeypatch):
+    host = ui.host_view
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    host.audio_microphone_row.set_active(True)
+    host._collect_hosting_config()  # the start read it on
+    host.audio_microphone_row.set_active(False)
+    session = host.audio_session = FakeSession()
+    host._on_hosting_started({"success": True, "msg": ""})
+    try:
+        assert session.options[-1] == (False, False)
+    finally:
+        host._stop_audio_watch()
+        host.audio_session, host.is_hosting = None, False
 
 
 def test_a_change_while_sharing_applies_at_once(ui):

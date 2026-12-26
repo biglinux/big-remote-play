@@ -6,12 +6,12 @@ instead of a handful of unrelated booleans, and the UI renders that state.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
 import ipaddress
+from dataclasses import dataclass, field
+from enum import StrEnum
 
 
-class ProviderId(str, Enum):
+class ProviderId(StrEnum):
     TAILSCALE = "tailscale"
     HEADSCALE = "headscale"
     ZEROTIER = "zerotier"
@@ -22,7 +22,7 @@ class ProviderId(str, Enum):
         return {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}[self.value]
 
 
-class ConnectionState(str, Enum):
+class ConnectionState(StrEnum):
     """What this computer's membership in a private network looks like now."""
 
     UNAVAILABLE = "unavailable"  # client not installed, or its service is missing
@@ -34,14 +34,13 @@ class ConnectionState(str, Enum):
     ERROR = "error"  # the client answered with something unusable
 
 
-class Recovery(str, Enum):
+class Recovery(StrEnum):
     """The single most useful next step for a problem state."""
 
     INSTALL = "install"
     START_SERVICE = "start_service"
     SIGN_IN = "sign_in"
     AUTHORIZE_DEVICE = "authorize_device"
-    UPDATE_CREDENTIAL = "update_credential"
     RECONNECT = "reconnect"
     JOIN_NETWORK = "join_network"
     GRANT_ACCESS = "grant_access"  # let this desktop user control the local client
@@ -117,9 +116,8 @@ class ProviderStatus:
     self_device: PeerDevice | None = None
     peers: tuple[PeerDevice, ...] = ()
     technical_detail: str = ""
-    auth_url: str = ""
     recovery: Recovery | None = None
-    networks: tuple["OverlayNetwork", ...] = ()
+    networks: tuple[OverlayNetwork, ...] = ()
 
     @property
     def connected(self) -> bool:
@@ -128,11 +126,6 @@ class ProviderStatus:
     @property
     def online_peers(self) -> tuple[PeerDevice, ...]:
         return tuple(peer for peer in self.peers if peer.online)
-
-    @property
-    def device_count(self) -> int:
-        """Devices this PC can see, itself included."""
-        return len(self.peers) + (1 if self.self_device is not None else 0)
 
     @property
     def reachable_address(self) -> str:

@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import gi
 import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # type: ignore  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from big_remote_play import paths  # noqa: E402
-from big_remote_play.app import BigRemotePlayApp  # noqa: E402
-from big_remote_play.ui.main_window import MainWindow  # noqa: E402
+from big_remote_play import paths
+from big_remote_play.app import BigRemotePlayApp
+from big_remote_play.ui.main_window import MainWindow
 
 
 def test_gamer_stylesheet_is_a_loadable_separate_resource() -> None:
@@ -135,5 +135,5 @@ finally:
     environment["ADW_DEBUG_HIGH_CONTRAST"] = "1"
     environment["XDG_CONFIG_HOME"] = str(tmp_path / "config")
     environment["PYTHONPATH"] = str(Path.cwd() / "src")
-    result = subprocess.run([sys.executable, "-c", script], env=environment, text=True, capture_output=True, timeout=10)
+    result = subprocess.run([sys.executable, "-c", script], env=environment, text=True, check=False, capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr

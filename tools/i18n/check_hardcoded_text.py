@@ -15,11 +15,11 @@ Exit status 1 lists ``path:line: property 'text'`` for each finding.
 from __future__ import annotations
 
 import ast
+import re
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-import re
-import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "src" / "big_remote_play"

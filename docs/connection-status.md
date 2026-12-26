@@ -127,9 +127,11 @@ it leaves (`CLIENT DISCONNECTED`) the end is written, both on a worker.
 - Retention: 90 days (`RETENTION_DAYS`), at most 1000 sessions
   (`MAX_SESSIONS`); a session shorter than 5 seconds (a connection test) is
   dropped.
-- A malformed entry, a start in the future or an end before its start is
-  skipped, never repaired by rewriting the file; an unreadable file is left
-  untouched and nothing new is written to it.
+- A malformed entry or a start in the future is skipped, and leaves the file
+  when the next session is recorded; a session whose end is before its start is
+  listed without an end. An unreadable file is left
+  untouched, nothing new is written to it and the card says so, with **Clear
+  history** to start again.
 - Closing Big Remote Play during a session ends that session at that moment.
 
 The card shows:

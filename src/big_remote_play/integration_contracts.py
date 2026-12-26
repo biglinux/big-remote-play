@@ -17,9 +17,10 @@ MOONLIGHT_VIDEO_CODECS = ("auto", "H.264", "HEVC", "AV1")
 
 SUNSHINE_DEFAULT_BASE_PORT = 47_989
 SUNSHINE_WEB_UI_PORT_OFFSET = 1
+# The current name first: once enabled, it also answers as sunshine.service.
 SUNSHINE_SERVICE_UNITS = (
-    "sunshine.service",
     "app-dev.lizardbyte.app.Sunshine.service",
+    "sunshine.service",
 )
 SUNSHINE_ADDRESS_FAMILIES = ("ipv4", "both")
 SUNSHINE_CAPTURE_BACKENDS_LINUX = ("", "nvfbc", "wlr", "kms", "x11", "kwin", "portal")

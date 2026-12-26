@@ -23,7 +23,7 @@ TEST_TMPDIR ?= $(HOME)/.cache/big-remote-play/pytest
 
 test:
 	@mkdir -p '$(TEST_TMPDIR)'
-	TMPDIR='$(TEST_TMPDIR)' GDK_BACKEND=x11 xvfb-run -a dbus-run-session -- $(PYTHON) -m pytest -q -p no:cacheprovider
+	TMPDIR='$(TEST_TMPDIR)' GDK_BACKEND=x11 xvfb-run -a dbus-run-session -- sh -c 'ls tests/test_*.py | xargs -n 12 $(PYTHON) -m pytest -q -p no:cacheprovider'
 
 # Refresh only locale/big-remote-play.pot to review new or changed messages.
 pot:

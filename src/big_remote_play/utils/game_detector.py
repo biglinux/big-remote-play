@@ -35,7 +35,6 @@ _STEAM_ID = re.compile(r"^\d{1,10}$")
 _STEAM_TOOL_DIR = re.compile(r"^(Proton\b.*|SteamLinuxRuntime.*|Steamworks Shared|Steam Controller Configs)$", re.IGNORECASE)
 _STEAM_TOOL_IDS = frozenset({"228980", "1070560", "1391110", "1628350", "4183110", "1493710", "2180100", "1826330", "1580130"})
 _HEROIC_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
-_HEROIC_RUNNERS = ("legendary", "gog", "nile", "sideload")
 _HEROIC_SKIP = frozenset({"gog-redist"})
 
 
@@ -139,10 +138,6 @@ class GameDetector:
             return (binary,)
         return None
 
-    # The old interface returned dicts; Share and Game Window still read them.
-    def detect_all(self) -> list[dict]:
-        return [game.as_dict() for game in self.games()]
-
     def detect_steam(self) -> list[dict]:
         return [game.as_dict() for game in self.steam_games()]
 
@@ -157,7 +152,7 @@ class GameDetector:
         for scan in (self.steam_games, self.lutris_games, self.heroic_games):
             try:
                 found.extend(scan())
-            except Exception as exc:  # one broken launcher never hides the others
+            except Exception as exc:  # noqa: BLE001 - one broken launcher never hides the others
                 _log.warning("Game detection failed in %s: %s", scan.__name__, exc)
         return sorted(found, key=lambda game: (game.name.casefold(), game.key))
 
@@ -225,6 +220,8 @@ class GameDetector:
                 except OSError as exc:
                     _log.warning("Cannot read %s: %s", manifest.name, exc)
                     continue
+                if not isinstance(state, dict):
+                    continue  # a damaged manifest never hides the other games
                 app_id, name, installdir = str(state.get("appid", "")), str(state.get("name", "")).strip(), str(state.get("installdir", ""))
                 try:
                     flags = int(state.get("StateFlags", "0"))
@@ -256,8 +253,8 @@ class GameDetector:
             except sqlite3.Error as exc:
                 _log.warning("Cannot read the Lutris library: %s", exc)
                 continue
-            for game_id, name, slug, directory in rows:
-                game_id = str(game_id)
+            for number, name, slug, directory in rows:
+                game_id = str(number)
                 if not game_id.isdigit() or not name or game_id in games:
                     continue
                 if directory and not Path(directory).expanduser().exists():

@@ -12,7 +12,6 @@ import pytest
 
 from big_remote_play.host import touch_control as tc
 
-
 # ── modes ─────────────────────────────────────────────────────────────────
 
 
@@ -105,7 +104,7 @@ class FakeBus:
         )
 
     def call_sync(self, name, path, interface, method, args, reply_type, flags, timeout, cancellable):
-        from gi.repository import GLib  # type: ignore
+        from gi.repository import GLib
 
         if method == "NameHasOwner":
             return GLib.Variant("(b)", (self.running,))

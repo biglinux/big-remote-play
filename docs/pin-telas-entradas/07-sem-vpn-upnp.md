@@ -8,7 +8,7 @@ Remote Play sem VPN.
 | Fato | Evidência |
 |---|---|
 | Roteador ZTE F6645P com UPnP IGD | `gatedesc.xml` na porta 52869: `WANIPConnection:1` |
-| Sem CGNAT | IP externo do roteador `177.235.186.139` = IP público visto de fora |
+| Sem CGNAT | IP externo do roteador = IP público visto de fora |
 | `upnpc -s` e o UPnP do Sunshine diziam “nenhum IGD” | o ufw descartava as respostas SSDP do roteador (`[UFW BLOCK] SRC=192.168.0.1 … UDP`) |
 | A antiga opção UPnP só ligava o UPnP do Sunshine, sem conferir nada | `upnp = enabled` no `sunshine.conf` |
 

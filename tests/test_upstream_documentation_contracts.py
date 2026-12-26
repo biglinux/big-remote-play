@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from big_remote_play.integration_contracts import (
     MOONLIGHT_BITRATE_KBPS_RANGE,
     MOONLIGHT_DISPLAY_MODES,
@@ -14,6 +16,7 @@ from big_remote_play.integration_contracts import (
     SUNSHINE_DEFAULT_BASE_PORT,
     SUNSHINE_ENCODERS_LINUX,
     SUNSHINE_SERVICE_UNITS,
+    sunshine_stream_ports,
     sunshine_web_ui_port,
 )
 
@@ -51,3 +54,9 @@ def test_sunshine_safe_ui_defaults_are_not_pre_enabled() -> None:
     source = (ROOT / "src/big_remote_play/ui/host_view.py").read_text(encoding="utf-8")
     assert "self.upnp_row.set_active(False)" in source
     assert "self.ipv6_row.set_active(False)" in source
+
+
+@pytest.mark.parametrize("ports,base", [(sunshine_stream_ports, 5), (sunshine_stream_ports, 65_515), (sunshine_web_ui_port, 65_535), (sunshine_web_ui_port, -1)])
+def test_a_base_port_without_room_is_refused(ports, base) -> None:
+    with pytest.raises(ValueError, match="outside"):
+        ports(base)

@@ -1,6 +1,6 @@
 # Host input priority
 
-**Share → Preferences → Mouse and keyboard → Host has priority.** When the
+**Share → Preferences → Mouse, keyboard and controllers → Host has priority.** When the
 person sitting at the game PC uses its own mouse or keyboard, the other
 device's mouse and keyboard stop for a few seconds; after that pause without
 local use, the other device controls them again. Controllers are never
@@ -126,8 +126,10 @@ same information any Wayland client gets from the idle-notification protocol.
 ### Telling the people
 
 - **This computer:** in **Share → Overview → Connected now**, one row:
-  *You're controlling this PC* while paused, *The other device can use the
-  mouse and keyboard* otherwise. It changes in place; there are no toasts.
+  *You're controlling this PC* while paused, *Guests can use the mouse and
+  keyboard* otherwise, and *Guests can still use the mouse and keyboard* when
+  another program, such as a key remapper, holds Sunshine's devices and they
+  cannot be paused. It changes in place; there are no toasts.
 - **The other device:** Big Remote Play has no channel to the Moonlight
   window, and opening one only for this would mean a new network listener. In
   **Full Desktop** the message is drawn where the other person already looks:
@@ -160,7 +162,7 @@ stream; see [release acceptance](release-testing.md).
 
 ## Touch controls
 
-When **Share → Preferences → Touch controls** sends the phone's fingers to
+When **Touch controls**, in the same group of **Preferences**, sends the phone's fingers to
 the on-screen controller (*On-screen controller* or *Controller and
 touch*), Sunshine's touchscreen and pen are treated as a controller: the
 helper is started with `"touch": false` and never grabs them, so the

@@ -55,7 +55,7 @@ def test_matrix_has_the_size_of_a_valid_version(text):
 def test_a_real_decoder_reads_the_text_back(tmp_path, text):
     image = tmp_path / "code.png"
     _png(qr.encode(text), image)
-    decoded = subprocess.run(["zbarimg", "-q", "--raw", str(image)], capture_output=True, text=True, timeout=30).stdout.rstrip("\n")
+    decoded = subprocess.run(["zbarimg", "-q", "--raw", str(image)], check=False, capture_output=True, text=True, timeout=30).stdout.rstrip("\n")
     assert decoded == text
 
 

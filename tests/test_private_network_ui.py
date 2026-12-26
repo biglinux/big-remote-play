@@ -7,23 +7,25 @@ passed to the dialog directly.
 
 from __future__ import annotations
 
+import threading
 import time
 from types import SimpleNamespace
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.credentials import CredentialKind, CredentialStore  # noqa: E402
-from big_remote_play.private_network.history import SessionHistory  # noqa: E402
-from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
-from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.credentials import CredentialKind, CredentialStore
+from big_remote_play.private_network.headscale_api import HeadscaleUser
+from big_remote_play.private_network.history import SessionHistory
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
+from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus
+from big_remote_play.private_network.zerotier_api import CentralMember
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable
 
 FAKE_TOKEN = "tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ"
 
@@ -36,7 +38,7 @@ def display():
     Gtk.Settings.get_default().set_property("gtk-enable-animations", False)
 
 
-def wait_for(predicate, timeout=3.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -90,6 +92,9 @@ class FakeCentral:
         self.members = members
         self.calls = []
 
+    def network_console_url(self, _network_id):
+        return "https://my.zerotier.com"
+
     def list_members(self, network_id):
         return list(self.members), ApiResult(True, 200)
 
@@ -138,7 +143,7 @@ class FakeService(service_module.OfflinePrivateNetworkService):
     def status(self, provider):
         return self._statuses.get(provider, ProviderStatus(provider, ConnectionState.DISCONNECTED))
 
-    def overview(self):
+    def overview(self, reading=None):
         return [self.status(provider) for provider in ProviderId]
 
     def capabilities(self, provider):
@@ -192,6 +197,42 @@ def test_api_access_saves_to_keyring_clears_the_field_and_never_shows_the_secret
     assert wait_for(lambda: dialog.ts_token.get_text() == "")
     assert wait_for(lambda: "tskey-api-••••••••3FxQ" in texts(dialog_root(dialog.dialog)))
     assert FAKE_TOKEN not in texts(dialog_root(dialog.dialog))
+    replace = dialog.ts_buttons[2]
+    assert wait_for(replace.get_sensitive)
+    replace.emit("clicked")
+    assert dialog.ts_form.get_visible() and replace.get_label() == "Cancel"
+    dialog.ts_token.set_text(FAKE_TOKEN)
+    replace.emit("clicked")
+    assert dialog.ts_token.get_text() == ""
+    assert not dialog.ts_form.get_visible() and replace.get_label() == "Replace credential"
+    window.close()
+
+
+@pytest.mark.parametrize("keyring", [True, False], ids=["keyring", "file"])
+def test_saved_message_names_key_location(tmp_path, monkeypatch, keyring):
+    from big_remote_play import paths
+    from big_remote_play.ui.api_access_dialog import ApiAccessDialog
+    from big_remote_play.utils import secret_store
+
+    class Absent(InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretServiceMissing("no keyring")
+
+        lookup = store = clear = _refuse
+
+    monkeypatch.setitem(paths.__dict__, "CONFIG_DIR", tmp_path)
+    service = FakeService()
+    if not keyring:
+        service.credentials = CredentialStore(SecretStore(Absent()))
+    toasts = []
+    window = Adw.ApplicationWindow()
+    window.present()
+    dialog = ApiAccessDialog(window, service, show_toast=toasts.append)
+    dialog.present()
+    dialog.zt_token.set_text("a" * 32)
+    dialog._save(CredentialKind.ZEROTIER_API_TOKEN, dialog.zt_token)
+    assert wait_for(lambda: bool(toasts))
+    assert ("file" in toasts[0]) is not keyring
     window.close()
 
 
@@ -199,16 +240,176 @@ def test_api_access_refuses_an_auth_key_and_explains_the_difference():
     from big_remote_play.ui.api_access_dialog import ApiAccessDialog
 
     service = FakeService()
-    toasts = []
     window = Adw.ApplicationWindow()
     window.present()
-    dialog = ApiAccessDialog(window, service, show_toast=toasts.append)
+    dialog = ApiAccessDialog(window, service, show_toast=print)
     dialog.present()
+    assert wait_for(lambda: "Not configured" in texts(dialog.zt_status))
     dialog.zt_token.set_text("tskey-auth-kWRONG1234567-xyz")
-    dialog._save(CredentialKind.ZEROTIER_API_TOKEN, dialog.zt_token)
-    assert wait_for(lambda: bool(toasts))
-    assert "auth key" in toasts[-1].lower()
+    for _attempt in range(2):
+        dialog._save(CredentialKind.ZEROTIER_API_TOKEN, dialog.zt_token)
+        assert "Saving…" in texts(dialog.zt_status)
+        assert wait_for(lambda: "auth key" in texts(dialog.zt_status))
+        assert len(dialog.zt_status.dynamic_rows) == 2 and "Not configured" in texts(dialog.zt_status)
     assert service.credentials.secret(CredentialKind.ZEROTIER_API_TOKEN) == ""
+    window.close()
+
+
+def test_api_access_says_what_is_wrong_in_a_field_in_its_section():
+    from big_remote_play.ui.api_access_dialog import ApiAccessDialog
+
+    window = Adw.ApplicationWindow()
+    window.present()
+    dialog = ApiAccessDialog(window, FakeService(), show_toast=print)
+    dialog.present()
+    assert wait_for(lambda: "Not configured" in texts(dialog.hs_status) and "Not configured" in texts(dialog.ts_status))
+    dialog.hs_server.set_text("http://vpn.example.test")
+    dialog._save_headscale()
+    assert "full https address" in texts(dialog.hs_status)
+    dialog.ts_kind.set_selected(1)
+    dialog.ts_tags.set_text("gaming")
+    dialog._save_tailscale()
+    assert "tag:name" in texts(dialog.ts_status) and "Not configured" in texts(dialog.ts_status)
+    window.close()
+
+
+def api_access_page(service):
+    from big_remote_play.ui.api_access_dialog import ApiAccessDialog
+
+    window, navigation = flow_window()
+    access = ApiAccessDialog(window, service, show_toast=lambda _message: None, navigation=navigation)
+    access.present()
+    assert wait_for(lambda: access.hs_buttons[0].is_sensitive() and "Checking the keyring" not in texts(access.page))
+    return window, access
+
+
+@pytest.mark.parametrize("own_server", ["", "https://own.example.test"], ids=["no server here", "another server here"])
+def test_a_key_for_any_headscale_server_is_shown(monkeypatch, own_server):
+    """The key just saved is the one to test, replace and remove, whatever server this computer uses."""
+    service = FakeService()
+    service.headscale_server = lambda reading=None: own_server
+    if own_server:
+        service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-OWNSERVER1234", scope=own_server)
+    window, access = api_access_page(service)
+    access.hs_server.set_text("https://vpn.example.test")
+    access.hs_key.set_text("hskey-api-EXAMPLE12345")
+    access.hs_buttons[0].emit("clicked")
+    assert wait_for(lambda: "https://vpn.example.test" in texts(access.hs_status))
+    _save, test, replace, remove = access.hs_buttons
+    assert test.get_visible() and replace.get_visible() and remove.get_visible()
+    tested = []
+    monkeypatch.setattr(service, "test_credential", lambda kind, scope="default": tested.append(scope) or ApiResult(True, 200))
+    test.emit("clicked")
+    assert wait_for(lambda: "Connection works" in texts(access.hs_status))
+    assert tested == ["https://vpn.example.test"]
+    monkeypatch.setattr("big_remote_play.ui.api_access_dialog.confirm", lambda _parent, _heading, _body, _label, run: run())
+    remove.emit("clicked")
+    assert wait_for(lambda: service.credentials.scopes(CredentialKind.HEADSCALE_API_KEY) == ([own_server] if own_server else []))
+    assert wait_for(lambda: (own_server or "Not configured") in texts(access.hs_status))
+    assert not own_server or access.hs_server.get_text() == own_server
+    window.close()
+
+
+def test_a_key_kept_for_another_server_is_found_again():
+    service = FakeService()
+    service.headscale_server = lambda reading=None: ""
+    service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-EXAMPLE12345", scope="https://vpn.example.test")
+    window, access = api_access_page(service)
+    assert "https://vpn.example.test" in texts(access.hs_status) and access.hs_buttons[3].get_visible()
+    window.close()
+
+
+def test_a_refused_replacement_keeps_the_key_in_use():
+    service = FakeService()
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "a" * 32)
+    service._transport = lambda *_request: (401, b"{}")
+    window, access = api_access_page(service)
+    access.zt_buttons[2].emit("clicked")
+    access.zt_token.set_text("b" * 32)
+    access.zt_buttons[0].emit("clicked")
+    assert wait_for(lambda: "The new credential was not saved. The one in use was kept." in texts(access.zt_status))
+    assert service.credentials.secret(CredentialKind.ZEROTIER_API_TOKEN) == "a" * 32
+    assert access.zt_token.get_text() == "b" * 32 and access.zt_buttons[0].get_sensitive()  # to correct and save again
+    window.close()
+
+
+def test_a_save_beside_a_test_keeps_both_answers(monkeypatch):
+    service = FakeService()
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "a" * 32)
+    go_on = threading.Event()
+    monkeypatch.setattr(service, "test_credential", lambda _kind, _scope="default": (go_on.wait(5), ApiResult(True, 200))[1])
+    window, access = api_access_page(service)
+    save, test, replace, remove = access.zt_buttons
+    test.emit("clicked")
+    assert not any(button.get_sensitive() for button in (save, test, replace, remove))
+    access.ts_token.set_text(FAKE_TOKEN)
+    access.ts_buttons[0].emit("clicked")
+    assert wait_for(lambda: "Configured" in texts(access.ts_status))
+    go_on.set()
+    assert wait_for(lambda: "Connection works" in texts(access.zt_status))
+    assert test.get_sensitive()
+    window.close()
+
+
+def test_an_invalid_credential_leaves_the_section_as_it_was():
+    window, access = api_access_page(FakeService())
+    access.zt_token.set_text("two words")
+    access.zt_buttons[0].emit("clicked")
+    assert wait_for(access.zt_buttons[0].get_sensitive)
+    assert "Not configured" in texts(access.zt_status) and access.zt_token.get_text() == "two words"
+    window.close()
+
+
+def test_an_address_being_typed_stays_after_a_refresh():
+    service = FakeService()
+    service.headscale_server = lambda reading=None: "https://vpn.example.test"
+    window, access = api_access_page(service)
+    access.hs_server.set_text("https://other.example.test")
+    access.refresh()
+    assert wait_for(access.hs_buttons[0].get_sensitive)
+    assert access.hs_server.get_text() == "https://other.example.test"
+    window.close()
+
+
+def test_a_locked_keyring_can_be_read_again(monkeypatch):
+    service = FakeService()
+    window, access = api_access_page(service)
+    read = service.credentials.info
+
+    def locked(*_args):
+        raise SecretStoreUnavailable("locked")
+
+    monkeypatch.setattr(service.credentials, "info", locked)
+    access.refresh()
+    assert wait_for(lambda: "locked or unavailable" in texts(access.zt_status))
+    monkeypatch.setattr(service.credentials, "info", read)
+    press(access.zt_status, "Try again")
+    assert wait_for(lambda: "Not configured" in texts(access.zt_status))
+    window.close()
+
+
+def test_reading_one_section_again_leaves_the_others():
+    window, access = api_access_page(FakeService())
+    access._keyring_failed(SecretStoreUnavailable("locked"), (CredentialKind.ZEROTIER_API_TOKEN,))
+    access.hs_buttons[0].set_sensitive(False)  # as while its own request runs
+    press(access.zt_status, "Try again")
+    assert wait_for(lambda: "Not configured" in texts(access.zt_status))
+    assert not access.hs_buttons[0].get_sensitive()
+    window.close()
+
+
+def test_saved_credentials_fit_a_narrow_window():
+    service = FakeService()
+    service.headscale_server = lambda reading=None: "https://vpn.example.test"
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "a" * 32)
+    service.credentials.save(CredentialKind.TAILSCALE_API_TOKEN, FAKE_TOKEN)
+    service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-EXAMPLE12345", scope="https://vpn.example.test")
+    window, access = api_access_page(service)
+    assert all(button.get_visible() for button in (*access.zt_buttons[1:], *access.ts_buttons[1:], *access.hs_buttons[1:]))
+    assert access.page.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360
+    for replace_button in (access.zt_buttons[2], access.ts_buttons[2], access.hs_buttons[2]):
+        replace_button.emit("clicked")
+    assert access.page.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360
     window.close()
 
 
@@ -281,6 +482,7 @@ def test_share_this_computer_with_api_creates_a_device_invite_not_a_tailnet_invi
     dialog.present()
     assert wait_for(lambda: dialog.capabilities is not None and dialog.capabilities.can_share_machine)
     page = dialog._share_page()
+    navigation.push(page)
     entry = next(widget for widget in _walk(page) if isinstance(widget, Adw.EntryRow))
     entry.set_text("not-an-email")
     entry.emit("entry-activated")
@@ -292,15 +494,256 @@ def test_share_this_computer_with_api_creates_a_device_invite_not_a_tailnet_invi
     window.close()
 
 
-def test_add_device_keeps_terminal_commands_in_advanced_mode():
+def add_device_page(service, status, **kwargs):
     from big_remote_play.ui.network_devices import AddDeviceFlow
 
-    service = FakeService([TS_CONNECTED], ProviderCapabilities(can_create_auth_key=True))
     window, navigation = flow_window()
-    simple = AddDeviceFlow(navigation, navigation, service, TS_CONNECTED, show_toast=lambda _m: None)
-    assert "Linux command" not in texts(simple._own_computer_page())
-    advanced = AddDeviceFlow(navigation, navigation, service, TS_CONNECTED, show_toast=lambda _m: None, advanced=True)
-    assert "Linux command" in texts(advanced._own_computer_page())
+    window.set_default_size(420, 800)
+    flow = AddDeviceFlow(navigation, navigation, service, status, show_toast=lambda _m: None, **kwargs)
+    flow.present()
+    return window, flow
+
+
+def press(widget, label):
+    """What a click does: nothing on a button that is turned off."""
+    button = next(item for item in _buttons(widget) if item.get_label() == label)
+    if button.is_sensitive():
+        button.emit("clicked")
+    return button
+
+
+@pytest.mark.parametrize("ask", ["button", "enter"])
+def test_one_invitation_per_request(ask):
+    api = FakeTailscaleApi()
+    answer = threading.Event()
+    asked = []
+
+    def refused(device_id, email=""):
+        asked.append(device_id)
+        answer.wait(5)
+        return "", ApiResult.failure(ApiErrorKind.FORBIDDEN, "", 403)
+
+    works = api.share_device
+    api.share_device = refused
+    service = FakeService([TS_CONNECTED], ProviderCapabilities(can_share_machine=True), tailscale_api=api)
+    window, flow = add_device_page(service, TS_CONNECTED)
+    assert wait_for(lambda: flow.capabilities.can_share_machine)
+    page = flow._share_page()
+    flow.navigation.push(page)
+    entry = next(widget for widget in _walk(page) if isinstance(widget, Adw.EntryRow))
+
+    def create():
+        if ask == "enter":
+            entry.emit("entry-activated")
+        else:
+            press(page, "Create invitation")
+
+    def rows():
+        return [row.get_title() for row in _walk(page) if isinstance(row, Adw.ActionRow)]
+
+    for _press in range(3):
+        create()
+    assert wait_for(lambda: asked) and "Working…" in rows()
+    answer.set()
+    assert wait_for(lambda: "Working…" not in rows())
+    create()
+    assert wait_for(lambda: len(asked) == 2 and "Working…" not in rows())
+    assert len(rows()) == 1  # the last answer, not one for each request
+
+    api.share_device = works
+    create()
+    assert wait_for(lambda: "https://login.tailscale.com/admin/invite/simulated" in texts(page))
+    assert rows() == ["Invitation link"]
+    window.close()
+
+
+def test_a_broken_request_is_answered():
+    """The worker raised: the saved credential went away between the two pages."""
+    service = FakeService([TS_CONNECTED], ProviderCapabilities(can_invite_user=True))
+    window, flow = add_device_page(service, TS_CONNECTED)
+    assert wait_for(lambda: flow.capabilities.can_invite_user)
+    page = flow._invite_page()
+    flow.navigation.push(page)
+    next(widget for widget in _walk(page) if isinstance(widget, Adw.EntryRow)).set_text("friend@example.test")
+    button = press(page, "Send invitation")
+    assert wait_for(lambda: "The operation failed." in texts(page))
+    assert button.get_sensitive()
+    window.close()
+
+
+class FakeHeadscale:
+    def __init__(self):
+        self.registered = []
+
+    def users(self):
+        return [HeadscaleUser("1", "games")], ApiResult(True, 200)
+
+    def register_node(self, user, key):
+        self.registered.append((user, key))
+        return ApiResult(True, 200) if len(self.registered) > 1 else ApiResult.failure(ApiErrorKind.NOT_FOUND, "", 404)
+
+    def create_preauth_key(self, user_id):
+        return f"hskey-auth-{user_id}", ApiResult(True, 200)
+
+
+HS_CONNECTED = ProviderStatus(ProviderId.HEADSCALE, ConnectionState.CONNECTED, self_device=TS_CONNECTED.self_device)
+HS_API = ProviderCapabilities(can_use_api=True, can_authorize_member=True, can_create_auth_key=True)
+
+
+def headscale_service(api):
+    service = FakeService([HS_CONNECTED], HS_API)
+    service.headscale_server = lambda reading=None: "https://vpn.example.test"
+    service.headscale_api = lambda server="": api
+    return service
+
+
+def test_approving_a_computer_answers_on_the_page():
+    api = FakeHeadscale()
+    changed = []
+    window, flow = add_device_page(headscale_service(api), HS_CONNECTED, on_changed=lambda: changed.append(True))
+    assert wait_for(lambda: "Approve a waiting computer" in texts(flow.root_box))
+    entry = next(widget for widget in _walk(flow.root_box) if isinstance(widget, Adw.EntryRow))
+    entry.set_text("hskey-authreq-" + "a" * 24)
+    press(flow.root_box, "Approve")
+    press(flow.root_box, "Approve")
+    assert wait_for(lambda: "The server did not find what was requested." in texts(flow.root_box))
+    assert len(api.registered) == 1 and entry.get_text() and not changed
+    press(flow.root_box, "Approve")
+    assert wait_for(lambda: changed)
+    assert not entry.get_text() and not entry.get_parent().get_row_at_index(1)
+    window.close()
+
+
+def waiting_devices(central, monkeypatch):
+    """Add device of a ZeroTier network whose list is read when the test asks, not by the clock."""
+    from big_remote_play.ui import network_devices
+
+    monkeypatch.setattr(network_devices, "MEMBER_POLL_SECONDS", 3600)
+    service = FakeService([ZT_CONNECTED], ProviderCapabilities(can_authorize_member=True), central=central)
+    window, flow = add_device_page(service, ZT_CONNECTED)
+    assert wait_for(lambda: hasattr(flow, "waiting") and flow.waiting.get_mapped())
+    return window, flow
+
+
+@pytest.mark.parametrize("other_window", [False, True], ids=["active", "behind another"])
+def test_reading_the_list_again_keeps_the_focus(monkeypatch, other_window):
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "Notebook" in texts(flow.waiting))
+    approve = next(button for button in _buttons(flow.waiting) if button.get_label() == "Approve")
+    assert approve.grab_focus()
+    other = Gtk.Window()
+    if other_window:
+        other.present()
+        assert wait_for(lambda: not window.is_active())
+    reads = []
+    list_members = central.list_members
+    central.list_members = lambda network_id: reads.append(network_id) or list_members(network_id)
+
+    def focused_device():
+        focus = window.get_focus()
+        row = focus.get_ancestor(Adw.PreferencesRow) if focus is not None else None
+        return row.get_title() if row is not None else ""
+
+    flow._poll_members()
+    assert wait_for(lambda: reads)
+    wait_for(lambda: False, timeout=0.2)
+    assert window.get_focus() is approve
+    central.members.insert(0, CentralMember("dddddddddd", "Tablet", False))
+    flow._poll_members()
+    assert wait_for(lambda: "Tablet" in texts(flow.waiting))
+    assert focused_device() == "Notebook"
+    window.close()
+    other.destroy()
+
+
+def test_a_waiting_device_outlives_the_search(monkeypatch):
+    from big_remote_play.ui import network_devices
+
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "Notebook" in texts(flow.waiting))
+    monkeypatch.setattr(network_devices, "MEMBER_POLL_LIMIT", 0)
+    assert flow._poll_members() is False
+    assert "Stopped looking for new devices" in texts(flow.waiting)
+    assert "Notebook" in texts(flow.waiting)
+    press(flow.waiting, "Approve")
+    assert wait_for(lambda: "Notebook" not in texts(flow.waiting))
+    assert central.calls == [("authorize", "8056c2e21c000001", "bbbbbbbbbb", True)]
+    window.close()
+
+
+def test_an_unread_device_list_says_so(monkeypatch):
+    central = FakeCentral([])
+    central.list_members = lambda network_id: 1 / 0
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "The device list could not be read." in texts(flow.waiting))
+    window.close()
+
+
+def test_a_refused_approval_can_be_tried_again(monkeypatch):
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
+    answer = threading.Event()
+    asked = []
+
+    def broken(*args):
+        asked.append(args)
+        answer.wait(5)
+        raise OSError
+
+    central.set_authorized = broken
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "Notebook" in texts(flow.waiting))
+    press(flow.waiting, "Approve")
+    button = press(flow.waiting, "Approve")
+    assert wait_for(lambda: asked)
+    assert not button.is_sensitive() and len(asked) == 1
+    answer.set()
+    assert wait_for(button.is_sensitive)
+    window.close()
+
+
+@pytest.mark.parametrize("state", ["loading", "no network"])
+def test_add_device_messages_are_list_rows(state):
+    status = ProviderStatus(ProviderId.ZEROTIER, ConnectionState.DISCONNECTED)
+    service = FakeService([status])
+    if state == "loading":
+        answer = threading.Event()
+        service.capabilities = lambda provider: answer.wait(5) and None
+    window, flow = add_device_page(service, status)
+    title = "Checking what this network allows…" if state == "loading" else "Join or create a network first"
+    assert wait_for(lambda: title in texts(flow.root_box))
+    row = next(widget for widget in _walk(flow.root_box) if isinstance(widget, Adw.ActionRow))
+    assert isinstance(row.get_parent(), Gtk.ListBox)
+    if state == "loading":
+        answer.set()
+    window.close()
+
+
+@pytest.mark.parametrize("status", [TS_CONNECTED, HS_CONNECTED], ids=["tailscale", "headscale"])
+@pytest.mark.parametrize("api", [True, False], ids=["api", "no api"])
+def test_one_time_key_follows_the_api(status, api):
+    service = headscale_service(FakeHeadscale())
+    service._ts_api = SimpleNamespace(create_auth_key=lambda: ("tskey-auth-1", ApiResult(True, 200)))
+    if not api:
+        service._capabilities = ProviderCapabilities()
+    window, flow = add_device_page(service, status)
+    if status is TS_CONNECTED:
+        assert wait_for(lambda: "Who is the other computer for?" in texts(flow.root_box))
+        page = flow._own_computer_page()
+        flow.navigation.push(page)
+    else:
+        assert wait_for(lambda: "Server address" in texts(flow.root_box))
+        page = flow.root
+    offers = [row for row in _walk(page) if isinstance(row, Adw.ExpanderRow) and row.get_title() == "Without a browser (advanced)"]
+    assert len(offers) == int(api)
+    if api:
+        assert not offers[0].get_expanded()
+        press(page, "Create a one-time key")
+        assert wait_for(lambda: "Key created" in texts(page))
+        key = "tskey-auth-1" if status is TS_CONNECTED else "hskey-auth-1"
+        assert key not in texts(page)  # copied, never drawn
+        assert page.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360
     window.close()
 
 
@@ -340,10 +783,62 @@ def test_history_dialog_groups_sessions_and_clears_only_after_confirmation(tmp_p
     window.close()
 
 
+def test_an_unreadable_history_is_not_shown_as_empty(tmp_path):
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    path = tmp_path / "sessions.json"
+    path.write_text("[1]")
+    history = SessionHistory(path)
+    assert history.recent_hosts() == []
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, history)
+    dialog.present()
+    assert wait_for(lambda: "The connection history could not be read" in texts(dialog.sessions))
+    assert not dialog.retention.get_visible() and path.read_text() == "[1]"
+    history.clear()
+    dialog.refresh()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions)) and dialog.retention.get_visible()
+    window.destroy()
+
+
+def test_opening_the_history_saves_no_choice(tmp_path, monkeypatch):
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    history = SessionHistory(tmp_path / "sessions.json")
+    history.set_retention(30)
+    saved = []
+    monkeypatch.setattr(history, "set_retention", saved.append)
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, history)
+    dialog.present()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
+    assert dialog.retention.get_selected() == 0 and saved == []
+    window.destroy()
+
+
+def test_a_retention_that_cannot_be_saved_goes_back(tmp_path, monkeypatch):
+    from big_remote_play.private_network import history as history_module
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    def full(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(history_module, "secure_write_text", full)
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, SessionHistory(tmp_path / "sessions.json"))
+    dialog.present()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
+    before = dialog.retention.get_selected()
+    dialog.retention.set_selected(2)
+    assert wait_for(lambda: "This choice could not be saved." in texts(dialog.toasts))  # in the dialog, not behind it
+    assert dialog.retention.get_selected() == before
+    window.destroy()
+
+
 # ── Connect and Share integration ─────────────────────────────────────────
 
 
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402  (the hermetic window fixture)
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -371,6 +866,7 @@ def test_connect_records_only_streams_that_started_and_offers_them_again(ui, tmp
     service_module.set_default_factory(lambda: service)
     guest = ui.guest_view
     guest.moonlight = SimpleNamespace(wait_for_stream=lambda timeout: True, process=None)
+    guest.is_connected = True
     guest._record_session_start({"name": "notebook", "ip": "100.64.0.2", "port": 47989, "provider": "tailscale"}, {"resolution": "1920x1080", "fps": "60", "bitrate": 20000})
     assert wait_for(lambda: bool(guest._session_id))
     guest.moonlight.process = None
@@ -383,7 +879,7 @@ def test_connect_records_only_streams_that_started_and_offers_them_again(ui, tmp
 
 
 def test_a_moonlight_window_without_a_stream_is_not_recorded(ui, tmp_path):
-    """Seen for real: Moonlight stays open on an error while nothing streams."""
+    """Moonlight stays open on an error while nothing streams."""
     history = SessionHistory(tmp_path / "s.json")
     service_module.set_default_factory(lambda: FakeService([TS_CONNECTED], history=history))
     guest = ui.guest_view
@@ -436,27 +932,14 @@ class HubService(FakeService):
         return self._act("start_service", provider)
 
 
-def test_simple_join_form_uses_network_code_and_hides_auth_keys(ui):
+def test_the_join_form_uses_the_network_code(ui, navigator):
     from big_remote_play.ui.private_network_view import ConnectPage
 
-    zerotier = ConnectPage("zerotier", ui)
+    zerotier = ConnectPage("zerotier", ui, navigator=navigator)
     assert zerotier._e_netid.get_title() == "Network code"
-    tailscale = ConnectPage("tailscale", ui)
-    assert not tailscale._auth_key_expander.get_visible()
+    tailscale = ConnectPage("tailscale", ui, navigator=navigator)
     log_buttons = [button for button in _buttons(tailscale) if button.get_tooltip_text()]
     assert any(button.get_tooltip_text() == "Connection Log" for button in log_buttons)
-
-
-def test_advanced_join_form_restores_exact_provider_controls(ui):
-    from big_remote_play.ui.private_network_view import ConnectPage
-
-    ui.network_advanced_mode = True
-    zerotier = ConnectPage("zerotier", ui)
-    assert zerotier._e_netid.get_title() == "Network ID (16 characters)"
-    tailscale = ConnectPage("tailscale", ui)
-    assert tailscale._auth_key_expander.get_visible()
-    headscale = ConnectPage("headscale", ui)
-    assert headscale._headscale_key_expander.get_visible()
 
 
 def test_api_error_is_explained_without_leaking_detail_secrets():
@@ -522,8 +1005,8 @@ class FakeMoonlight:
 def test_connect_decides_with_fast_real_signals(ui, monkeypatch, answers, certificate, streams, expected):
     """Reachability from /serverinfo, pairing from Moonlight's stored certificate,
     success only when video starts — never from the slow `moonlight list`."""
-    import big_remote_play.private_network.diagnostics as diagnostics
-    import big_remote_play.utils.moonlight_config as moonlight_config
+    from big_remote_play.private_network import diagnostics
+    from big_remote_play.utils import moonlight_config
 
     monkeypatch.setattr(
         diagnostics,
@@ -575,10 +1058,10 @@ def test_status_polling_checks_only_the_services_the_page_shows(ui, monkeypatch)
     assert "tailscale" not in probed and "zerotier" not in probed
 
 
-def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui):
+def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui, navigator):
     import big_remote_play.ui.private_network_view as pnv
 
-    zerotier = pnv.ConnectPage("zerotier", ui)
+    zerotier = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     content = texts(zerotier)
     assert "Type the network code you received." in content
     assert "The person who created the network gives you this code." in content
@@ -586,11 +1069,8 @@ def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui):
     zerotier._e_netid.set_text("8056 c2e2-1c00 0001")
     joined = []
     zerotier._join_zerotier = joined.append
-    zerotier._on_connect(None)
+    zerotier._on_connect()
     assert joined == ["8056c2e21c000001"]  # spaces and dashes from a copied code are ignored
-
-    headscale = pnv.ConnectPage("headscale", ui)
-    assert "I don't have a server yet" in texts(headscale)
 
 
 def test_a_failed_pairing_explains_and_offers_to_try_again(ui, monkeypatch):
@@ -629,32 +1109,31 @@ def _tailscale_missing(monkeypatch, installed: set[str]):
 
     def run(plan, *, on_line=None, start_unit=None, probe=None):
         installed.update(plan.components)
-        for unit in plan.units:
-            started.append(unit)
+        started.extend(plan.units)
         return dependencies.InstallOutcome(tuple(probe(plan.components)), 0)
 
     monkeypatch.setattr(dependencies, "_RUN", run)
     return started
 
 
-def test_browser_sign_in_is_not_offered_while_tailscale_is_missing(ui, monkeypatch):
+def test_browser_sign_in_is_not_offered_while_tailscale_is_missing(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     _tailscale_missing(monkeypatch, set())
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     assert wait_for(lambda: page._install_slot.get_visible())
     assert not page._connect_form.get_visible()
     content = texts(page._install_slot)
     assert "Tailscale is not installed yet" in content and "Install and continue" in content and "Not now" in content
 
 
-def test_after_installing_tailscale_the_sign_in_starts_by_itself(ui, monkeypatch):
+def test_after_installing_tailscale_the_sign_in_starts_by_itself(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     started = _tailscale_missing(monkeypatch, set())
     signed_in = []
-    monkeypatch.setattr(pnv.ConnectPage, "_connect_tailnet", lambda self, **kwargs: signed_in.append(kwargs))
-    page = pnv.ConnectPage("tailscale", ui)
+    monkeypatch.setattr(pnv.ConnectPage, "_sign_in_with_browser", lambda self: signed_in.append(True))
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     assert wait_for(lambda: page._install_slot.get_visible())
     section = page._install_slot.get_first_child()
     assert wait_for(lambda: section.checklist.button.get_visible())

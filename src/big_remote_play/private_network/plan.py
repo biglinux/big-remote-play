@@ -10,13 +10,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from .models import ConnectionState, ProviderId, ProviderStatus, Recovery
 from .service import recommended_status
 
 
-class PlanKind(str, Enum):
+class PlanKind(StrEnum):
     CHECKING = "checking"
     OFFLINE = "offline"  # this computer has no internet address at all
     READY = "ready"  # connected: other devices can be added

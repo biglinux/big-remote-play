@@ -21,17 +21,18 @@ artifacts regardless of the average, so it is reported as unstable.
 
 from __future__ import annotations
 
-from collections import deque
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
-from enum import Enum
 import ipaddress
 import json
 import os
 import re
 import statistics
-from pathlib import Path
 import subprocess
+from collections import deque
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from enum import StrEnum
+from itertools import pairwise
+from pathlib import Path
 
 EXCELLENT_MAX_MS = 30.0
 GOOD_MAX_MS = 70.0
@@ -48,7 +49,7 @@ SAMPLE_INTERVAL_SECONDS = 5
 _TIME_RE = re.compile(r"time[=<]\s*([0-9]+(?:\.[0-9]+)?)\s*ms")
 
 
-class Quality(str, Enum):
+class Quality(StrEnum):
     MEASURING = "measuring"
     EXCELLENT = "excellent"
     GOOD = "good"
@@ -57,7 +58,7 @@ class Quality(str, Enum):
     NO_RESPONSE = "no_response"
 
 
-class Transport(str, Enum):
+class Transport(StrEnum):
     LOCAL = "local"
     ZEROTIER = "zerotier"
     TAILSCALE = "tailscale"
@@ -104,7 +105,7 @@ def assess(samples: Iterable[float | None]) -> Health:
     if len(answered) < MIN_SAMPLES:
         return Health(Quality.MEASURING, latency_ms=answered[-1] if answered else None, samples=count)
     latency = statistics.median(answered)
-    jitter = statistics.fmean(abs(b - a) for a, b in zip(answered, answered[1:]))
+    jitter = statistics.fmean(abs(b - a) for a, b in pairwise(answered))
     loss = 100.0 * (count - len(answered)) / count
     quality = _base_quality(latency)
     if quality is not Quality.POOR:
@@ -273,15 +274,15 @@ class ConnectionInfo:
 
 
 __all__ = [
-    "ConnectionInfo",
     "EXCELLENT_MAX_MS",
     "GOOD_MAX_MS",
+    "SAMPLE_INTERVAL_SECONDS",
+    "ConnectionInfo",
     "Health",
     "LatencyWindow",
     "LinkSample",
     "Quality",
     "Route",
-    "SAMPLE_INTERVAL_SECONDS",
     "Transport",
     "assess",
     "ping_once",

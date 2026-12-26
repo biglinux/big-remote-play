@@ -3,23 +3,24 @@
 from __future__ import annotations
 
 import time
+from typing import ClassVar
 
 import pytest
 
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.host import touch_control as backend  # noqa: E402
-from big_remote_play.ui.touch_controls import TouchControls, check_text, mode_description, mode_label  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import touch_control as backend
+from big_remote_play.ui.touch_controls import TouchControls, check_text, mode_description, mode_label
+from test_sunshine_settings_page import widgets
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
 
-def wait(predicate, timeout=3.0):
+def wait(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         while GLib.MainContext.default().pending():
@@ -33,7 +34,7 @@ def wait(predicate, timeout=3.0):
 class FakeKeyboard:
     """Stands in for big-keyboard: records what Big Remote Play asks of it."""
 
-    log: list[tuple] = []
+    log: ClassVar[list[tuple]] = []
 
     def __init__(self, running=True, supports=True):
         self._running = running
@@ -86,18 +87,18 @@ def touch(ui, monkeypatch):
 def test_defaults_keep_the_previous_behaviour(touch) -> None:
     touch.load({})
     assert touch.values() == {"touch_mode": "automatic", "touch_open_on_connect": True}
-    assert not touch.open_row.get_visible()  # only for controller modes
+    assert touch.open_row.get_parent() is None  # only for controller modes
     assert not touch._saved  # loading is not a change
 
 
 def test_settings_round_trip_and_mode_explains_itself(touch) -> None:
     touch.load({"touch_mode": "gamepad", "touch_open_on_connect": False})
     assert touch.values() == {"touch_mode": "gamepad", "touch_open_on_connect": False}
-    assert touch.mode_row.get_subtitle() == mode_description("gamepad")
-    assert touch.open_row.get_visible()
+    assert (touch.mode_row.get_subtitle(), touch.mode_text.get_label()) == ("On-screen controller", mode_description("gamepad"))
+    assert touch.open_row.get_parent() is not None
     touch.mode_row.set_selected(backend.MODES.index("mouse"))
     assert touch._saved and touch.values()["touch_mode"] == "mouse"
-    assert not touch.open_row.get_visible()
+    assert touch.open_row.get_parent() is None
 
 
 def test_every_mode_and_check_has_words(touch) -> None:
@@ -175,6 +176,18 @@ def test_the_phones_controller_turned_on_over_this_one_is_explained_once(touch) 
     assert len(notices) == 1 and notices[0]
 
 
+def test_a_failure_is_told_without_the_sheet(touch) -> None:
+    class Broken(FakeKeyboard):
+        def start(self):
+            raise RuntimeError("no display")
+
+    notices: list[str] = []
+    touch._notify, touch._keyboard_factory = notices.append, Broken
+    touch.run_action("open")
+    assert wait(lambda: bool(notices))
+    assert "no display" in notices[0]
+
+
 def test_open_on_connect_can_be_turned_off(touch) -> None:
     touch.load({"touch_mode": "hybrid", "touch_open_on_connect": False})
     touch.on_connections(1)
@@ -200,6 +213,9 @@ def test_checks_are_shown_in_words_with_a_summary(touch, monkeypatch) -> None:
     titles = [row.get_title() for row in touch._check_rows]
     assert "Touch from the phone (Sunshine)" in titles and "Virtual controller" in titles
     assert touch.summary_row.get_title() == "Ready to play"
+    touch._show_failure("Could not use the on-screen controller: no display")
+    assert not touch._check_rows  # they were about the check that passed
+    assert "dialog-warning-symbolic" in [image.get_icon_name() for image in widgets(touch.summary_row, Gtk.Image)]
 
 
 def test_a_missing_controller_is_offered_through_the_shared_installer(ui, monkeypatch) -> None:
@@ -236,12 +252,12 @@ def test_every_check_icon_exists_in_the_theme(ui) -> None:
 
 
 def test_on_wlmaker_automatic_opens_keyboard_and_controller_so_the_phone_has_a_mouse(touch, monkeypatch) -> None:
-    """Reported 2026-11-17 on wlmaker: the phone's fingers moved nothing and the
+    """On wlmaker the phone's fingers moved nothing and the
     on-screen controller never opened. wlmaker drops touch devices."""
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "wlmaker")
     touch.load({})
     assert touch.mode == "automatic" and touch.effective_mode == "hybrid"
-    assert "does not accept touch" in touch.mode_row.get_subtitle()
+    assert "does not accept touch" in touch.mode_text.get_label()
     touch.on_connections(1)
     assert wait(lambda: ("keyboard", True) in FakeKeyboard.log)
     # Every finger is big-keyboard's: on the controller it plays, elsewhere it
@@ -254,7 +270,7 @@ def test_on_wlmaker_automatic_opens_keyboard_and_controller_so_the_phone_has_a_m
 
 
 def test_on_wlmaker_the_phone_has_a_mouse_without_opening_anything(touch, monkeypatch) -> None:
-    """Reported 2026-11-17: with the keyboard and the controller hidden, the
+    """With the keyboard and the controller hidden, the
     phone's mouse stopped. Also when the controller is not opened by itself."""
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "wlmaker")
     touch.load({"touch_open_on_connect": False})

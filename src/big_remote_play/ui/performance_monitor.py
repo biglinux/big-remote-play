@@ -1,27 +1,27 @@
-#!/usr/bin/env python3
-"""
-Performance chart widget using Cairo drawing.
-Replaces the old text-based monitor with a modern visual chart.
+"""Who plays with this computer now: a card per device and a chart of its latency.
+
+Share shows the devices Sunshine streams to, Connect the computer this one
+plays on. A worker thread reads Sunshine's log and pings; GTK only shows it.
 """
 
 from __future__ import annotations
-from collections import deque
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
-from dataclasses import dataclass
-import time
-import threading
-import subprocess
-import queue
+
 import logging
-import os
-from big_remote_play import paths
-import gi
 import socket
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
+
+import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, GLib, Adw  # type: ignore
-from big_remote_play.utils.i18n import _
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango, PangoCairo
+
 from big_remote_play.utils.connection_health import (
     SAMPLE_INTERVAL_SECONDS,
     ConnectionInfo,
@@ -33,6 +33,8 @@ from big_remote_play.utils.connection_health import (
     route_to,
     transport_for,
 )
+from big_remote_play.utils.i18n import _
+from big_remote_play.utils.sunshine_credentials import SunshineCredentials
 
 CHART_MAX_HISTORY = 60
 _log = logging.getLogger("big-remoteplay")
@@ -49,46 +51,22 @@ ROUTE_CACHE_SECONDS = 60.0
 
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
+from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
+from .network_common import focus_default_answer
 
-@dataclass
-class PerformanceDataPoint:
-    """Single data point for performance chart."""
-
-    latency: float
-    fps: float
-    bandwidth: float
-    device_latencies: dict[str, float]
-    latency_text: str
-    fps_text: str
-    bandwidth_text: str
-    users_count: int = 0
+# Told apart on light and dark cards alike (at least 3:1 on both).
+_LINE_COLORS = ("#e66100", "#3584e4", "#26a269", "#c061cb", "#ed333b", "#b5835a")
 
 
-class PerformanceChartWidget(Gtk.DrawingArea):
-    """
-    Modern chart widget for network/video performance.
-    """
+class LatencyChart(Gtk.DrawingArea):
+    """The measured round trip of each device, one line per device."""
 
     def __init__(self) -> None:
         super().__init__()
-        self._history: deque[PerformanceDataPoint] = deque(maxlen=CHART_MAX_HISTORY)
-        self.max_latency = 100.0
-        self.max_fps = 120.0
-        self.max_bandwidth = 50.0
-        self._cur_latency_text = "--"
-        self._cur_fps_text = "--"
-        self._cur_bw_text = "--"
-        self.device_colors: dict[str, tuple[float, float, float, float]] = {}
-        self.color_palette = [
-            (1.0, 0.4, 0.0, 1.0),
-            (1.0, 0.0, 0.4, 1.0),
-            (0.8, 0.0, 1.0, 1.0),
-            (0.0, 1.0, 0.8, 1.0),
-            (1.0, 0.8, 0.0, 1.0),
-            (0.5, 1.0, 0.0, 1.0),
-        ]
+        self._history: deque[dict[str, float]] = deque(maxlen=CHART_MAX_HISTORY)  # address → ms
+        self._names: dict[str, str] = {}
+        self._colors: dict[str, str] = {}
         self._hover_x: float | None = None
-        self._hover_index: int | None = None
         self._message = ""
         self._draw_failed = False
         self.set_size_request(220, 160)
@@ -97,10 +75,10 @@ class PerformanceChartWidget(Gtk.DrawingArea):
         self.set_vexpand(False)
         self.set_hexpand(True)
         self.set_draw_func(self._on_draw)
-        motion_controller = Gtk.EventControllerMotion()
-        motion_controller.connect("motion", self._on_motion)
-        motion_controller.connect("leave", self._on_leave)
-        self.add_controller(motion_controller)
+        motion = Gtk.EventControllerMotion()
+        motion.connect("motion", lambda _controller, x, _y: self._hover(x))
+        motion.connect("leave", lambda _controller: self._hover(None))
+        self.add_controller(motion)
 
     def set_message(self, text: str) -> None:
         """Why there is no line yet, instead of an endless “Waiting for data…”."""
@@ -108,284 +86,185 @@ class PerformanceChartWidget(Gtk.DrawingArea):
             self._message = text
             self.queue_draw()
 
-    def _get_device_color(self, name):
-        # Strip state suffixes to keep the color consistent
-        base_name = name.split("(")[0].strip()
-        if base_name not in self.device_colors:
-            idx = len(self.device_colors) % len(self.color_palette)
-            self.device_colors[base_name] = self.color_palette[idx]
-        return self.device_colors[base_name]
-
-    def add_data_point(
-        self,
-        latency: float,
-        fps: float,
-        bandwidth: float,
-        users: int = 0,
-        device_latencies: dict[str, float] | None = None,
-        bw_text_override: str | None = None,
-    ):
-        if latency > self.max_latency:
-            self.max_latency = latency * 1.2
-        if fps > self.max_fps:
-            self.max_fps = fps * 1.2
-        if bandwidth > self.max_bandwidth:
-            self.max_bandwidth = bandwidth * 1.2
-        if device_latencies:
-            for lat in device_latencies.values():
-                if lat > self.max_latency:
-                    self.max_latency = lat * 1.2
-
-        bw_txt = bw_text_override if bw_text_override else f"{bandwidth:.1f} Mbps"
-
-        point = PerformanceDataPoint(
-            latency=latency,
-            fps=fps,
-            bandwidth=bandwidth,
-            device_latencies=device_latencies or {},
-            latency_text=f"{latency:.0f} ms",
-            fps_text=f"{fps:.0f} FPS" if fps > 0 else "—",
-            bandwidth_text=bw_txt,
-            users_count=users,
-        )
-        self._history.append(point)
-        self._cur_latency_text = point.latency_text
-        self._cur_fps_text = point.fps_text
-        self._cur_bw_text = point.bandwidth_text
-        # The chart text is Cairo-drawn and otherwise invisible to AT-SPI; expose
-        # the current values so a screen reader can read them.
-        self.update_property(
-            [Gtk.AccessibleProperty.LABEL],
-            [_("Latency {latency}, FPS {fps} (target), bandwidth {bandwidth} (target)").format(latency=self._cur_latency_text, fps=self._cur_fps_text, bandwidth=self._cur_bw_text)],
-        )
+    def add(self, latencies: dict[str, float], names: dict[str, str]) -> None:
+        """One measurement: the round trip of each address (none: a gap), and how it is called."""
+        self._history.append(dict(latencies))
+        if not any(self._history):
+            self._history.clear()  # the message says why there is no line
+        self._names.update(names)
+        for address in latencies:
+            self._colors.setdefault(address, _LINE_COLORS[len(self._colors) % len(_LINE_COLORS)])
+        # Drawn text is invisible to assistive technologies.
+        self.update_property([Gtk.AccessibleProperty.DESCRIPTION], [", ".join(self._words(address, ms) for address, ms in latencies.items())])
         self.queue_draw()
 
-    def _on_motion(self, _controller, x, y):
+    def _words(self, address: str, ms: float) -> str:
+        return f"{self._names.get(address, address)}: " + _("{ms} ms").format(ms=f"{ms:.0f}")
+
+    def _hover(self, x: float | None) -> None:
         self._hover_x = x
-        self._update_hover_index()
         self.queue_draw()
 
-    def _on_leave(self, _controller):
-        self._hover_x = None
-        self._hover_index = None
-        self.queue_draw()
+    def _text(self, cr, markup: str, x: float, y: float, width: float, *, center: bool = False, measure: bool = False):
+        """Draw ``markup`` with the font, size and scripts of the interface."""
+        layout = self.create_pango_layout("")
+        layout.set_markup(markup, -1)
+        layout.set_width(int(max(1, width) * Pango.SCALE))
+        layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+        if center:
+            layout.set_alignment(Pango.Alignment.CENTER)
+        size = layout.get_pixel_size()
+        if not measure:
+            cr.move_to(x, y)
+            PangoCairo.show_layout(cr, layout)
+        return size
 
-    def _update_hover_index(self) -> None:
-        if self._hover_x is None or not self._history:
-            self._hover_index = None
-            return
-        width = self.get_width()
-        margin_left = 40
-        margin_right = 10
-        chart_width = width - margin_left - margin_right
-        if chart_width <= 0:
-            self._hover_index = None
-            return
-        if self._hover_x < margin_left or self._hover_x > width - margin_right:
-            self._hover_index = None
-            return
-        num_points = len(self._history)
-        x_step = chart_width / max(CHART_MAX_HISTORY - 1, 1)
-        start_x = margin_left + chart_width - (num_points - 1) * x_step
-        relative_x = self._hover_x - start_x
-        index = round(relative_x / x_step) if x_step > 0 else 0
-        index = max(0, min(num_points - 1, index))
-        self._hover_index = index
+    def _key(self, latencies: dict[str, float]) -> str:
+        return "\n".join(f'<span foreground="{self._colors[address]}">●</span> {GLib.markup_escape_text(self._words(address, ms))}' for address, ms in latencies.items())
 
-    def _on_draw(self, _area, cr, width, height):
+    def _on_draw(self, _area, cr, width: int, height: int) -> None:
         try:
-            # Let the native card provide its background in light, dark and
-            # high-contrast themes. A hard-coded black rectangle breaks all three.
-            cr.set_source_rgba(0, 0, 0, 0)
-            margin_left = 40
-            margin_right = 10
-            margin_top = 20
-            margin_bottom = 30
-            chart_width = width - margin_left - margin_right
-            chart_height = height - margin_top - margin_bottom
-            if chart_width <= 0 or chart_height <= 0:
-                return
-            cr.set_source_rgba(0.3, 0.3, 0.3, 0.3)
-            cr.set_line_width(1)
-            for i in range(4):
-                y = margin_top + (chart_height * i / 3)
-                cr.move_to(margin_left, y)
-                cr.line_to(margin_left + chart_width, y)
-                cr.stroke()
-            if not self._history:
-                # Pango, not Cairo's toy text: it wraps, follows the font and
-                # its size, and draws any script.
-                from gi.repository import Pango, PangoCairo  # type: ignore
-
-                color = self.get_color()
-                layout = self.create_pango_layout(self._message or _("Waiting for data…"))
-                layout.set_width(int(max(1, chart_width) * Pango.SCALE))
-                layout.set_alignment(Pango.Alignment.CENTER)
-                layout.set_wrap(Pango.WrapMode.WORD_CHAR)
-                _ink, logical = layout.get_pixel_extents()
-                cr.set_source_rgba(color.red, color.green, color.blue, 0.7)
-                cr.move_to(margin_left, margin_top + (chart_height - logical.height) / 2)
-                PangoCairo.show_layout(cr, layout)
-                return
-            lat_vals = [p.latency for p in self._history]
-            fps_vals = [p.fps for p in self._history]
-            bw_vals = [p.bandwidth for p in self._history]
-            lat_norm = [v / max(1, self.max_latency) for v in lat_vals]
-            fps_norm = [v / max(1, self.max_fps) for v in fps_vals]
-            bw_norm = [v / max(1, self.max_bandwidth) for v in bw_vals]
-            self._draw_line(cr, chart_width, chart_height, margin_left, margin_top, bw_norm, (0.0, 0.6, 1.0, 1.0), fill=True)
-            if any(v > 0 for v in fps_vals):
-                self._draw_line(cr, chart_width, chart_height, margin_left, margin_top, fps_norm, (0.0, 0.8, 0.2, 1.0), fill=False)
-            active_devices = set()
-            for p in self._history:
-                active_devices.update(p.device_latencies.keys())
-            if not active_devices:
-                self._draw_line(cr, chart_width, chart_height, margin_left, margin_top, lat_norm, (1.0, 0.4, 0.0, 1.0))
-            else:
-                for dev_name in active_devices:
-                    dev_vals = []
-                    for p in self._history:
-                        val = p.device_latencies.get(dev_name, 0)
-                        dev_vals.append(val / max(1, self.max_latency))
-                    color = self._get_device_color(dev_name)
-                    self._draw_line(cr, chart_width, chart_height, margin_left, margin_top, dev_vals, color, fill=False)
-            # Text metrics live in native labels below the header; assistive
-            # technologies and text scaling cannot read Cairo-only legends.
-            if self._hover_index is not None and 0 <= self._hover_index < len(self._history):
-                self._draw_tooltip(cr, width, height, margin_left, margin_top, chart_width, chart_height)
-            if self._history:
-                last_point = self._history[-1]
-                if last_point.users_count > 0:
-                    text = _("Active devices: {count}").format(count=last_point.users_count)
-                    cr.set_font_size(14)
-                    ext = cr.text_extents(text)
-                    box_x = width - ext.width - 25
-                    box_y = margin_top + 5
-                    cr.set_source_rgba(0.2, 0.2, 0.2, 0.8)
-                    cr.rectangle(box_x - 5, box_y - 12, ext.width + 10, ext.height + 15)
-                    cr.fill()
-                    cr.set_source_rgba(1, 1, 1, 1)
-                    cr.move_to(box_x, box_y + ext.height)
-                    cr.show_text(text)
+            self._draw_chart(cr, width, height)
             self._draw_failed = False
-        except Exception:
+        except Exception:  # noqa: BLE001 - logged with its traceback
             # Logged once per failure streak; the values stay readable as labels.
             if not self._draw_failed:
                 _log.exception("Could not draw the latency chart")
             self._draw_failed = True
 
-    def _draw_line(self, cr, w, h, mx, my, vals, color, fill=False):
-        if not vals:
+    def _draw_chart(self, cr, width: int, height: int) -> None:
+        ink = self.get_color()
+
+        def use_ink(alpha: float) -> None:
+            cr.set_source_rgba(ink.red, ink.green, ink.blue, alpha)
+
+        highest = max([100.0, *(ms * 1.2 for sample in self._history for ms in sample.values())])
+        top_label = GLib.markup_escape_text(_("{ms} ms").format(ms=f"{highest:.0f}"))
+        label_width, label_height = self._text(cr, f"<small>{top_label}</small>", 0, 0, width, measure=True)
+        left, top = label_width + 8, label_height / 2 + 2
+        chart_width, chart_height = width - left - 10, height - 2 * top
+        if chart_width <= 0 or chart_height <= 0:
             return
-        cr.set_source_rgba(*color)
-        cr.set_line_width(2)
-        x_step = w / max(CHART_MAX_HISTORY - 1, 1)
-        sx = mx + w - (len(vals) - 1) * x_step
-        for i, v in enumerate(vals):
-            if i == 0:
-                cr.move_to(sx + i * x_step, my + h * (1 - v))
-            else:
-                cr.line_to(sx + i * x_step, my + h * (1 - v))
-        cr.stroke()
-        if fill:
-            cr.set_source_rgba(color[0], color[1], color[2], 0.15)
-            for i, v in enumerate(vals):
-                if i == 0:
-                    cr.move_to(sx + i * x_step, my + h * (1 - v))
-                else:
-                    cr.line_to(sx + i * x_step, my + h * (1 - v))
-            cr.line_to(sx + (len(vals) - 1) * x_step, my + h)
-            cr.line_to(sx, my + h)
-            cr.close_path()
-            cr.fill()
-
-    def _draw_legend(self, cr, w, h, margin_left, active_devices=None):
-        legend_y = h - 10
-
-        def draw_item(label, val_text, color, x_offset):
-            cr.set_source_rgba(*color)
-            cr.arc(margin_left + x_offset, legend_y - 4, 4, 0, 2 * 3.14159)
-            cr.fill()
-            cr.set_source_rgba(0.9, 0.9, 0.9, 1)
-            cr.set_font_size(11)
-            cr.move_to(margin_left + x_offset + 10, legend_y)
-            # Clean name for the legend
-            clean_label = label.split("(")[0].strip()
-            text = f"{clean_label}: {val_text}"
-            cr.show_text(text)
-            return cr.text_extents(text).width + 30
-
-        offset = 0
-        if not active_devices:
-            offset += draw_item(_("Latency"), self._cur_latency_text, (1.0, 0.4, 0.0, 1.0), offset)
-        else:
-            last_point = self._history[-1] if self._history else None
-            for dev in active_devices:
-                val = last_point.device_latencies.get(dev, 0) if last_point else 0
-                color = self._get_device_color(dev)
-                offset += draw_item(dev, f"{val:.0f}ms", color, offset)
-        # Sunshine exposes no FPS/bandwidth telemetry, so these lines reflect the
-        # configured targets, not measurements — label them honestly.
-        offset += draw_item(_("FPS (target)"), self._cur_fps_text, (0.0, 0.8, 0.2, 1.0), offset)
-        if offset > w - 100:
-            legend_y -= 15
-            offset = 0
-        draw_item(_("BW (target)"), self._cur_bw_text, (0.0, 0.6, 1.0, 1.0), offset)
-
-    def _draw_tooltip(self, cr, w, h, mx, my, cw, ch):
-        hover_index = self._hover_index
-        if hover_index is None:
-            return
-        point = list(self._history)[hover_index]
-        num_points = len(self._history)
-        x_step = cw / max(CHART_MAX_HISTORY - 1, 1)
-        start_x = mx + cw - (num_points - 1) * x_step
-        hover_x = start_x + hover_index * x_step
-        cr.set_source_rgba(1, 1, 1, 0.4)
+        use_ink(0.2)
         cr.set_line_width(1)
-        cr.move_to(hover_x, my)
-        cr.line_to(hover_x, my + ch)
-        cr.stroke()
-        lines = []
-        if point.device_latencies:
-            for dev, lat in point.device_latencies.items():
-                lines.append(f"{dev}: {lat:.0f} ms")
-        else:
-            lines.append(f"Lat: {point.latency_text}")
-        lines.append(f"FPS: {point.fps_text}")
-        lines.append(f"BW: {point.bandwidth_text}")
-        box_width = 130
-        box_height = 20 + (len(lines) * 14)
-        tooltip_x = min(w - box_width - 10, max(10, hover_x + 10))
-        tooltip_y = my + 10
-        cr.set_source_rgba(0.1, 0.1, 0.1, 0.95)
-        cr.rectangle(tooltip_x, tooltip_y, box_width, box_height)
+        for line in range(4):
+            y = top + chart_height * line / 3
+            cr.move_to(left, y)
+            cr.line_to(left + chart_width, y)
+            cr.stroke()
+        if not self._history:
+            text = GLib.markup_escape_text(self._message or _("Waiting for data…"))
+            _width, text_height = self._text(cr, text, 0, 0, chart_width, measure=True)
+            use_ink(0.7)
+            self._text(cr, text, left, top + (chart_height - text_height) / 2, chart_width, center=True)
+            return
+        use_ink(0.7)
+        self._text(cr, f"<small>{top_label}</small>", 0, 0, left)
+        self._text(cr, "<small>0</small>", 0, height - label_height, left)
+
+        step = chart_width / (CHART_MAX_HISTORY - 1)
+        start = left + chart_width - (len(self._history) - 1) * step
+        cr.set_line_width(2)
+        cr.set_line_cap(1)  # cairo.LINE_CAP_ROUND: a lone measurement shows as a dot
+        for address, color in self._colors.items():
+            line_color = Gdk.RGBA()
+            line_color.parse(color)
+            Gdk.cairo_set_source_rgba(cr, line_color)
+            drawing = False
+            for index, sample in enumerate(self._history):
+                if address not in sample:
+                    drawing = False  # not measured then: a gap, never 0 ms
+                    continue
+                x, y = start + index * step, top + chart_height * (1 - sample[address] / highest)
+                if not drawing:
+                    cr.move_to(x, y)
+                cr.line_to(x, y)
+                drawing = True
+            cr.stroke()
+
+        if self._hover_x is not None and left <= self._hover_x <= width - 10:
+            index = max(0, min(len(self._history) - 1, round((self._hover_x - start) / step)))
+            use_ink(0.4)
+            cr.move_to(start + index * step, top)
+            cr.line_to(start + index * step, top + chart_height)
+            cr.stroke()
+            self._draw_key(cr, self._history[index], left, top, chart_width)
+        elif len(self._history[-1]) > 1:
+            self._draw_key(cr, self._history[-1], left, top, chart_width)
+
+    def _draw_key(self, cr, latencies: dict[str, float], left: float, top: float, width: float) -> None:
+        """Which line is whose, on the oldest side of the chart."""
+        if not latencies:
+            return
+        text = self._key(latencies)
+        text_width, text_height = self._text(cr, text, 0, 0, width - 24, measure=True)
+        cr.set_source_rgba(0.12, 0.12, 0.13, 0.9)
+        cr.rectangle(left + 4, top + 4, text_width + 16, text_height + 8)
         cr.fill()
         cr.set_source_rgba(1, 1, 1, 1)
-        cr.set_font_size(10)
-        y_off = 15
-        for line in lines:
-            cr.move_to(tooltip_x + 8, tooltip_y + y_off)
-            cr.show_text(line)
-            y_off += 14
+        self._text(cr, text, left + 12, top + 8, width - 24)
 
 
 class PerformanceMonitor(Gtk.Box):
-    """
-    Wrapper for performance chart.
-    Replaces old text box.
-    """
+    """Who plays now and how good each link is, with a chart of the round trip."""
 
-    def __init__(self, sunshine=None):
+    def __init__(
+        self,
+        sunshine=None,
+        credentials: SunshineCredentials | None = None,
+        *,
+        notify: Callable[[str], None] = lambda _text: None,
+        on_unpaired: Callable[[], None] = lambda: None,
+    ):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.sunshine = sunshine
+        self.credentials = credentials
+        self._notify = notify
+        self._on_unpaired = on_unpaired
+        self._ending = False
         self.hostname_cache = {}
         self.add_css_class("card")
         self.add_css_class("brp-monitor")
         self.set_margin_top(12)
         self.set_margin_bottom(12)
-        self.set_margin_start(12)
-        self.set_margin_end(12)
+        self._add_header()
+        self._add_metrics()
+        self._details_frame = Gtk.Frame()
+        self._details_frame.set_margin_top(8)
+        self._details_frame.set_margin_bottom(8)
+        self._details_frame.set_visible(False)
+        self._details_list = Gtk.ListBox()
+        self._details_list.add_css_class("boxed-list")
+        self._details_frame.set_child(self._details_list)
+        self.append(self._details_frame)
+        self.chart = LatencyChart()
+        history = Adw.ExpanderRow(title=_("Latency in the last 3 minutes"), subtitle=_("Measured with a ping every 5 seconds while a device plays."), use_markup=False)
+        history.add_row(self.chart)
+        history_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        history_list.add_css_class("boxed-list")
+        history_list.append(history)
+        self.append(history_list)
+
+        self._target_fps = 0.0
+        self._target_bw = 0.0
+
+        # Who is measured: Sunshine's live sessions (Share) or the one computer
+        # this one streams from (Connect). Never a device that merely answers.
+        self._tracker = None
+        self._peer: tuple[str, str, float] | None = None
+        self._windows: dict[str, LatencyWindow] = {}
+        self._routes: dict[str, tuple[Transport, float]] = {}
+        self._names: dict[str, str] = {}
+        self._tailnet: tuple[Transport, float] | None = None
+        self._last_sample = 0.0
+        self._listeners: list = []
+        self.connections: list[ConnectionInfo] = []
+        self._cards: dict[SessionKey, DeviceConnectionCard] = {}
+
+        self._stop: threading.Event | None = None  # of the running worker
+        self._measuring = threading.Lock()  # a stopped worker may still be in a ping
+
+    def _add_header(self) -> None:
         self._header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         self._header.set_margin_start(12)
         self._header.set_margin_end(12)
@@ -395,16 +274,19 @@ class PerformanceMonitor(Gtk.Box):
         self._title_label.add_css_class("heading")
         self._title_label.set_halign(Gtk.Align.START)
         self._title_label.set_wrap(True)
+        self._title_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self._title_label.set_hexpand(True)
         self._header.append(self._title_label)
         self._status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._status_icon = create_icon_widget("brp-network-idle-symbolic", size=16)
-        self._status_label = Gtk.Label(label=_("Disconnected"), wrap=True, xalign=0)
+        self._status_label = Gtk.Label(label=_("Disconnected"), wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0)
         self._status_label.add_css_class("dim-label")
         self._status_box.append(self._status_icon)
         self._status_box.append(self._status_label)
         self._header.append(self._status_box)
         self.append(self._header)
+
+    def _add_metrics(self) -> None:
         metrics = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=8, row_spacing=8)
         metrics.set_min_children_per_line(1)
         metrics.set_max_children_per_line(3)
@@ -428,124 +310,50 @@ class PerformanceMonitor(Gtk.Box):
         explanation.set_margin_start(12)
         explanation.set_margin_end(12)
         self.append(explanation)
-        self._details_frame = Gtk.Frame()
-        self._details_frame.set_margin_top(8)
-        self._details_frame.set_margin_bottom(8)
-        self._details_frame.set_margin_start(12)
-        self._details_frame.set_margin_end(12)
-        self._details_frame.set_visible(False)
-        self._details_list = Gtk.ListBox()
-        self._details_list.add_css_class("boxed-list")
-        self._details_frame.set_child(self._details_list)
-        self.append(self._details_frame)
-        self.chart = PerformanceChartWidget()
-        history = Adw.ExpanderRow(title=_("Latency in the last 3 minutes"), subtitle=_("Measured with a ping every 5 seconds while a device plays."), use_markup=False)
-        history.add_row(self.chart)
-        history_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        history_list.add_css_class("boxed-list")
-        history_list.append(history)
-        self.append(history_list)
 
-        self.update_timer_active = False
-        self._target_fps = 0.0
-        self._target_bw = 0.0
-        self._last_fps = 0.0
-        self._last_bandwidth = 10.0
+    def set_target_fps(self, fps: float) -> None:
+        self._target_fps = float(fps)
 
-        # Who is measured: Sunshine's live sessions (Share) or the one computer
-        # this one streams from (Connect). Never a device that merely answers.
-        self._tracker = None
-        self._peer: tuple[str, str, float] | None = None
-        self._windows: dict[str, LatencyWindow] = {}
-        self._routes: dict[str, tuple[Transport, float]] = {}
-        self._names: dict[str, str] = {}
-        self._tailnet: tuple[Transport, float] | None = None
-        self._last_sample = 0.0
-        self._listeners: list = []
-        self.connections: list[ConnectionInfo] = []
+    def set_target_bandwidth(self, mbps: float) -> None:
+        self._target_bw = float(mbps)
 
-        self._data_queue = queue.Queue()
-        self._worker_thread = None
-        self._worker_running = False
-        self._worker_event = threading.Event()
-
-    def set_target_fps(self, fps):
-        """Sets the expected FPS for idle display"""
-        try:
-            val = float(fps)
-            if val >= 0:
-                self._target_fps = val
-                # Update current view if idle (fps == 0 or default 60)
-                if self._last_fps == 60.0 or self._last_fps == 0:
-                    self._last_fps = val
-        except Exception:
-            pass
-
-    def set_target_bandwidth(self, mbps):
-        try:
-            val = float(mbps)
-            self._target_bw = val
-            # If idle (default 10), update
-            if self._last_bandwidth == 10.0 or self._last_bandwidth == 0:
-                self._last_bandwidth = val
-        except Exception:
-            pass
-
-    def start_monitoring(self):
-        if self.update_timer_active:
+    def start_monitoring(self) -> None:
+        if self._stop is not None:
             return
-        self.update_timer_active = True
-        GLib.timeout_add(100, self._process_data_queue)
-        self._start_worker_thread()
+        self._stop = threading.Event()
+        threading.Thread(target=self._watch, args=(self._stop,), name="PerformanceMonitor-Worker", daemon=True).start()
         self.update_connections([])
 
-    def stop_monitoring(self):
-        if not self.update_timer_active:
+    def stop_monitoring(self) -> None:
+        if self._stop is None:
             return
-        self.update_timer_active = False
-        self._stop_worker_thread()
+        self._stop.set()
+        self._stop = None
+        self.connections = []
 
-    def _start_worker_thread(self):
-        if self._worker_running:
-            return
-        self._worker_running = True
-        self._worker_event.clear()
-        self._worker_thread = threading.Thread(target=self._worker_loop, name="PerformanceMonitor-Worker", daemon=True)
-        self._worker_thread.start()
-
-    def _stop_worker_thread(self):
-        self._worker_running = False
-        self._worker_event.set()
-        if self._worker_thread and self._worker_thread.is_alive():
-            self._worker_thread.join(timeout=2.0)
-
-    def _worker_loop(self):
-        time.sleep(1)
-        while self._worker_running:
-            try:
-                if not self._worker_running:
-                    break
-                self._fetch_and_process_data()
-                for _ in range(int(POLL_SECONDS * 10)):
-                    if not self._worker_running or self._worker_event.wait(timeout=0.1):
-                        break
-            except Exception:
-                time.sleep(2)
-
-    def _process_data_queue(self):
-        if not self.update_timer_active:
-            return False
-        try:
-            processed_count = 0
-            while not self._data_queue.empty() and processed_count < 10:
+    def _watch(self, stop: threading.Event) -> None:
+        """Worker thread: measure until ``stop``, and hand each result to GTK."""
+        with self._measuring:
+            self._tracker = None  # the port of the share may have changed
+            delay = 1.0
+            failed = False
+            while not stop.wait(delay):
+                delay = POLL_SECONDS
+                peer = self._peer
                 try:
-                    self.update_connections(self._data_queue.get_nowait())
-                    processed_count += 1
-                except queue.Empty:
-                    break
-        except Exception:
-            pass
-        return True
+                    infos = self._measure()
+                    failed = False
+                except Exception:  # noqa: BLE001 - logged with its traceback
+                    if not failed:
+                        _log.exception("Could not measure the connections")
+                    failed = True
+                    continue
+                GLib.idle_add(self._deliver, stop, peer, infos)
+
+    def _deliver(self, stop: threading.Event, peer: tuple[str, str, float] | None, infos: list[ConnectionInfo]) -> bool:
+        if stop is self._stop and peer is self._peer:  # else from a stopped worker, or about another computer
+            self.update_connections(infos)
+        return GLib.SOURCE_REMOVE
 
     def _resolve_hostname(self, ip):
         """Resolves hostname with caching to avoid lag"""
@@ -579,90 +387,81 @@ class PerformanceMonitor(Gtk.Box):
             return self.hostname_cache[ip]
 
     def _sunshine_auth(self) -> tuple[str, str] | None:
-        """Worker thread only: Sunshine admin credentials from the keyring, or None."""
-        from big_remote_play.utils.sunshine_credentials import load_sunshine_credentials
+        """Worker thread only: the credentials the Share window uses, or None."""
+        return self.credentials.get() if self.credentials is not None else None
 
-        return load_sunshine_credentials()
+    def _prompt_disconnect(self, name: str) -> None:
+        """End the game, and optionally remove a pairing so that device cannot return.
 
-    def _prompt_disconnect(self, session_id, ip):
-        """Offers a gentle app close vs a forceful IP eviction."""
+        Sunshine ends the game for everyone and never says which paired device
+        a session belongs to, so the person chooses the pairing.
+        """
         dialog = Adw.AlertDialog(
-            heading=_("Disconnect guest"),
-            body=_("End the running game gently, or forcefully evict the network address? Ending the game keeps the device paired."),
+            heading=_("Disconnect {device}?").format(device=name),
+            body=_("The game ends for every device playing now. A paired device can connect again: to prevent it, choose its pairing to remove."),
         )
-        root = self.get_root()
-        parent = root if isinstance(root, Gtk.Widget) else self
+        names = Gtk.StringList.new([_("No device")])
+        choice = Adw.ComboRow(title=_("Remove the pairing of"), model=names, use_markup=False)
+        rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        rows.add_css_class("boxed-list")
+        rows.append(choice)
+        dialog.set_extra_child(rows)
         dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("end", _("End Game"))
+        dialog.set_response_appearance("end", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
-        if self.sunshine:
-            dialog.add_response("close", _("End Game"))
-            dialog.set_response_appearance("close", Adw.ResponseAppearance.SUGGESTED)
-        if ip:
-            dialog.add_response("evict", _("Evict IP"))
-            dialog.set_response_appearance("evict", Adw.ResponseAppearance.DESTRUCTIVE)
+        focus_default_answer(dialog)
+        paired: list[str] = []  # the identifier of each device after "No device"
 
-        def on_resp(d, r):
-            if r == "close":
-                self._close_running_app()
-            elif r == "evict":
-                self._disconnect_session(session_id, ip)
+        def show_paired(clients: list[dict[str, object]] | None) -> bool:
+            if clients is None:
+                choice.set_subtitle(_("The paired devices could not be read"))
+                choice.set_sensitive(False)
+            for client in clients or []:
+                if client.get("uuid"):
+                    paired.append(str(client["uuid"]))
+                    names.append(str(client.get("name") or _("Unknown device")))
+            return GLib.SOURCE_REMOVE
 
-        dialog.connect("response", on_resp)
-        dialog.present(parent)
+        def on_response(_dialog, response: str) -> None:
+            if response == "end":
+                selected = choice.get_selected()
+                self._end_game(paired[selected - 1] if 0 < selected <= len(paired) else "")
 
-    def _close_running_app(self):
-        """Gentle stop via Sunshine API (POST /api/apps/close), no root."""
-        if not self.sunshine:
+        threading.Thread(target=lambda: GLib.idle_add(show_paired, self.sunshine.list_clients(auth=self._sunshine_auth())), daemon=True).start()
+        dialog.connect("response", on_response)
+        dialog.present(self)
+
+    def _end_game(self, unpair: str = "") -> None:
+        """Through Sunshine's API: remove one pairing, then close the running app."""
+        if self._ending:
             return
-        sunshine = self.sunshine
-        self.set_sensitive(False)
+        self._ending = True
 
-        def work():
-            auth = self._sunshine_auth()  # worker: the keyring may take a moment
-            ok = sunshine.close_app(auth=auth)
-            GLib.idle_add(self._on_disconnect_done, ok)
+        def work() -> None:
+            closed, unpaired = False, not unpair
+            try:
+                auth = self._sunshine_auth()  # may wait for the keyring
+                unpaired = unpaired or self.sunshine.unpair_client(unpair, auth=auth)
+                closed = self.sunshine.close_app(auth=auth)
+            except Exception:  # noqa: BLE001 - logged with its traceback
+                _log.exception("Could not end the game")
+            GLib.idle_add(self._game_ended, closed, unpaired, bool(unpair))
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _disconnect_session(self, session_id, ip):
-        # We need at least an IP or session_id to try something
-        if not ip and not session_id:
-            return
-
-        self.set_sensitive(False)
-
-        def do_disconnect():
-            success = False
-
-            # System-level socket kill is the real mechanism to drop a live stream.
-            # Sunshine exposes no session-termination REST endpoint; unpairing a
-            # client would not end an in-progress stream.
-            if ip:
-                try:
-                    script_path = paths.script_path("drop_guest.sh")
-
-                    if os.path.exists(script_path):
-                        cmd = ["pkexec", script_path, ip]
-                        # No timeout: pkexec blocks on the polkit auth dialog (user-paced)
-                        res = subprocess.run(cmd, capture_output=True, text=True)
-                        if res.returncode == 0:
-                            success = True
-                except Exception:
-                    pass
-
-            GLib.idle_add(self._on_disconnect_done, success)
-
-        threading.Thread(target=do_disconnect, daemon=True).start()
-
-    def _on_disconnect_done(self, success):
-        self.set_sensitive(True)
-        if success:
-            # Force immediate update
-            self._process_data_queue()
-        else:
-            # Show error (optional, toast would be better but we are inside widget)
-            pass
+    def _game_ended(self, closed: bool, unpaired: bool, asked_to_unpair: bool) -> bool:
+        self._ending = False
+        if not closed and not unpaired:
+            self._notify(_("Sunshine did not end the game, and the pairing was not removed. Try again, or stop sharing and start it again."))
+        elif not closed:
+            self._notify(_("Sunshine did not end the game. Try again, or stop sharing and start it again."))
+        elif not unpaired:
+            self._notify(_("The game ended, but the pairing was not removed. Remove it in Paired devices."))
+        if asked_to_unpair and unpaired:
+            self._on_unpaired()
+        return GLib.SOURCE_REMOVE
 
     # ── who is connected ───────────────────────────────────────────────────
     def add_listener(self, callback) -> None:
@@ -683,11 +482,7 @@ class PerformanceMonitor(Gtk.Box):
             from big_remote_play.host.sunshine_sessions import SessionTracker
 
             sunshine = self.sunshine
-            try:
-                base_port = int(getattr(sunshine, "api_port", 47990)) - 1
-            except (TypeError, ValueError):
-                base_port = 47989
-            self._tracker = SessionTracker(sunshine.config_dir / "sunshine.log", base_port=base_port, running=sunshine.is_running)
+            self._tracker = SessionTracker(sunshine.config_dir / "sunshine.log", base_port=sunshine.base_port, running=sunshine.is_running)
         return self._tracker
 
     def _targets(self) -> list[tuple[str, str, float | None, object]]:
@@ -744,7 +539,7 @@ class PerformanceMonitor(Gtk.Box):
                 for peer in status.peers:
                     if address in peer.addresses and peer.name:
                         return peer.name
-        except Exception:  # a name is a nicety; never break the monitor for it
+        except Exception:  # noqa: BLE001 - a name is a nicety; never break the monitor for it
             return ""
         return ""
 
@@ -771,53 +566,48 @@ class PerformanceMonitor(Gtk.Box):
 
             if default_service().status(ProviderId.HEADSCALE).connected:
                 kind = Transport.HEADSCALE
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - a connection that cannot be named keeps its general name
             pass
         self._tailnet = (kind, now)
         return kind
 
-    def _fetch_and_process_data(self):
-        """Collect the current connections (worker thread; no GTK here)."""
-        try:
-            now = time.time()
-            targets = self._targets()
-            sample = now - self._last_sample >= SAMPLE_INTERVAL_SECONDS - 0.5
-            if sample:
-                self._last_sample = now
-            infos: list[ConnectionInfo] = []
-            newest = max((target[2] or 0 for target in targets), default=0)
-            for address, name, started, session in targets:
-                video, warnings = ("", ()) if isinstance(session, str) else self._session_details(session, (started or 0) >= newest)
-                health = Health(Quality.MEASURING)
-                transport = Transport.UNKNOWN
-                if address:
-                    window = self._windows.setdefault(address, LatencyWindow())
-                    health = window.add(ping_once(address)) if sample else window.health
-                    transport = self._transport(address, now)
-                # A tracked Sunshine session is named only by what _known_name found.
-                name_known = isinstance(session, str) or bool(self._known_name(address))
-                infos.append(ConnectionInfo(name, address, transport, health, True, started, video, warnings, bool(getattr(session, "preexisting", False)), name_known))
-            current = {target[0] for target in targets}
-            for address in list(self._windows):
-                if address not in current:
-                    del self._windows[address]
-            self._data_queue.put(infos)
-        except Exception:
-            pass
+    def _measure(self) -> list[ConnectionInfo]:
+        """The connections now (worker thread; no GTK here)."""
+        now = time.time()
+        targets = self._targets()
+        sample = now - self._last_sample >= SAMPLE_INTERVAL_SECONDS - 0.5
+        if sample:
+            self._last_sample = now
+        infos: list[ConnectionInfo] = []
+        newest = max((target[2] or 0 for target in targets), default=0)
+        for address, name, started, session in targets:
+            video, warnings = ("", ()) if isinstance(session, str) else self._session_details(session, (started or 0) >= newest)
+            health = Health(Quality.MEASURING)
+            transport = Transport.UNKNOWN
+            if address:
+                window = self._windows.setdefault(address, LatencyWindow())
+                health = window.add(ping_once(address)) if sample else window.health
+                transport = self._transport(address, now)
+            # A tracked Sunshine session is named only by what _known_name found.
+            name_known = isinstance(session, str) or bool(self._known_name(address))
+            infos.append(ConnectionInfo(name, address, transport, health, True, started, video, warnings, bool(getattr(session, "preexisting", False)), name_known))
+        current = {target[0] for target in targets}
+        for address in list(self._windows):
+            if address not in current:
+                self._windows.pop(address, None)
+        return infos
 
     def update_connections(self, infos: list[ConnectionInfo]) -> None:
         """Show the measured connections (GTK thread)."""
-        if not self.update_timer_active:
-            return
         self.connections = list(infos)
-        latencies = {info.device_name: info.health.latency_ms for info in infos if info.health.latency_ms is not None}
+        latencies = {info.address: info.health.latency_ms for info in infos if info.health.latency_ms is not None}
         average = sum(latencies.values()) / len(latencies) if latencies else 0.0
         self.metric_values["latency"].set_label(f"{average:.0f} ms" if latencies else "—")
         self.metric_values["fps"].set_label(f"{self._target_fps:.0f} FPS" if self._target_fps > 0 else "—")
         self.metric_values["bandwidth"].set_label(f"{self._target_bw:g} Mbps" if self._target_bw > 0 else _("Unlimited"))
         # Only chart real measurements, never a flat line of targets.
+        self.chart.add(latencies, {info.address: info.device_name for info in infos})
         if latencies:
-            self.chart.add_data_point(average, self._target_fps, self._target_bw, users=len(infos), device_latencies=latencies)
             self.chart.set_message("")
         elif infos and all(info.health.quality is Quality.NO_RESPONSE for info in infos):
             # Common with Windows and phones: their firewall drops ping. The stream works.
@@ -830,37 +620,21 @@ class PerformanceMonitor(Gtk.Box):
             if len(infos) == 1:
                 self.set_connection_status(infos[0].device_name, _("Active Connection"), True)
             elif infos:
-                self.set_connection_status("Sunshine", _("Connected devices: {count}").format(count=len(infos)), True)
+                self.set_connection_status("", _("Connected devices: {count}").format(count=len(infos)), True)
             else:
-                self.set_connection_status("Sunshine", _("Active - No devices"), True)
+                self.set_connection_status("", _("Active - No devices"), True)
         self._details_frame.set_visible(bool(infos))
-        self._update_guest_list(infos)
+        update_device_cards(self._details_list, self._cards, infos, self._device_card)
         for listener in list(self._listeners):
             listener(list(infos))
 
-    def _update_guest_list(self, infos: list[ConnectionInfo]) -> None:
-        from .connection_cards import DeviceConnectionCard
+    def _device_card(self) -> DeviceConnectionCard:
+        return DeviceConnectionCard(margin=10, on_disconnect=self._prompt_disconnect if self.sunshine is not None else None)
 
-        while child := self._details_list.get_first_child():
-            self._details_list.remove(child)
-        for info in infos:
-            card = DeviceConnectionCard(info)
-            for edge in ("top", "bottom", "start", "end"):
-                getattr(card, f"set_margin_{edge}")(10)
-            if self.sunshine is not None:
-                disc_btn = Gtk.Button(valign=Gtk.Align.CENTER)
-                disc_btn.set_child(create_icon_widget("brp-network-offline-symbolic", size=16))
-                disc_btn.add_css_class("flat")
-                disc_btn.set_tooltip_text(_("Disconnect this specific guest (Admin)"))
-                disc_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Disconnect guest")])
-                disc_btn.connect("clicked", lambda _b, ip=info.address: self._prompt_disconnect(None, ip))
-                card.append(disc_btn)
-            row = Gtk.ListBoxRow(activatable=False, child=card)
-            self._details_list.append(row)
-
-    def set_connection_status(self, name, status, conn=True):
+    def set_connection_status(self, name: str, status: str, conn: bool = True) -> None:
+        """``name``: the other device, or "" while this computer shares and none or several play."""
         if conn:
-            self._title_label.set_label(_("Connected to {name}").format(name=name))
+            self._title_label.set_label(_("Connected to {name}").format(name=name) if name else _("Sharing is on"))
         else:
             self._title_label.set_label(_("Real-time Monitoring"))
         self._status_label.set_label(status)

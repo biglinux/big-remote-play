@@ -17,6 +17,8 @@ In trackpad mode (Android: Moonlight setting **Use the touchscreen as a trackpad
 | Drag two fingers up or down | Scroll |
 | Tap with three fingers | Show or hide the keyboard |
 
+**Big Remote Play Controller** starts with **Send touch to the computer** on: each finger is then a touch on the shared screen and the gestures above are off, the one with three fingers too. Turn that setting off to use them.
+
 In touchscreen mode a tap clicks where you touch and a long press is a right click. On iPhone/iPad two fingers also zoom and move the picture.
 
 ## The mouse pointer
@@ -64,8 +66,9 @@ sees an ordinary controller. It needs:
   official Moonlight for Android does not send touches yet. Download,
   checksum and installation steps are in the
   [README](../README.md#your-phone-as-a-controller-multi-touch).
-- Sunshine 2026.1113 or newer on the game PC. With 2026.914 the touch lands
-  above the finger when the picture has black bars.
+- Sunshine 2026.914 or newer on the game PC. With 2026.914 the touch lands
+  above the finger when the picture has black bars; the pre-releases from
+  2026.1113 on fix it.
 - The package `big-keyboard` on the game PC and **What touch does** set to
   **On-screen controller** (or **Controller and touch**).
 

@@ -25,13 +25,13 @@ GTK-free; :func:`sunshine_supports_app_overrides` only reads the executable.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import re
 import shlex
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 MARKER = "brp-entry"
 DESKTOP_LOW = "desktop-low"
@@ -102,8 +102,8 @@ def sunshine_supports_app_overrides(executable: str | os.PathLike | None) -> boo
         with path.open("rb") as handle:
             while chunk := handle.read(1 << 20):
                 window = tail + chunk
-                for needle in found:
-                    if not found[needle] and needle in window:
+                for needle, seen in found.items():
+                    if not seen and needle in window:
                         found[needle] = True
                 if all(found.values()):
                     break
@@ -173,8 +173,8 @@ def stream_display_prep(global_prep_cmd: str | None, connector: str) -> tuple[li
             else:
                 at = argv.index("prepare") + 1 if "prepare" in argv else len(argv)
                 argv[at:at] = ["--output", connector]
-            item = {**item, "do": shlex.join(argv)}
-        result.append({"do": str(item.get("do", "")), "undo": str(item.get("undo", "")), "elevated": bool(item.get("elevated", False))})
+            do = shlex.join(argv)
+        result.append({"do": do, "undo": str(item.get("undo", "")), "elevated": bool(item.get("elevated", False))})
     return result, True
 
 
@@ -274,8 +274,8 @@ __all__ = [
     "DEFAULT_SETTINGS",
     "LOW_BITRATES_KBPS",
     "MARKER",
-    "Plan",
     "SETTINGS_KEY",
+    "Plan",
     "Screen",
     "apply_to_list",
     "monitor_entry_name",

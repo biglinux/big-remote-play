@@ -1,7 +1,7 @@
 """Guards for the low-cognitive-load icon and accessibility pass."""
 
-from pathlib import Path
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ICONS = ROOT / "usr/share/big-remote-play/icons"
@@ -67,20 +67,18 @@ def test_icon_factory_marks_reinforcement_images_as_presentation() -> None:
 def test_icon_only_buttons_receive_explicit_accessible_names() -> None:
     components = (ROOT / "src/big_remote_play/ui/components.py").read_text()
     private = (ROOT / "src/big_remote_play/ui/private_network_view.py").read_text()
-    host = (ROOT / "src/big_remote_play/ui/host_view.py").read_text()
     guest = (ROOT / "src/big_remote_play/ui/guest_view.py").read_text()
     assert "def name_icon_button" in components
     assert "name_icon_button(btn_conn" in private
     assert "name_icon_button(btn_edit" in private
     assert "name_icon_button(btn_del" in private
-    assert "name_icon_button(reset_btn" in host
     assert "name_icon_button(reset_btn" in guest
 
 
 def test_pairing_pin_is_four_digits_everywhere_in_primary_ui() -> None:
     host = (ROOT / "src/big_remote_play/ui/host_view.py").read_text()
     guest = (ROOT / "src/big_remote_play/ui/guest_view.py").read_text()
-    assert "MOONLIGHT_PAIRING_PIN_LENGTH" in host
+    assert "valid_pin(self.pair_entry.get_text())" in host  # four digits: test_pairing_requests
     assert "BRP_DISCOVERY_CODE_LENGTH" in guest
     assert "This only finds the computer; it does not pair it." in guest
     assert "Search code" in guest
@@ -175,12 +173,21 @@ def test_every_symbolic_svg_uses_the_gtk_symbolic_foreground_palette() -> None:
         assert "currentColor" not in source, path.name
 
 
-def test_symbolic_icon_factory_uses_gtk_icon_theme() -> None:
-    source = (ROOT / "src/big_remote_play/utils/icons.py").read_text(encoding="utf-8")
-    assert 'if icon_name.endswith("-symbolic"):' in source
-    assert "Gtk.Image.new_from_icon_name(icon_name)" in source
-    assert "theme.set_search_path(desired)" in source
-    assert "image_widget.set_from_icon_name(icon_name)" in source
+def test_symbolic_icons_come_from_the_icon_theme() -> None:
+    """Only there does GTK recolor them for dark, selected and high-contrast surfaces."""
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gdk, Gtk
+
+    from big_remote_play.utils.icons import create_icon_widget, set_icon
+
+    image = create_icon_widget("brp-host-symbolic")
+    assert image.get_storage_type() is Gtk.ImageType.ICON_NAME and image.get_icon_name() == "brp-host-symbolic"
+    set_icon(image, "brp-client-symbolic")
+    assert image.get_icon_name() == "brp-client-symbolic"
+    theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+    assert theme.has_icon("brp-host-symbolic") and theme.has_icon("brp-client-symbolic")
 
 
 def test_icon_colour_hierarchy_is_explicit_and_consistent() -> None:

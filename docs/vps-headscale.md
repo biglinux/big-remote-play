@@ -8,7 +8,7 @@ Checked against Headscale **v0.29.4** (released 2026-09-23) and its [official do
 
 ## What you need
 
-- A Linux server that stays online: a small VPS (1 vCPU, 1 GB RAM) is enough. Debian 12+ or Ubuntu 22.04+ match the official packages.
+- A Linux server that stays online: a small VPS (1 vCPU, 1 GB RAM) is enough. Debian 12+ or Ubuntu 22.04+ match the official packages. Ubuntu 22.04 has no Caddy package: to use Caddy there, add [its own repository](https://caddyserver.com/docs/install#debian-ubuntu-raspbian) first.
 - A domain or subdomain you control, for example `vpn.example.com`. A free delegated name (see [Cloudflare and DigitalPlat](cloudflare.md#free-domain-names-digitalplat)) works.
 - SSH access with a user that can use `sudo`.
 - A public IPv4 address (and optionally IPv6) on the server. A VPS normally has one; a home connection behind CGNAT does not.
@@ -24,18 +24,18 @@ Allow only what Headscale needs:
 | Port | Why |
 |---|---|
 | 443/TCP | HTTPS control API (clients and Big Remote Play) |
-| 80/TCP | Only if Let's Encrypt uses the HTTP-01 challenge |
+| 80/TCP | Let's Encrypt, to prove the domain is yours: Headscale's default challenge (HTTP-01) and Caddy use it |
 | 3478/UDP | Only if you enable the embedded DERP relay (STUN) |
 | 22/TCP | SSH, ideally limited to your address |
 
-Example with ufw: `sudo ufw allow 443/tcp`, `sudo ufw allow 3478/udp`. Keep 8080 (plain HTTP), 9090 (metrics) and 50443 (gRPC) closed to the internet.
+Example with ufw: `sudo ufw allow 443/tcp`, `sudo ufw allow 80/tcp`, `sudo ufw allow 3478/udp`. To keep port 80 closed with HTTPS directly in Headscale, set `tls_letsencrypt_challenge_type: TLS-ALPN-01`, which uses port 443. Keep 8080 (plain HTTP), 9090 (metrics) and 50443 (gRPC) closed to the internet.
 
 ## 3. Install Headscale
 
-The Debian/Ubuntu package is the recommended method; it installs a systemd service, `/etc/headscale/config.yaml` and `/var/lib/headscale`. Download the package for your architecture from the [releases page](https://github.com/juanfont/headscale/releases) and install it:
+The Debian/Ubuntu package is the recommended method; it installs a systemd service, `/etc/headscale/config.yaml` and `/var/lib/headscale`. Download the package of the latest stable release (not a beta), for your architecture, from the [releases page](https://github.com/juanfont/headscale/releases) and install it:
 
 ```bash
-sudo apt install ./headscale_0.29.4_linux_amd64.deb
+sudo apt install ./headscale_*_linux_amd64.deb
 ```
 
 Edit `/etc/headscale/config.yaml`:
@@ -47,7 +47,8 @@ Edit `/etc/headscale/config.yaml`:
 Then:
 
 ```bash
-sudo systemctl enable --now headscale
+sudo systemctl enable headscale
+sudo systemctl restart headscale              # it may already run with the old settings
 sudo systemctl status headscale
 curl -fsS https://vpn.example.com/health     # {"status":"pass"}
 curl -fsS https://vpn.example.com/version
@@ -61,13 +62,13 @@ sudo headscale users list
 sudo headscale apikeys create --expiration 90d
 ```
 
-In Big Remote Play open **Connect your devices → Headscale → Advanced → API access**, enter `https://vpn.example.com` and paste the API key. **Test connection** should succeed. The API key manages the server; keep it only in the keyring and expire it with `headscale apikeys expire --prefix <prefix>` if it leaks.
+In Big Remote Play open **Connect your devices → Headscale → Advanced → API access**, enter `https://vpn.example.com`, paste the API key and choose **Save**. **Test connection**, which appears then, should succeed. The API key manages the server; keep it nowhere else (Big Remote Play stores it in the keyring, or in a file only your user can read when there is no keyring) and expire it with `headscale apikeys expire --prefix <prefix>` if it leaks.
 
 ## 5. Add computers
 
-On each computer, in Big Remote Play choose **Headscale → Join a network** and enter the server address. Without a key, a sign-in link appears on that computer; approve it:
+On each computer, in Big Remote Play choose **Headscale → Set up → Another server**, enter the server address, choose **Check server** and then **Next**. With a key, use it there. Without one, choose **Ask to join**: the code of that computer appears; approve it:
 
-- in Big Remote Play on a computer that has the API key: **Connect your devices → Headscale → Add device → Approve a waiting computer**, paste the link; or
+- in Big Remote Play on a computer that has the API key: **Connect your devices → Headscale → Add device**, under **Approve a waiting computer**; or
 - on the server: `sudo headscale auth register --auth-id hskey-authreq-… --user gaming`.
 
 Alternatively create a one-time pre-auth key (**Add device → Without a browser**, or `sudo headscale preauthkeys create --user <ID> --expiration 1h`). It is shown once; save it in a file, run `sudo tailscale up --login-server=https://vpn.example.com --auth-key=file:<file>`, then delete the file. Avoid reusable keys.

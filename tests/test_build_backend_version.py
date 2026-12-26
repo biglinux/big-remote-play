@@ -1,7 +1,10 @@
 from __future__ import annotations
+
 import importlib.util
-from pathlib import Path
 import tarfile
+from pathlib import Path
+
+import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
 _RELEASE = _ROOT / "tools/release"
@@ -119,3 +122,17 @@ def test_strip_sdist_compatibility_copy(tmp_path: Path, monkeypatch) -> None:
         payload = tar.extractfile("example-1.0/pyproject.toml")
         assert payload is not None
         assert payload.read() == b'[project]\nname = "example"\n'
+
+
+def test_checkout_restored_after_a_failed_build(tmp_path: Path, monkeypatch) -> None:
+    project = tmp_path / "pyproject.toml"
+    source = b'[project]\r\nname = "big-remote-play"\r\nversion = "0.0.0"\r\n'
+    project.write_bytes(source)
+    monkeypatch.setenv("BRP_BUILD_VERSION", "26.09.19")
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(RuntimeError, match="compiler"), _backend._stamped_tree():
+        assert b"26.09.19" in project.read_bytes()
+        raise RuntimeError("compiler")
+
+    assert project.read_bytes() == source

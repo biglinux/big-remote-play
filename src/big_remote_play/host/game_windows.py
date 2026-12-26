@@ -14,17 +14,17 @@ tested without a desktop.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import secrets
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -541,7 +541,7 @@ def _run_kwin_script(script: str, timeout_ms: int = 4000) -> str:
     object on this process's own D-Bus connection (only KWin's answer is
     accepted); the script is always unloaded afterwards.
     """
-    from gi.repository import Gio, GLib  # type: ignore
+    from gi.repository import Gio, GLib
 
     context = GLib.MainContext.new()
     context.push_thread_default()
@@ -632,7 +632,7 @@ def activate_kwin_window(uuid: str) -> bool:
 
 def kwin_window_info(uuid: str, connection=None) -> dict | None:
     """``getWindowInfo`` for one window: ``{}`` when it is gone, ``None`` if KWin cannot be asked."""
-    from gi.repository import Gio, GLib  # type: ignore
+    from gi.repository import Gio, GLib
 
     if not KWIN_UUID_RE.fullmatch(uuid):
         return {}
@@ -646,7 +646,7 @@ def kwin_window_info(uuid: str, connection=None) -> dict | None:
 
 def kwin_compositing_active(connection=None) -> bool | None:
     """KWin's own compositing state (``None`` when KWin is not reachable)."""
-    from gi.repository import Gio, GLib  # type: ignore
+    from gi.repository import Gio, GLib
 
     try:
         bus = connection or Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -796,7 +796,7 @@ def _gst_element_exists(name: str) -> bool:
         import gi
 
         gi.require_version("Gst", "1.0")
-        from gi.repository import Gst  # type: ignore
+        from gi.repository import Gst
     except (ImportError, ValueError):
         return False
     ok, _argv = Gst.init_check(None)
@@ -828,20 +828,16 @@ def refresh(backend: str, *, include_other_windows: bool = False, steam_names: M
     return windows
 
 
-def with_steam_names(windows: Sequence[GameWindow], steam_names: Mapping[str, str]) -> list[GameWindow]:
-    return [replace(item, name=steam_names.get(item.launch.steam_app_id, item.name)) for item in windows]
-
-
 def _desktop_app_info_class():
     import gi
 
     try:
         gi.require_version("GioUnix", "2.0")
-        from gi.repository import GioUnix  # type: ignore
+        from gi.repository import GioUnix
 
         return GioUnix.DesktopAppInfo
     except (ImportError, ValueError, AttributeError):
-        from gi.repository import Gio  # type: ignore
+        from gi.repository import Gio
 
         return Gio.DesktopAppInfo
 

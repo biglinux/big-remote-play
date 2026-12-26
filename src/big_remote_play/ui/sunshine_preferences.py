@@ -2,24 +2,28 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Gdk, Adw, GLib  # type: ignore
+import ipaddress
 import logging
+import re
+from collections.abc import Callable
+
+from gi.repository import Adw, Gtk
 
 _log = logging.getLogger("big-remoteplay")
 
-from pathlib import Path
-import os
+from html import unescape
 
 from big_remote_play import paths
+from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
-from .components import sidebar_dialog
-from big_remote_play.utils.secure_io import secure_write_text
 from big_remote_play.utils.sunshine_credentials import LEGACY_SECRET_KEYS, load_sunshine_credentials
-from html import unescape
 from big_remote_play.utils.system_check import SystemCheck
-from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.utils.uri import open_path
+
+from .components import set_row_icon, sidebar_dialog
+from .network_common import Worker, confirm, message_row, turn_on_again
 
 
 def live_apply_blocked() -> str | None:
@@ -37,9 +41,11 @@ def live_apply_blocked() -> str | None:
 def web_ui_origin(anyone: bool, current: str) -> str:
     """Who may open Sunshine's web interface: "wan" when the person allows
     anyone; otherwise their own narrower choice ("pc", this computer only) is
-    kept rather than widened to the local network."""
+    kept rather than widened to the local network, also when a comment after it
+    left a space that makes Sunshine ignore it."""
     if anyone:
         return "wan"
+    current = current.strip()
     return current if current in ("pc", "lan") else "lan"
 
 
@@ -85,53 +91,53 @@ class SunshineConfigManager:
         # An unreadable file is never taken as empty: saving would replace it
         # with only the keys this page knows, losing the user's own.
         self.load_error = ""
-        if self.config_file.exists():
-            try:
-                with open(self.config_file, "r") as f:
-                    for line in f:
-                        line = line.strip()
-                        if not line or line.startswith("#"):
-                            continue
-                        if "=" in line:
-                            parts = line.split("=", 1)
-                            if len(parts) == 2:
-                                self.config[parts[0].strip()] = parts[1].strip()
-            except Exception as e:
-                self.load_error = str(e)
-                _log.error(f"Error loading Sunshine config: {e}")
-
-    def save(self) -> bool:
-        """Write the settings; the previous file is kept as ``sunshine.conf.previous``."""
-        if self.load_error:
-            _log.error("Sunshine config not saved: %s could not be read (%s)", self.config_file, self.load_error)
-            return False
         try:
-            settings = {key: value for key, value in self.config.items() if key not in LEGACY_SECRET_KEYS}
-            body = "".join(f"{key} = {value}\n" for key, value in settings.items())
-            if self.config_file.exists():
-                previous = self.config_file.read_text(encoding="utf-8")
-                if previous != body:
-                    secure_write_text(str(self.config_file) + ".previous", previous)
-            secure_write_text(str(self.config_file), body)
-            return True
-        except Exception as e:
-            _log.error(f"Error saving Sunshine config: {e}")
-            return False
+            self.config = sunshine_conf.values(sunshine_conf.read(self.config_file))
+        except OSError as e:
+            self.load_error = str(e)
+            _log.error("Error loading Sunshine config: %s", e)
 
     def get(self, key, default=None):
         return self.config.get(key, str(default))
 
     def set(self, key, value) -> bool:
-        self.load()  # Another settings page may have changed unrelated keys.
-        self.config[key] = str(value)
-        return self.save()
+        return self.update({key: value})
 
     def update(self, values: dict) -> bool:
-        """Set many keys and persist once (one file write, not one per key)."""
-        self.load()
-        for key, value in values.items():
-            self.config[key] = str(value)
-        return self.save()
+        """Set these options (``None`` removes one) in one write; every other line stays as it is.
+
+        The previous file is kept as ``sunshine.conf.previous``.
+        """
+        # An older version's password is moved to the keyring, and removed here, by SunshineCredentials.
+        changes = {key: None if value is None else str(value) for key, value in values.items() if key not in LEGACY_SECRET_KEYS}
+        try:
+            sunshine_conf.update(self.config_file, changes)
+            return True
+        except OSError as error:
+            _log.error("Sunshine config not saved: %s", error)
+            return False
+        finally:
+            self.load()
+
+
+_HTTPS_ORIGIN = re.compile(r"https://(\[[0-9A-Fa-f:.]+\]|[\w.-]+)(:\d{1,5})?")
+
+
+def _is_ip_address(text: str) -> bool:
+    try:
+        ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    return True
+
+
+def entry_problem(key: str, text: str) -> str:
+    """Why Sunshine could not use ``text`` as this option, or ``""``. Empty is its own default."""
+    if key in ("bind_address", "external_ip") and text and not _is_ip_address(text):
+        return _("This is not an IP address, so it was not saved.")
+    if key == "csrf_allowed_origins" and text and not all(_HTTPS_ORIGIN.fullmatch(origin.strip()) for origin in text.split(",")):
+        return _("Not saved: write each origin as https://name or https://name:port, separated by commas.")
+    return ""
 
 
 class SunshineSettings:
@@ -142,15 +148,20 @@ class SunshineSettings:
     stays short and the current category is always visible.
     """
 
-    def __init__(self, main_config=None):
-        self.main_config = main_config
+    def __init__(self) -> None:
         self.config = SunshineConfigManager()
         # Shares the same config dir as SunshineHost; used for live API apply/reload.
         self.sunshine = SunshineHost()
+        self._worker = Worker()
 
     def build_dialog(self) -> Adw.Dialog:
         pages = [(title, icon, self._build_page(description, fill)) for title, icon, description, fill in self._categories()]
-        return sidebar_dialog(_("Advanced server settings"), pages)
+        dialog = sidebar_dialog(_("Advanced server settings"), pages)
+        content = dialog.get_child()
+        dialog.set_child(None)
+        dialog.set_child(Adw.ToastOverlay(child=content))  # the window's own toasts are behind the sheet
+        dialog.connect("closed", lambda _dialog: self._worker.close())
+        return dialog
 
     def _categories(self):
         return (
@@ -171,7 +182,6 @@ class SunshineSettings:
             (_("NVIDIA NVENC"), "brp-quality-symbolic", _("NVIDIA Encoder"), lambda group: self._add_options(group, self.get_nvenc_options())),
             (_("Intel QuickSync"), "brp-quality-symbolic", _("Intel Encoder"), lambda group: self._add_options(group, self.get_qsv_options())),
             (_("AMD AMF"), "brp-quality-symbolic", _("AMD Encoder"), lambda group: self._add_options(group, self.get_amf_options())),
-            (_("VideoToolbox"), "brp-quality-symbolic", _("Apple Encoder"), lambda group: self._add_options(group, self.get_vt_options())),
             (_("VA-API"), "brp-quality-symbolic", _("VA-API Encoder (Linux)"), lambda group: self._add_options(group, self.get_vaapi_options())),
             (_("Software"), "brp-quality-symbolic", _("CPU Encoding"), lambda group: self._add_options(group, self.get_software_options())),
         )
@@ -180,6 +190,11 @@ class SunshineSettings:
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(description=description)
         fill(group)
+        if self.config.load_error:
+            problem = Adw.PreferencesGroup()
+            problem.add(message_row(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents."), "", "dialog-warning-symbolic"))
+            page.add(problem)
+            group.set_sensitive(fill == self.setup_config_files_tab)  # the others would show Sunshine's defaults as the choices made
         page.add(group)
         return page
 
@@ -204,32 +219,16 @@ class SunshineSettings:
         if type_ == "switch":
             row = Adw.SwitchRow(use_markup=False)
             row.set_title(label)
-            active = current_val.lower() in ("true", "enabled", "1", "on")
-            row.set_active(active)
+            row.set_active(sunshine_conf.is_on(current_val))
 
-            def on_switch_change(w, p):
-                val = str(w.get_active()).lower()
-                self.config.set(key, val)
-
-                # Sync 'stream_audio' with Main Config Host Audio
-                if key == "stream_audio" and self.main_config:
-                    h = self.main_config.get("host", {})
-                    h["audio"] = w.get_active()
-                    self.main_config.set("host", h)
-
-            row.connect("notify::active", on_switch_change)
-
-        elif type_ == "password":
-            row = Adw.PasswordEntryRow(use_markup=False)
-            row.set_title(label)
-            row.set_text(str(current_val))
-            row.connect("changed", lambda w: self.config.set(key, w.get_text()))
+            self._save_changes(row, "active", key, lambda active: str(active).lower())
 
         elif type_ == "entry":
             row = Adw.EntryRow(use_markup=False)
             row.set_title(label)
             row.set_text(str(current_val))
-            row.connect("changed", lambda w: self.config.set(key, w.get_text()))
+            row.set_show_apply_button(True)
+            self._save_applied_text(row, key)
 
         elif type_ == "spin":
             lower = -1 if key == "back_button_timeout" else 0
@@ -241,137 +240,116 @@ class SunshineSettings:
             except (TypeError, ValueError):
                 val = float(default) if default else 0
             row.set_value(val)
-            row.connect("notify::value", lambda widget, _p: self.config.set(key, int(widget.get_value())))
+            self._save_changes(row, "value", key, int)
 
         elif type_ == "combo":
-            row = Adw.ComboRow(use_markup=False)
+            row = Adw.ComboRow(use_markup=False, use_subtitle=True)  # a long choice would be cut beside the title
             row.set_title(label)
 
-            # Check if choices are strings or tuples (key, label)
-            if choices and isinstance(choices[0], tuple):
-                display_values = [c[1] for c in choices]
-                keys = [c[0] for c in choices]
-            else:
-                display_values = choices
-                keys = choices
+            choices = [choice if isinstance(choice, tuple) else (choice, choice) for choice in choices]
+            if not current_val.strip():
+                current_val = default
+            if current_val not in dict(choices):
+                choices.append((current_val, current_val))  # set by hand, or by a newer Sunshine
+            keys = [value for value, _name in choices]
+            row.set_model(Gtk.StringList.new([name for _value, name in choices]))
+            row.set_selected(keys.index(current_val))
 
-            model = Gtk.StringList()
-            for c in display_values:
-                model.append(c)
-            row.set_model(model)
-
-            # Find index
-            try:
-                # current_val should be the key
-                idx = 0
-                if current_val in keys:
-                    idx = keys.index(current_val)
-            except Exception:
-                idx = 0
-            row.set_selected(idx)
-
-            row.connect("notify::selected", lambda w, p, k=keys, key_name=key: self.config.set(key_name, k[w.get_selected()]))
+            self._save_changes(row, "selected", key, keys.__getitem__)
 
         if row and description:
-            if isinstance(row, Adw.ActionRow):
-                row.set_subtitle(unescape(description))
+            if isinstance(row, (Adw.EntryRow, Adw.ComboRow)):  # no subtitle, or one that shows the choice
+                row.set_tooltip_text(unescape(description))
+                row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [unescape(description)])
             else:
-                row.set_tooltip_text(description)
+                row.set_subtitle(unescape(description))
 
         return row
 
+    def _save_changes(self, row: Gtk.Widget, prop: str, key: str, option_value: Callable) -> None:
+        """Save each change of the row; one that cannot be saved is taken back."""
+        saved = row.get_property(prop)
+
+        def on_change(widget: Gtk.Widget, _pspec: object) -> None:
+            nonlocal saved
+            chosen = widget.get_property(prop)
+            if chosen == saved:
+                return
+            if self.config.set(key, option_value(chosen)):
+                saved = chosen
+            else:
+                widget.set_property(prop, saved)
+                self._toast_not_saved(widget)
+
+        row.connect(f"notify::{prop}", on_change)
+
+    def _save_applied_text(self, row: Adw.EntryRow, key: str) -> None:
+        """Save the text when the person applies it, if Sunshine can use it."""
+        saved = row.get_text()
+
+        def on_apply(entry: Adw.EntryRow) -> None:
+            nonlocal saved
+            text = entry.get_text().strip()
+            problem = entry_problem(key, text)
+            if problem:
+                entry.add_css_class("error")
+                self._toast(entry, problem)
+                return
+            entry.remove_css_class("error")
+            if self.config.set(key, text or None):
+                saved = text
+            else:
+                entry.set_text(saved)
+                self._toast_not_saved(entry)
+
+        row.connect("apply", on_apply)
+
+    def _toast_not_saved(self, widget: Gtk.Widget) -> None:
+        if self.config.load_error:
+            self._toast(widget, _("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents."))
+        else:
+            self._toast(widget, _("Could not save the server configuration."))
+
     def setup_config_files_tab(self, group):
-        # Determine paths
-        # Sunshine defaults usually:
-        # apps.json: alongside sunshine.conf or in config_dir
-        # sunshine.log: in config_dir
-        # credentials: in config_dir (often credentials.json)
-        # pkey: sunshine.key (in config_dir)
-        # cert: sunshine.cert (in config_dir)
-        # state: sunshine_state.json (in config_dir)
-
-        # We can check specific config keys if they exist, otherwise assume defaults
-
-        def get_path(key, default_filename):
-            base = self.config.config_dir
-            val = self.config.get(key)
-            if val and val != str(None):
-                p = Path(val)
-                if p.is_absolute():
-                    return p
-                else:
-                    return base / p
-            return base / default_filename
-
         files = [
-            (_("Apps File"), get_path("apps_file", "apps.json"), _("The file that stores Sunshine's current app list.")),
-            (_("Credentials File"), get_path("credentials_file", "credentials.json"), _("Store Username/Password separately from Sunshine's state file.")),
-            (_("Logfile Path"), get_path("log_path", "sunshine.log"), _("The file that stores Sunshine's current logs.")),
+            (_("Apps File"), self.sunshine.data_file("file_apps"), _("The file that stores Sunshine's current app list.")),
+            (_("Credentials File"), self.sunshine.data_file("credentials_file"), _("Store Username/Password separately from Sunshine's state file.")),
+            (_("Logfile Path"), self.sunshine.data_file("log_path"), _("The file that stores Sunshine's current logs.")),
             (
                 _("Private Key"),
-                get_path("pkey", "sunshine.key"),
+                self.sunshine.data_file("pkey"),
                 _("The private key used for the web UI and Moonlight client pairing. For best compatibility, this should be an RSA-2048 private key."),
             ),
             (
                 _("Certificate"),
-                get_path("cert", "sunshine.cert"),
+                self.sunshine.data_file("cert"),
                 _("The certificate used for the web UI and Moonlight client pairing. For best compatibility, this should have an RSA-2048 public key."),
             ),
-            (_("State File"), get_path("state_file", "sunshine_state.json"), _("The file that stores Sunshine's current state.")),
-            (_("Configuration File"), self.config.config_file, _("The main configuration file for Sunshine.")),
+            (_("State File"), self.sunshine.data_file("file_state"), _("The file that stores Sunshine's current state.")),
+            (_("Configuration file"), self.config.config_file, _("The main configuration file for Sunshine.")),
         ]
 
         for name, path, desc in files:
-            row = Adw.ActionRow(use_markup=False)
-            row.set_title(name)
-            row.set_subtitle(str(path))
-            row.set_tooltip_text(desc)
+            exists = path.exists()
+            row = Adw.ActionRow(use_markup=False, title=name, tooltip_text=desc)
+            row.set_subtitle(str(path) if exists else _("Not created yet: {path}").format(path=path))
 
-            # Check if file exists
-            if not path.exists():
-                row.add_css_class("error")
-                row.add_prefix(create_icon_widget("brp-preferences-other-symbolic", size=16))
-
-            btn = Gtk.Button()
+            btn = Gtk.Button(valign=Gtk.Align.CENTER, sensitive=exists)
             btn.set_child(create_icon_widget("brp-folder-open-symbolic", size=16))
-            btn.set_valign(Gtk.Align.CENTER)
             btn.add_css_class("flat")
             open_label = _("Open")
             btn.set_tooltip_text(open_label)
             btn.update_property([Gtk.AccessibleProperty.LABEL], [open_label])
-            btn.connect("clicked", lambda _, p=path: self.open_file(p))
-
-            btn.set_sensitive(path.exists())
-            row.set_use_markup(False)
-            row.set_subtitle_lines(2)
+            btn.connect("clicked", open_path, path)
 
             row.add_suffix(btn)
             group.add(row)
 
-    def open_file(self, path):
-        # Gtk.show_uri (not a shell xdg-open) for correct Wayland activation.
-        try:
-            open_path(self, path)
-        except Exception:
-            pass
-
     def setup_maintenance_tab(self, group):
-        """
-        Setup maintenance actions
-        """
-        sys_check = SystemCheck()
-        runtime_ok, runtime_detail = sys_check.check_sunshine_runtime()
-
-        row = Adw.ActionRow(use_markup=False)
-        row.set_title(_("Sunshine Runtime"))
-        if runtime_ok:
-            row.set_subtitle(runtime_detail or _("Sunshine is available."))
-            row.add_prefix(create_icon_widget("brp-service-symbolic", size=24))
-        else:
-            row.set_subtitle(runtime_detail or _("Sunshine is not available."))
-            row.add_css_class("error")
-            row.add_prefix(create_icon_widget("brp-network-offline-symbolic", size=24))
-        group.add(row)
+        runtime_row = Adw.ActionRow(use_markup=False, title=_("Sunshine Runtime"), subtitle=_("Checking…"))
+        set_row_icon(runtime_row, "brp-service-symbolic")
+        runtime_row.connect("map", self._read_runtime)
+        group.add(runtime_row)
 
         # Live config via the Sunshine API (only meaningful while it runs). The
         # file (SunshineConfigManager) stays the pre-start source of truth.
@@ -397,64 +375,106 @@ class SunshineSettings:
         # NOTE: server password change/reset lives in the body (Server →
         # Management → Server Password). Not duplicated here.
 
+    def _read_runtime(self, row: Adw.ActionRow) -> None:
+        """Ask the program itself once the row can be seen: it may take seconds to answer."""
+
+        def show(answer: tuple[bool, str]) -> None:
+            available, detail = answer
+            row.set_subtitle(detail)
+            if available:
+                row.remove_css_class("error")
+            else:
+                row.add_css_class("error")
+            set_row_icon(row, "brp-service-symbolic" if available else "brp-network-offline-symbolic")
+
+        self._worker.submit(SystemCheck().check_sunshine_runtime, show, keep_previous=True)
+
+    def _refused(self) -> str:
+        """Why nothing was sent to the Sunshine that answers, or ``""``."""
+        return _("Sunshine's certificate changed, so nothing was sent to it. See Check this computer in Support.") if self.sunshine.refused_certificate else ""
+
     def _api_auth(self) -> tuple[str, str] | None:
         """Worker thread only: reads the keyring (bounded)."""
         return load_sunshine_credentials(conf_path=self.config.config_file)
 
-    def _toast(self, widget, message):
-        root = widget.get_root()
-        if root and hasattr(root, "add_toast"):
-            root.add_toast(Adw.Toast.new(message))
-        elif root and hasattr(root, "show_toast"):
-            root.show_toast(message)
-        return False
+    def _toast(self, widget: Gtk.Widget, message: str) -> None:
+        overlay = widget.get_ancestor(Adw.ToastOverlay)
+        if overlay is not None:  # None once the sheet is closed
+            label = Gtk.Label(label=message, wrap=True, max_width_chars=36, xalign=0)  # a plain title is cut to one line
+            label.add_css_class("heading")
+            overlay.add_toast(Adw.Toast(custom_title=label, timeout=10))
+            overlay.announce(message, Gtk.AccessibleAnnouncementPriority.MEDIUM)  # libadwaita reads only plain titles aloud
 
-    def on_apply_live_clicked(self, btn: Gtk.Widget) -> None:
-        if not self.sunshine.is_running():
-            self._toast(btn, _("Sunshine is not running. Settings are saved to file."))
-            return
-        blocked = live_apply_blocked()
-        if blocked:
-            self._toast(btn, blocked)
-            return
-        import threading
+    def on_apply_live_clicked(self, btn: Gtk.Button) -> None:
+        def ready() -> str | None:
+            """Why the settings cannot be applied now, "" when a device may be playing, None to go on."""
+            if not self.sunshine.is_running():
+                return _("Sunshine is not running. Settings are saved to file.")
+            blocked = live_apply_blocked()
+            if blocked:
+                return blocked
+            return None if self.sunshine.running_app_id() == 0 else ""
 
+        def decide(answer: str | None) -> None:
+            if answer is None:
+                self._apply_live(btn)
+            elif answer:
+                self._toast(btn, answer)
+            elif btn.get_mapped():
+                confirm(
+                    btn,
+                    _("Restart Sunshine now?"),
+                    _("Every device playing now is disconnected and can reconnect right after. Without a restart, the saved settings apply the next time Sunshine starts."),
+                    _("Restart"),
+                    lambda: self._apply_live(btn),
+                )
+
+        self._work(btn, ready, decide)
+
+    def _apply_live(self, btn: Gtk.Button) -> None:
         # Credentials are managed separately; do not push them as config keys.
         settings = {k: v for k, v in self.config.config.items() if k not in LEGACY_SECRET_KEYS}
 
-        def work() -> None:
-            auth = self._api_auth()  # worker: the keyring may take a moment
-            ok = self.sunshine.save_config(settings, auth=auth)
-            if ok:
-                self.sunshine.restart_via_api(auth=auth)
-            GLib.idle_add(self._toast, btn, _("Settings applied; server restarting.") if ok else _("Failed to apply settings (check credentials)."))
+        def apply() -> str:
+            auth = self._api_auth()
+            if not self.sunshine.save_config(settings, auth=auth):
+                return self._refused() or _("Failed to apply settings (check credentials).")
+            if not self.sunshine.restart_via_api(auth=auth):
+                return _("The settings are saved, but Sunshine did not restart. They apply the next time it starts.")
+            return _("Settings applied; server restarting.")
 
-        threading.Thread(target=work, daemon=True).start()
+        self._work(btn, apply, lambda message: self._toast(btn, message))
 
-    def on_reload_live_clicked(self, btn):
-        if not self.sunshine.is_running():
-            self._toast(btn, _("Sunshine is not running."))
-            return
-        import threading
+    def on_reload_live_clicked(self, btn: Gtk.Button) -> None:
+        def read() -> dict | None:
+            return self.sunshine.get_config(auth=self._api_auth()) if self.sunshine.is_running() else None
 
-        def work():
-            auth = self._api_auth()  # worker: the keyring may take a moment
-            cfg = self.sunshine.get_config(auth=auth)
-            GLib.idle_add(self._apply_reloaded_config, cfg, btn)
+        def show(cfg: dict | None) -> None:
+            if cfg is None:
+                self._toast(btn, _("Sunshine is not running."))
+            elif not cfg:
+                self._toast(btn, self._refused() or _("Could not read server configuration."))
+            elif self.config.update({key: value for key, value in cfg.items() if key not in ("status", "platform", "version")}):
+                self._toast(btn, _("Configuration reloaded. Reopen preferences to see updated values."))
+            else:
+                self._toast_not_saved(btn)
 
-        threading.Thread(target=work, daemon=True).start()
+        self._work(btn, read, show)
 
-    def _apply_reloaded_config(self, cfg, btn):
-        if not cfg:
-            self._toast(btn, _("Could not read server configuration."))
-            return False
-        for key, value in cfg.items():
-            if key in ("status", "platform", "version"):
-                continue
-            self.config.config[key] = str(value)
-        self.config.save()
-        self._toast(btn, _("Configuration reloaded. Reopen preferences to see updated values."))
-        return False
+    def _work(self, btn: Gtk.Button, work: Callable, done: Callable) -> None:
+        """Run ``work`` in a worker, with the button out of use until ``done`` has its result."""
+
+        def finish(result: object) -> None:
+            turn_on_again(btn)
+            done(result)
+
+        def fail(_error: BaseException) -> None:  # the settings file, which names the account, cannot be read
+            turn_on_again(btn)
+            self.config.load()
+            self._toast_not_saved(btn)
+
+        btn.set_sensitive(False)
+        self._worker.submit(work, finish, failed=fail, keep_previous=True)
 
     def get_general_options(self):
         return [
@@ -524,36 +544,6 @@ class SunshineSettings:
             ("high_resolution_scrolling", _("High Resolution Scrolling"), "switch", "true", None, _("Pass through high resolution scroll events from Moonlight clients")),
         ]
 
-    def get_monitors(self):
-        monitors = []
-        is_wayland = os.environ.get("XDG_SESSION_TYPE") == "wayland"
-        from big_remote_play.utils.monitor_names import connector_edids, gdk_monitor_label
-
-        edids = connector_edids()
-        try:
-            display = Gdk.Display.get_default()
-            if display:
-                monitor_list = display.get_monitors()
-                for i in range(monitor_list.get_n_items()):
-                    monitor = monitor_list.get_item(i)
-                    if monitor is None:
-                        continue
-                    name = monitor.get_connector()
-                    if name:
-                        label = gdk_monitor_label(monitor, edids) or _("Monitor / Display")
-
-                        # Value logic: Wayland uses 0, 1, 2... | X11 uses HDMI-A-1, etc.
-                        val = str(i) if is_wayland else name
-                        full_label = f"{label} ({name})"
-                        monitors.append((full_label, val))
-        except Exception as e:
-            _log.error(f"Error getting monitors: {e}")
-
-        if not monitors:
-            return [("auto", _("Auto / Primary"))]
-
-        return monitors
-
     def get_av_options(self):
         # Capture, sink and bitrate have one owner: the sharing page. Offering
         # them here too silently lost edits on the next start/save.
@@ -577,14 +567,6 @@ class SunshineSettings:
                 "28",
                 None,
                 _("Some devices may not support Constant Bit Rate. For those devices, QP is used instead. Higher value means more compression, but less quality."),
-            ),
-            (
-                "capture",
-                _("Force a Specific Capture Method"),
-                "combo",
-                "auto",
-                [("auto", _("Autodetect (Recommended)")), ("nvfbc", "NvFBC"), ("wlr", "wlroots"), ("kms", "KMS"), ("x11", "X11"), ("portal", "XDG Desktop Portal")],
-                _("In automatic mode, Sunshine uses the first method that works. NvFBC requires patched NVIDIA drivers."),
             ),
         ]
 
@@ -677,20 +659,6 @@ class SunshineSettings:
             ),
         ]
 
-    def get_vt_options(self):
-        return [
-            ("vt_coder", _("VideoToolbox Coder"), "combo", "auto", [("auto", _("Automatic")), ("cabac", "CABAC"), ("cavlc", "CAVLC")], _("Entropy coding mode")),
-            (
-                "vt_software",
-                _("VideoToolbox Software Encoding"),
-                "combo",
-                "auto",
-                [("auto", _("Automatic")), ("disabled", _("Disabled")), ("allowed", _("Allowed")), ("forced", _("Forced"))],
-                _("Allow fallback to software encoding"),
-            ),
-            ("vt_realtime", _("VideoToolbox Realtime Encoding"), "switch", "true", None, _("Realtime encoding priority")),
-        ]
-
     def get_vaapi_options(self):
         return [
             (
@@ -734,7 +702,6 @@ def reset_sunshine_settings(manager: SunshineConfigManager | None = None) -> boo
     """Back to Sunshine's defaults except :data:`RESET_KEEPS`; the previous
     file stays as ``sunshine.conf.previous``. An unreadable file is left alone."""
     manager = manager or SunshineConfigManager()
-    if manager.load_error:
-        return False
-    manager.config = {key: value for key, value in manager.config.items() if key in RESET_KEEPS}
-    return manager.save()
+    with sunshine_conf.lock:
+        manager.load()
+        return manager.update({key: None for key in manager.config if key not in RESET_KEEPS})

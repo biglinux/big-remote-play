@@ -53,16 +53,17 @@ Sunshine's `audio_sink` is not changed by either. See
 
 ## UPnP is an attempt, not a connection test
 
-Sunshine has a real MiniUPnPc implementation: it discovers an Internet Gateway
-Device and requests mappings for streaming/control ports. It can also request
-IPv6 pinholes on capable gateways. It is off by default. Enabling it does not
-prove mappings succeeded, that the host firewall permits traffic, or that an ISP
-permits inbound access. CGNAT and a second upstream NAT need separate handling.
+Big Remote Play asks the router itself (`host/router_ports.py`) and keeps
+Sunshine's own UPnP off (`upnp = disabled` is written whenever settings are saved or
+sharing starts). It forwards the six game ports only, reads them back, and removes
+them when sharing stops. It is off by default. An open port in the router does not
+prove that the host firewall permits traffic, or that an ISP permits inbound
+access. CGNAT and a second upstream NAT need separate handling.
 
-Keep it off for normal LAN/VPN play. For direct public access, inspect mappings
-and logs and test from another network. Enabling internet access to the web
-administration panel **together with UPnP** can cause Sunshine to map that panel
-port too. The UI warns about this combination; the default remains LAN-only.
+Keep it off for normal LAN/VPN play. For direct public access, test from another
+network. The web administration panel's port is never forwarded: **Allow internet
+access to administration** only makes Sunshine answer an address outside the local
+network, and reaching it needs a forward made by hand. The default remains LAN-only.
 
 ## Three separate paths, not one mixed tutorial
 

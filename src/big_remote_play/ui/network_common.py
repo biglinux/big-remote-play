@@ -7,20 +7,20 @@ for a secondary "Technical details" line and never replace the sentence.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
 import threading
+from collections.abc import Callable
 from typing import Any
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from big_remote_play.private_network.diagnostics import classify_latency
 from big_remote_play.private_network.http import ApiErrorKind, ApiResult
-from big_remote_play.private_network.models import ConnectionState, PathReport, ProviderId, Recovery
+from big_remote_play.private_network.models import ConnectionState, PathReport, ProviderId
 from big_remote_play.private_network.redaction import redact
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
@@ -34,46 +34,6 @@ PROVIDER_ICONS = {
     ProviderId.HEADSCALE: "brp-headscale-symbolic",
     ProviderId.ZEROTIER: "brp-zerotier-symbolic",
 }
-
-
-class WindowNavigator:
-    """Where a method's Set up and Details views lead when shown on their own.
-
-    Inside the method's dialog the dialog itself is the navigator: "Details"
-    switches its view, "Ready to play?" closes it and returns to the task.
-    """
-
-    def __init__(self, main_window, provider: str) -> None:
-        self.main_window = main_window
-        self.provider = provider
-
-    def _select(self, destination: str) -> None:
-        select = getattr(self.main_window, "_apply_vpn_selection", None)
-        if callable(select):
-            select(self.provider, destination=destination)
-
-    def show_setup(self) -> None:
-        self._select("connect_private")
-
-    def show_details(self) -> None:
-        self._select("create_private")
-
-    def finish(self) -> None:
-        back = getattr(self.main_window, "return_from_network", None)
-        if callable(back):
-            back()
-
-    def finish_label(self) -> str:
-        label = getattr(self.main_window, "network_return_label", None)
-        return str(label()) if callable(label) else ""
-
-    def open_task(self, page: str) -> None:
-        navigate = getattr(self.main_window, "navigate_to", None)
-        if callable(navigate):
-            navigate(page)
-
-    def changed(self) -> None:
-        """A view changed the method's state (joined, signed in, stopped)."""
 
 
 class Worker:
@@ -112,7 +72,7 @@ class Worker:
         def run() -> None:
             try:
                 value = work()
-            except Exception as error:  # reported, never raised into a thread
+            except Exception as error:  # noqa: BLE001 - reported, never raised into a thread
                 _log.warning("Private-network task failed: %s", redact(error))
                 if failed is not None:
                     GLib.idle_add(deliver, failed, error)
@@ -155,55 +115,6 @@ def state_icon(state: ConnectionState) -> str:
     if state in (ConnectionState.ERROR, ConnectionState.NEEDS_AUTHENTICATION, ConnectionState.NEEDS_AUTHORIZATION):
         return "dialog-warning-symbolic"
     return "brp-network-offline-symbolic"
-
-
-def state_sentence(provider: ProviderId, state: ConnectionState, recovery: Recovery | None = None) -> str:
-    name = provider.display_name
-    if recovery is Recovery.GRANT_ACCESS:
-        return _("{name} is installed, but Big Remote Play needs your permission to read its networks.").format(name=name)
-    if recovery is Recovery.START_SERVICE:
-        return _("The {name} service is not running on this computer.").format(name=name)
-    if recovery is Recovery.INSTALL or state is ConnectionState.UNAVAILABLE:
-        return _("{name} is not installed on this computer.").format(name=name)
-    return {
-        ConnectionState.CONNECTED: _("This computer is on your {name} network.").format(name=name),
-        ConnectionState.DISCONNECTED: _("This computer is not on a {name} network right now.").format(name=name),
-        ConnectionState.CONNECTING: _("{name} is still setting up the connection.").format(name=name),
-        ConnectionState.NEEDS_AUTHENTICATION: _("Sign in to {name} to continue.").format(name=name),
-        ConnectionState.NEEDS_AUTHORIZATION: _("The network owner still needs to approve this computer.").format(name=name),
-        ConnectionState.ERROR: _("{name} reported a problem.").format(name=name),
-    }[state]
-
-
-def simple_state_sentence(state: ConnectionState, recovery: Recovery | None = None) -> str:
-    """Human wording for the default UI without exposing provider internals."""
-    if recovery is Recovery.GRANT_ACCESS:
-        return _("Allow")
-    if recovery is Recovery.START_SERVICE:
-        return _("Start service")
-    if recovery is Recovery.INSTALL or state is ConnectionState.UNAVAILABLE:
-        return _("Installation needed")
-    return {
-        ConnectionState.CONNECTED: _("Ready to connect"),
-        ConnectionState.DISCONNECTED: _("Not connected"),
-        ConnectionState.CONNECTING: _("Setting up"),
-        ConnectionState.NEEDS_AUTHENTICATION: _("Sign in"),
-        ConnectionState.NEEDS_AUTHORIZATION: _("The network owner still needs to approve this computer."),
-        ConnectionState.ERROR: _("Needs attention"),
-    }[state]
-
-
-def recovery_label(recovery: Recovery) -> str:
-    return {
-        Recovery.INSTALL: _("Install"),
-        Recovery.START_SERVICE: _("Start service"),
-        Recovery.SIGN_IN: _("Sign in"),
-        Recovery.AUTHORIZE_DEVICE: _("How to approve"),
-        Recovery.UPDATE_CREDENTIAL: _("Update credential"),
-        Recovery.RECONNECT: _("Reconnect"),
-        Recovery.JOIN_NETWORK: _("Connect this computer"),
-        Recovery.GRANT_ACCESS: _("Allow"),
-    }[recovery]
 
 
 def api_error_message(result: ApiResult) -> str:
@@ -274,7 +185,8 @@ def _show_copied(button: Gtk.Button) -> None:
 
 def copy_row(title: str, value: str, *, icon: str = "brp-address-symbolic", toast: Callable[[str], None] | None = None, subtitle: str = "") -> Adw.ActionRow:
     """A row showing a value someone may need to send to another computer."""
-    row = Adw.ActionRow(title=title, subtitle=subtitle or value, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title)
+    row.set_subtitle(subtitle or value)  # with the constructor, libadwaita reads it as markup first
     row.set_subtitle_selectable(True)
     row.set_subtitle_lines(0)
     image = create_icon_widget(icon, size=18, css_class="brp-row-icon")
@@ -305,7 +217,7 @@ def state_pill(state: ConnectionState) -> Gtk.Box:
 
 
 def loading_row(title: str) -> Adw.ActionRow:
-    row = Adw.ActionRow(title=title, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title)
     spinner = Adw.Spinner()
     spinner.set_size_request(16, 16)
     row.add_prefix(spinner)
@@ -313,13 +225,57 @@ def loading_row(title: str) -> Adw.ActionRow:
 
 
 def message_row(title: str, subtitle: str = "", icon: str = "brp-dialog-information-symbolic") -> Adw.ActionRow:
-    row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title)
+    row.set_subtitle(subtitle)  # with the constructor, libadwaita reads it as markup first
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
     image = create_icon_widget(icon, size=18, css_class="brp-row-icon")
     image.set_valign(Gtk.Align.CENTER)
     row.add_prefix(image)
     return row
+
+
+def unreadable_rows(title: str, detail: str, retry: Callable[[], object]) -> list[Gtk.Widget]:
+    """A list that could not be read: said as such, with Try again and the program's own words."""
+    row = message_row(title, "", "dialog-warning-symbolic")
+    button = Gtk.Button(label=_("Try again"), valign=Gtk.Align.CENTER)
+    button.connect("clicked", lambda _button: retry())
+    row.add_suffix(button)
+    details = Adw.ExpanderRow(title=_("Technical details"), use_markup=False)
+    line = Adw.ActionRow(use_markup=False, title=redact(detail) or _("No details reported."), title_selectable=True)
+    line.set_title_lines(0)
+    details.add_row(line)
+    return [row, details]
+
+
+def take_lost_focus(widget: Gtk.Widget) -> None:
+    """Give ``widget``, or the first control in it, the keyboard focus that a control turned off or removed has lost.
+
+    Never to a page out of sight, where nobody would find it.
+    """
+    root = widget.get_root()
+    if isinstance(root, Gtk.Window) and widget.get_mapped() and root.get_focus() is None and not widget.grab_focus():
+        widget.child_focus(Gtk.DirectionType.TAB_FORWARD)
+
+
+def turn_on_again(control: Gtk.Widget) -> None:
+    """The request ``control`` was turned off for has ended; the keyboard focus it lost meanwhile returns."""
+    control.set_sensitive(True)
+    take_lost_focus(control)
+
+
+def scroll_to(box: Gtk.Widget) -> None:
+    """Bring ``box`` into view once its new rows have been given their place."""
+    viewport = box.get_ancestor(Gtk.Viewport)
+    if viewport is None or (clock := viewport.get_frame_clock()) is None:
+        return  # the page is not on screen
+
+    def laid_out(clock) -> None:
+        clock.disconnect(handler)
+        if box.is_ancestor(viewport):
+            viewport.scroll_to(box, None)
+
+    handler = clock.connect_after("layout", laid_out)
 
 
 class RowGroup(Adw.PreferencesGroup):
@@ -364,7 +320,14 @@ def push_page(navigation: Adw.NavigationView, page: Adw.NavigationPage, *, on_cl
     return page
 
 
-def confirm(parent: Gtk.Widget, heading: str, body: str, action_label: str, on_confirm: Callable[[], object], *, destructive: bool = True) -> Adw.AlertDialog:
+def focus_default_answer(dialog: Adw.AlertDialog) -> None:
+    """In a window up to about 450 px wide libadwaita gives the focus to the last answer, which Enter then chooses."""
+    dialog.set_focus(dialog.get_default_widget())
+
+
+def confirm(
+    parent: Gtk.Widget, heading: str, body: str, action_label: str, on_confirm: Callable[[], object], *, destructive: bool = True, on_cancel: Callable[[], object] = lambda: None
+) -> Adw.AlertDialog:
     dialog = Adw.AlertDialog(heading=heading, body=body)
     dialog.set_body_use_markup(False)
     dialog.add_response("cancel", _("Cancel"))
@@ -372,9 +335,54 @@ def confirm(parent: Gtk.Widget, heading: str, body: str, action_label: str, on_c
     dialog.set_response_appearance("confirm", Adw.ResponseAppearance.DESTRUCTIVE if destructive else Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("cancel")
     dialog.set_close_response("cancel")
-    dialog.connect("response", lambda _dialog, response: on_confirm() if response == "confirm" else None)
+    dialog.connect("response", lambda _dialog, response: on_confirm() if response == "confirm" else on_cancel())
+    focus_default_answer(dialog)
     dialog.present(parent)
     return dialog
+
+
+def ask_name(parent: Gtk.Widget, heading: str, body: str, current: str, save: Callable[[str], object]) -> Adw.AlertDialog:
+    """Ask for a new name; Enter saves it. A ``save`` that raises ``OSError`` or ``ValueError`` asks again with what was typed."""
+
+    def answered(_dialog, response: str) -> None:
+        if response != "save":
+            return
+        name = entry.get_text()
+        try:
+            save(name)
+        except (OSError, ValueError):
+            ask_name(parent, heading, _("Could not save the change."), name, save)
+
+    dialog = Adw.AlertDialog(heading=heading, body=body)
+    dialog.set_body_use_markup(False)
+    entry = Gtk.Entry(text=current, activates_default=True)
+    entry.update_property([Gtk.AccessibleProperty.LABEL], [_("Name")])
+    dialog.set_extra_child(entry)
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("save", _("Save"))
+    dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
+    dialog.set_default_response("save")
+    dialog.set_close_response("cancel")
+    dialog.connect("response", answered)
+    dialog.set_focus(entry)  # which selects the current name
+    dialog.present(parent)
+    return dialog
+
+
+def notice(parent: Gtk.Widget, heading: str, body: str) -> None:
+    dialog = Adw.AlertDialog(heading=heading, body=body)
+    dialog.set_body_use_markup(False)
+    dialog.add_response("close", _("Close"))
+    dialog.present(parent)
+
+
+def administrator_sign_in_words() -> str:
+    return _("This sign-in runs as administrator and cannot be stopped here. It ends by itself within five minutes; then you can sign in again.")
+
+
+def server_busy_words() -> tuple[str, str]:
+    """What happened and what to do when the server helper answers ``in_progress``."""
+    return _("Another change to the server is still running."), _("Nothing was changed. Wait a minute and try again.")
 
 
 # Credential prefixes that must never be turned into a QR code: a photo of the
@@ -411,9 +419,8 @@ def qr_code(text: str, *, size: int = 220, description: str = "") -> Gtk.Widget:
                     cr.rectangle(left + (x + quiet) * scale, top + (y + quiet) * scale, scale + 0.5, scale + 0.5)
         cr.fill()
 
-    area = Gtk.DrawingArea(content_width=size, content_height=size, halign=Gtk.Align.CENTER)
+    area = Gtk.DrawingArea(content_width=size, content_height=size, halign=Gtk.Align.CENTER, accessible_role=Gtk.AccessibleRole.IMG)
     area.set_draw_func(draw)
-    area.set_accessible_role(Gtk.AccessibleRole.IMG)
     area.update_property([Gtk.AccessibleProperty.LABEL], [description or _("QR code")])
     area._brp_qr_text = text
     return area

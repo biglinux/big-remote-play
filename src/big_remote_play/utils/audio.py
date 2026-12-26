@@ -28,19 +28,19 @@ Contract (see docs/audio-architecture.md):
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field, replace
 import array
 import json
 import logging
 import math
 import os
-from pathlib import Path
 import re
 import secrets
 import subprocess
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 from big_remote_play.utils.i18n import _
 
@@ -226,9 +226,6 @@ class AudioGraph:
             if source is not None and source.monitor_of == output_name:
                 return source.name
         return None
-
-    def microphones(self) -> list[AudioSource]:
-        return [s for s in self.sources if not s.is_monitor]
 
     def recorded_output(self, stream: AudioStream) -> str:
         """The output whose monitor ``stream`` records, ``""`` for a microphone."""
@@ -872,10 +869,6 @@ class AudioManager:
         """Outputs that may be chosen explicitly, as ``{"id", "name", "description"}``."""
         return [{"id": o.index, "name": o.name, "description": o.description} for o in manual_outputs(self.snapshot(streams=False))]
 
-    def get_default_sink(self) -> str | None:
-        result = self._pactl("get-default-sink")
-        return result.stdout.strip() if result is not None and result.returncode == 0 else None
-
     def set_default_sink(self, sink_name: str) -> bool:
         result = self._pactl("set-default-sink", sink_name)
         return result is not None and result.returncode == 0
@@ -1249,6 +1242,7 @@ class AudioRoutingSession:
         self.restored_level = False  # at least once this session
         self._logged: dict[str, str] = {}
         self._owner_pid = os.getpid()
+        self._saved = ""  # the state as last written
         self._lock = threading.Lock()
 
     # -- persistence -------------------------------------------------------
@@ -1268,12 +1262,17 @@ class AudioRoutingSession:
             "send_microphone": self.send_microphone,
             "send_calls": self.send_calls,
         }
+        text = json.dumps(state)
+        if text == self._saved:
+            return
         try:
-            secure_write_text(str(self.state_path), json.dumps(state))
+            secure_write_text(str(self.state_path), text)
+            self._saved = text
         except OSError as exc:
             _log.warning("Could not record audio session state: %s", exc)
 
     def _clear(self) -> None:
+        self._saved = ""
         try:
             self.state_path.unlink()
         except FileNotFoundError:
@@ -1608,7 +1607,7 @@ class AudioRoutingSession:
             return []
         try:
             family = self.game_family(scope.pid) if scope.pid > 1 else frozenset()
-        except Exception as exc:  # /proc unreadable: names still work
+        except Exception as exc:  # noqa: BLE001 - /proc unreadable: names still work
             _log.warning("[AUDIO] Could not read the game's processes: %s", exc)
             family = frozenset()
         names = {name.casefold() for name in scope.names if len(name) >= 3}
@@ -1636,12 +1635,12 @@ class AudioRoutingSession:
                 moved = True
         if moved:
             graph = self.manager.snapshot() or graph
-        if self.mix_module and not any(graph.recorded_output(c) == CALL_MIX_SINK for c in graph.sunshine_captures()):
-            if self.manager.unload_owned_module(self.mix_module, self.token) or graph.output(CALL_MIX_SINK) is None:
-                self.mix_module = ""
-                self.capture_origins = {}
-                self._save()
-                graph = self.manager.snapshot() or graph
+        recording = any(graph.recorded_output(c) == CALL_MIX_SINK for c in graph.sunshine_captures())
+        if self.mix_module and not recording and (self.manager.unload_owned_module(self.mix_module, self.token) or graph.output(CALL_MIX_SINK) is None):
+            self.mix_module = ""
+            self.capture_origins = {}
+            self._save()
+            graph = self.manager.snapshot() or graph
         return graph
 
     def remember_feeders(self) -> None:
@@ -1686,9 +1685,8 @@ class AudioRoutingSession:
         default = graph.output(graph.default_sink)
         if default is None or default.kind not in (SUNSHINE, LEGACY):
             return  # the person's own choice, or already restored by Sunshine
-        if self.original_sink and graph.output(self.original_sink) is not None:
-            if self.manager.set_default_sink(self.original_sink):
-                _log.info("Restored the audio output Sunshine left on its virtual output.")
+        if self.original_sink and graph.output(self.original_sink) is not None and self.manager.set_default_sink(self.original_sink):
+            _log.info("Restored the audio output Sunshine left on its virtual output.")
 
     def _relink_feeders(self, settle: float) -> None:
         """Reconnect ports Sunshine's exit left linked to nothing, into the default device.
@@ -1755,8 +1753,9 @@ def _is_this_app(pid: int) -> bool:
 class AudioWatcher:
     """Re-check audio when the sound server reports a change.
 
-    Driven by ``pactl subscribe`` events, debounced, with a slow safety check.
-    No polling of application streams.
+    Driven by ``pactl subscribe`` events, debounced. A safety check covers what
+    raises no event, such as a PipeWire link removed by hand: seldom while the
+    events arrive, more often without them.
     """
 
     # Default output changes arrive as "server" events. Of the application
@@ -1767,15 +1766,27 @@ class AudioWatcher:
     STREAMS = frozenset({"sink-input"})
     _EVENT = re.compile(r"^Event '(new|change|remove)' on ([a-z-]+) #")
 
-    def __init__(self, on_change: Callable[[], None], *, debounce: float = 0.4, safety_interval: float = 15.0, spawn: Callable[[], subprocess.Popen] | None = None) -> None:
+    def __init__(
+        self,
+        on_change: Callable[[], None],
+        *,
+        debounce: float = 0.4,
+        safety_interval: float = 60.0,
+        unsubscribed_interval: float = 15.0,
+        resubscribe: float = 2.0,
+        spawn: Callable[[], subprocess.Popen] | None = None,
+    ) -> None:
         self._on_change = on_change
         self._debounce = debounce
         self._safety = safety_interval
+        self._unsubscribed = unsubscribed_interval
+        self._resubscribe = resubscribe
         self._spawn = spawn or (
             lambda: subprocess.Popen(["pactl", "subscribe"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, "LC_ALL": "C"})
         )
         self._stop = threading.Event()
         self._pending = threading.Event()
+        self._lock = threading.Lock()  # of _process with _stop
         self._process: subprocess.Popen | None = None
         self._threads: list[threading.Thread] = []
 
@@ -1786,14 +1797,11 @@ class AudioWatcher:
             thread.start()
             self._threads.append(thread)
 
-    def request(self) -> None:
-        """Check again soon, without waiting for the sound server to report a change."""
-        self._pending.set()
-
     def stop(self) -> None:
-        self._stop.set()
+        with self._lock:
+            self._stop.set()
+            process, self._process = self._process, None
         self._pending.set()
-        process, self._process = self._process, None
         if process is not None and process.poll() is None:
             process.terminate()
             try:
@@ -1802,20 +1810,32 @@ class AudioWatcher:
                 process.kill()
 
     def _read_events(self) -> None:
-        while not self._stop.is_set():
-            try:
-                self._process = self._spawn()
-            except OSError:
-                return  # the safety check still runs
-            stream = self._process.stdout
-            for line in stream if stream is not None else ():
+        delay = self._resubscribe
+        lost = False
+        while True:
+            with self._lock:
                 if self._stop.is_set():
                     return
+                try:
+                    process = self._process = self._spawn()
+                except OSError:
+                    return  # the safety check still runs
+            if lost:
+                self._pending.set()  # what changed in between raised no event here
+            lost = True
+            for line in process.stdout if process.stdout is not None else ():
+                if self._stop.is_set():
+                    return
+                delay = self._resubscribe
                 match = self._EVENT.match(line.strip())
                 if match and (match.group(2) in self.RELEVANT or (match.group(2) in self.STREAMS and match.group(1) != "change")):
                     self._pending.set()
-            if self._stop.wait(2.0):  # the server restarted; subscribe again
+            with self._lock:
+                self._process = None
+            process.poll()
+            if self._stop.wait(delay):  # the sound server restarts, or this computer has none
                 return
+            delay = min(delay * 2, 60.0)
 
     def request_check(self) -> None:
         """Check again soon, as if the sound server had reported a change."""
@@ -1823,7 +1843,7 @@ class AudioWatcher:
 
     def _dispatch(self) -> None:
         while not self._stop.is_set():
-            self._pending.wait(self._safety)
+            self._pending.wait(self._unsubscribed if self._process is None else self._safety)
             if self._stop.is_set():
                 return
             self._stop.wait(self._debounce)  # let a burst of events settle
@@ -1832,5 +1852,5 @@ class AudioWatcher:
                 return
             try:
                 self._on_change()
-            except Exception as exc:  # a failed check must not end the watcher
+            except Exception as exc:  # noqa: BLE001 - a failed check must not end the watcher
                 _log.error("Audio check failed: %s", exc)

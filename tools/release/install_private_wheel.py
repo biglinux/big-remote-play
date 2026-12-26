@@ -10,12 +10,12 @@ current system Python.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path, PurePosixPath
 import os
 import shutil
 import stat
 import tempfile
 import zipfile
+from pathlib import Path, PurePosixPath
 
 _PACKAGE_NAME = "big_remote_play"
 _DIST_INFO_PREFIX = "big_remote_play-"

@@ -9,30 +9,44 @@ values the caller knows (a token it just used).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 import logging
 import re
+from collections.abc import Callable, Iterable
 
 REDACTED = "[REDACTED]"
+
+# ``newPassword``, ``client_secret``, ``X-Auth-Key``: whatever comes before these words.
+_NAME = r"(?:auth[_-]?key|api[_-]?key|password|passwd|secret|token)"
+# A quoted value may miss its last quote where the text was cut.
+_VALUE = r"(?:\"[^\"]*\"|'[^']*'|\"[^\"\n]+|'[^'\n]+|[^\s&\"',;]+)"
+# ``use --auth-key to add a computer``: only the words a sentence goes on with are prose.
+_PROSE = r"(?:to|and|or|is|in|with|for|from|if|when|on|as|at|the|a|an|was|must|cannot|can|requires?|needs?|instead|options?|flags?|values?)"
+_NOT_PROSE = rf"(?!{_PROSE}?[.,:;!?)]*(?:\s|$))"
+# A ``file:`` reference names a path, not the secret, and is kept.
+_NOT_KEPT = r"(?![\"']?file:)"
 
 _PATTERNS: tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...] = (
     # Tailscale keys: tskey-auth-…, tskey-api-…, tskey-client-…, tskey-scim-….
     (re.compile(r"\b(tskey-[a-z]+-)[A-Za-z0-9_-]+"), r"\1" + REDACTED),
     # Headscale keys that carry a recognisable prefix.
     (re.compile(r"\b(hskey-[a-z]+-)[A-Za-z0-9_.-]+"), r"\1" + REDACTED),
-    # HTTP authorization headers, whatever the scheme.
-    (re.compile(r"(?i)\b(authorization\s*[:=]\s*)(?:(token|bearer|basic)\s+)?[^\s\"',;]+"), lambda m: f"{m.group(1)}{(m.group(2) + ' ') if m.group(2) else ''}{REDACTED}"),
-    # JSON members whose value is a credential.
+    # HTTP authorization headers, whatever the scheme, also in a printed dictionary.
     (
-        re.compile(r"(?i)(\"(?:key|secret|token|password|authkey|auth_key|apikey|api_key|access_token|client_secret|refresh_token)\"\s*:\s*\")[^\"]*(\")"),
-        r"\1" + REDACTED + r"\2",
+        re.compile(r"(?i)\b(authorization[\"']?\s*[:=]\s*(?:b?[\"'])?)(?:(token|bearer|basic)\s+)?[^\s\"',;]+"),
+        lambda m: f"{m.group(1)}{(m.group(2) + ' ') if m.group(2) else ''}{REDACTED}",
     ),
-    # key=value / key: value pairs in CLI output, argv or query strings. A
-    # ``file:`` reference names a path, not the secret, and is kept.
+    # JSON or printed dictionary members whose value is a credential.
     (
-        re.compile(r"(?i)\b((?:auth[_-]?key|authkey|api[_-]?key|api[_-]?token|access[_-]?token|client[_-]?secret|password|passwd|secret|token)\s*[=:]\s*)(?!file:)(?!\[REDACTED\])[^\s&\"',;]+"),
-        r"\1" + REDACTED,
+        re.compile(rf"(?i)(([\"'])(?:key|[\w-]*{_NAME})\2\s*:\s*([\"']))(?:\\.|(?!\3).)*(\3?)"),
+        r"\1" + REDACTED + r"\4",
     ),
+    # key=value / key: value pairs in CLI output, argv or query strings.
+    (re.compile(rf"(?i)(?<![\w-])([\w-]*{_NAME}\s*[=:]\s*){_NOT_KEPT}(?!\[REDACTED\]){_VALUE}"), r"\1" + REDACTED),
+    # ``--auth-key VALUE``, also as two items of a printed argument list.
+    # A run of hyphens is one option, tried once.
+    (re.compile(rf"(?i)((?<![\w-])--(?:[\w-]*{_NAME})(?:[\"']?,)?[ \t]+)(?![\"']?-){_NOT_KEPT}{_NOT_PROSE}{_VALUE}"), r"\1" + REDACTED),
+    # ``https://user:password@host``; an ``@`` after the host is part of the path.
+    (re.compile(r"\b(\w+://)[^/?#\s\"'<>]+@"), r"\1" + REDACTED + "@"),
 )
 
 
@@ -64,7 +78,7 @@ class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
-        except Exception:  # a malformed record must not break logging
+        except Exception:  # noqa: BLE001 - a malformed record must not break logging
             message = str(record.msg)
         record.msg = redact(message)
         record.args = None

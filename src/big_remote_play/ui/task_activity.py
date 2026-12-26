@@ -18,13 +18,13 @@ The words live in ``activity_text``; logic only compares ``Activity`` values.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from enum import Enum
+from enum import StrEnum
 
 from big_remote_play.private_network.models import ConnectionState, ProviderStatus
 from big_remote_play.utils.i18n import _
 
 
-class Activity(str, Enum):
+class Activity(StrEnum):
     CHECKING = "checking"  # nothing read yet
     STARTING = "starting"  # Big Remote Play is starting sharing
     CONNECTING = "connecting"  # a connection is being made
@@ -105,9 +105,9 @@ def pill_class(activity: Activity) -> str:
 
 
 __all__ = [
-    "Activity",
     "TRANSITION_STARTING",
     "TRANSITION_STOPPING",
+    "Activity",
     "activity_text",
     "connect_activity",
     "network_activity",

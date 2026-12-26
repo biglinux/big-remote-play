@@ -9,7 +9,7 @@ What the other device can choose in Moonlight besides the games, how each entry 
 | **Desktop** | The shared screen, at the quality chosen on the other device | Any Sunshine (always offered) |
 | **Desktop Low** | The same screen with a bitrate ceiling (1.5, 3, 5 or 8 Mbit/s; 3 by default) for slow or mobile connections | Sunshine that reads `max-bitrate` per entry |
 | **Steam Big Picture** | Opens Steam's TV interface when the stream starts and closes it when the stream ends | Steam installed (native or Flatpak) |
-| **01 - Monitor**, **02 - Monitor**, … | One entry per connected screen; the numbers are the ones **Identify screens** shows on each monitor | Sunshine that reads `output-name` per entry, and two or more screens |
+| **01 - Monitor**, **02 - Monitor**, … | One entry per connected screen; the numbers are the ones **Identify monitors** shows on each monitor | Sunshine that reads `output-name` per entry, and two or more screens |
 
 They are chosen in **Share → Preferences → Game Library → Moonlight Entries**. All are on by default; each switch says in words why it cannot be used (Steam not installed, one screen only, a Sunshine without per-entry settings). The **One entry per screen** row lists every entry with the screen's real name and connector, for example *01 - Monitor: LG ULTRAWIDE (DP-1)*.
 

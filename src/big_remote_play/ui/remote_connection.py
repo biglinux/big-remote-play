@@ -14,15 +14,15 @@ was left, or for a card whose switch is still working, are dropped.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.private_network.cards import CardSummary
 from big_remote_play.private_network.device_list import SimpleState
@@ -31,12 +31,12 @@ from big_remote_play.private_network.plan import ConnectionPlan, PlanKind
 from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import action_row, icon_tile, intro
+from .components import action_row, icon_tile, intro, on_removed, weakly
 
 if TYPE_CHECKING:
     from big_remote_play.private_network.service import PrivateNetworkService
 
-from .network_common import PROVIDER_ICONS, Worker
+from .network_common import PROVIDER_ICONS, Worker, take_lost_focus
 from .provider_page import method_summary, method_tag, state_badge, state_text
 
 METHOD_ORDER = (ProviderId.TAILSCALE, ProviderId.ZEROTIER, ProviderId.HEADSCALE)
@@ -95,7 +95,7 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
 
     REFRESH_SECONDS = 10
 
-    def __init__(self, main_window, *, service_factory: "Callable[[], PrivateNetworkService] | None" = None) -> None:
+    def __init__(self, main_window, *, service_factory: Callable[[], PrivateNetworkService] | None = None) -> None:
         super().__init__(vexpand=True)
         from big_remote_play.private_network.service import default_service
 
@@ -110,7 +110,7 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
         self._render()
         self.connect("map", lambda *_args: self._on_map())
         self.connect("unmap", lambda *_args: self._stop_timer())
-        self.connect("unrealize", lambda *_args: self._close_workers())
+        on_removed(self, weakly(self._close_workers))
 
     # ── layout ──────────────────────────────────────────────────────────────
     def _build(self) -> None:
@@ -192,7 +192,10 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
         summary = self._summaries.get(provider)
         if provider is ProviderId.HEADSCALE and summary is not None and summary.setup_incomplete:
             return self.main_window.open_provider(provider.value, view="setup")
-        return self.main_window.open_provider(provider.value)
+        page = self.main_window.open_provider(provider.value)
+        if self.cards[provider].problem:
+            page.show_failed_action(self.cards[provider].problem == "connect")
+        return page
 
     # ── the switch ─────────────────────────────────────────────────────────
     def switch(self, provider: ProviderId, wanted: bool) -> None:
@@ -201,6 +204,7 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
         summary = self._summaries.get(provider)
         if summary is None:
             card.settle(None)
+            self.refresh()
             return
         if not wanted:
             if provider is ProviderId.ZEROTIER and summary.more_networks:
@@ -212,8 +216,8 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
                     _("Every ZeroTier network on this computer will disconnect. Saved network memberships are kept."),
                     _("Turn off"),
                     lambda: self._run(provider, False),
+                    on_cancel=lambda: card.settle(summary),
                 )
-                card.on_cancel = lambda: card.settle(summary)
                 return
             self._run(provider, False)
             return
@@ -305,7 +309,6 @@ class ProviderCard(Gtk.Box):
         self.state: SimpleState | None = None
         self.busy = False
         self.problem = ""
-        self.on_cancel: Callable[[], object] | None = None
         self._on_switch = on_switch
         self._syncing = False
         self.add_css_class("card")
@@ -388,11 +391,6 @@ class ProviderCard(Gtk.Box):
             label.add_css_class(css)
         return label
 
-    # Older tests and callers look for these names.
-    @property
-    def open_button(self) -> Gtk.Button:
-        return self.body
-
     # ── the switch ─────────────────────────────────────────────────────────
     def _on_state_set(self, _switch, wanted: bool) -> bool:
         if self._syncing:
@@ -428,11 +426,11 @@ class ProviderCard(Gtk.Box):
     def settle(self, summary: CardSummary | None, *, problem: str = "") -> None:
         """End of a switch action (or a cancelled one): show what is true now."""
         self.busy = False
-        self.on_cancel = None
         self.problem = problem
-        self.switch.set_sensitive(True)
         self.spinner.set_visible(False)
         self.set_summary(summary if summary is not None else self.summary)
+        for part in (self.switch, self.body):  # an unknown state leaves the switch off
+            take_lost_focus(part)
 
     # ── content ────────────────────────────────────────────────────────────
     def set_summary(self, summary: CardSummary | None, *, failed: bool = False) -> None:
@@ -453,6 +451,8 @@ class ProviderCard(Gtk.Box):
             self._describe(label.get_label())
             return
         self.state = summary.state
+        if self.problem and summary.switch_on == (self.problem == "connect"):
+            self.problem = ""  # it came to be after all
         self.switch.set_sensitive(True)
         self._set_switch(summary.switch_on)
         word = _("Setup incomplete") if summary.setup_incomplete else state_text(summary.state)

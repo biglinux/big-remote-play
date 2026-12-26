@@ -21,7 +21,7 @@ make test
 make release-check
 ```
 
-`make test` uses a private Xvfb display and a D-Bus session, and keeps pytest's temporary tree under `$HOME/.cache/big-remote-play/pytest` (override with `TEST_TMPDIR=`): the launcher tests execute a staged copy of `usr/bin/big-remote-play`, which a `noexec` `/tmp` refuses. Its external service adapters are replaced; it must not modify a live desktop's VPN or firewall. Tests cover task navigation, first passive discovery, selection, settings ownership, code validation, custom ports, cancellation and file safety. The package source must not contain runtime caches or nested review bundles.
+`make test` uses a private Xvfb display and a D-Bus session, and keeps pytest's temporary tree under `$HOME/.cache/big-remote-play/pytest` (override with `TEST_TMPDIR=`): the launcher tests execute a staged copy of `usr/bin/big-remote-play`, which a `noexec` `/tmp` refuses. It runs the test files twelve at a time, since a test window stays in memory until its process ends and one process for all of them runs out of what GLib can count. Its external service adapters are replaced; it must not modify a live desktop's VPN or firewall. Tests cover task navigation, first passive discovery, selection, settings ownership, code validation, custom ports, cancellation and file safety. The package source must not contain runtime caches or nested review bundles.
 
 ## Visual matrix
 

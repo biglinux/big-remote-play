@@ -12,10 +12,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from big_remote_play.private_network import devices
 from big_remote_play.private_network.devices import NAME_LIMIT, DevicePreferences
-from big_remote_play.private_network.diagnostics import NetworkFacts
-from big_remote_play.private_network.history import SessionHistory
-from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus, Recovery as R
+from big_remote_play.private_network.diagnostics import NetworkFacts, local_network_facts
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import PeerDevice, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.private_network.models import Recovery as R
 from big_remote_play.private_network.plan import PlanKind, plan_connection
 from big_remote_play.private_network.service import OfflinePrivateNetworkService
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager, suggested_up_settings
@@ -151,13 +154,39 @@ def test_turn_on_accepts_the_suggestion_that_repeats_our_timeout():
     assert runner.calls[1] == ["tailscale", "up", "--timeout=30s", "--login-server=https://hs.example.test"]
 
 
-def test_suggested_settings_parser():
-    assert suggested_up_settings("\ttailscale up --timeout=30s --ssh") == ["--ssh"]
-    assert suggested_up_settings("\ttailscale up --timeout=30s; --ssh") is None
-    assert suggested_up_settings("\ttailscale up --timeout=x --ssh") is None
-    assert suggested_up_settings("no suggestion here") == []
-    assert suggested_up_settings("\ttailscale up --ssh --hostname=game-pc") == ["--ssh", "--hostname=game-pc"]
-    assert suggested_up_settings("\ttailscale up --hostname='unterminated") is None
+@pytest.mark.parametrize(
+    "command,settings",
+    [
+        ("tailscale up --timeout=30s --ssh", ["--ssh"]),
+        ("tailscale up --timeout=30s; --ssh", None),
+        ("tailscale up --timeout=x --ssh", None),
+        ("no suggestion here", []),
+        ("tailscale up --ssh --hostname=game-pc", ["--ssh", "--hostname=game-pc"]),
+        ("tailscale up --hostname='unterminated", None),
+    ],
+)
+def test_suggested_settings_parser(command, settings):
+    assert suggested_up_settings(NON_DEFAULT.replace("tailscale up --login-server=https://hs.example.test --operator=player", command)) == settings
+
+
+VERSIONS = 'Warning: client version "1.102.0" != tailscaled server version "1.100.0"\n'
+
+
+@pytest.mark.parametrize(
+    "output,run",
+    [
+        (VERSIONS + NON_DEFAULT, True),
+        ("backend error: denied\n" + NON_DEFAULT, False),
+        (VERSIONS + "backend error: denied\n" + NON_DEFAULT, False),
+        (NON_DEFAULT + "backend error: denied\n", False),
+        ("x requires mentioning all\n\ttailscale up --ssh\n", False),
+        ("Success.\n" + NON_DEFAULT, False),
+    ],
+)
+def test_turn_on_trusts_only_the_clients_own_refusal(output, run):
+    runner = Scripted(CommandResult(1, "", output), CommandResult(0))
+    manager(runner).resume_tailscale()
+    assert len([call for call in runner.calls if call[1] == "up"]) == (2 if run else 1)
 
 
 class ServiceClock:
@@ -171,7 +200,10 @@ class ServiceClock:
         self.now += seconds
 
 
-def starting_service(*, zerotier_reads=(), tailscale_reads=(), start=CommandResult(0)):
+SUCCEEDED = CommandResult(0)
+
+
+def starting_service(*, zerotier_reads=(), tailscale_reads=(), start=SUCCEEDED):
     """A service whose clients answer with ``*_reads`` in turn (the last repeats)."""
     from big_remote_play.utils.vpn_accounts import ZeroTierNode
 
@@ -232,6 +264,8 @@ def test_internet_check_reads_only_local_interfaces():
     service = OfflinePrivateNetworkService()
     service._network_facts = lambda: NetworkFacts()
     assert not service.internet_available()
+    service._network_facts = lambda: local_network_facts(lambda *_args, **_kwargs: (_ for _ in ()).throw(FileNotFoundError("ip")))
+    assert service.internet_available()  # not read is not offline
     service._network_facts = lambda: NetworkFacts(ipv6_global=("2001:db8::1",))
     assert service.internet_available()
 
@@ -258,6 +292,14 @@ def test_device_names_and_favourites_are_private_and_allowlisted(tmp_path):
         prefs.rename("--option", "x")
 
 
+def test_a_new_name_replaces_the_oldest_when_the_list_is_full(tmp_path, monkeypatch):
+    monkeypatch.setattr(devices, "MAX_DEVICES", 2)
+    prefs = DevicePreferences(tmp_path / "devices.json")
+    for number in range(3):
+        prefs.rename(f"100.64.0.{number}", f"PC {number}")
+    assert [preference.name for preference in prefs.all().values()] == ["PC 1", "PC 2"]
+
+
 def test_a_damaged_preferences_file_is_ignored_not_trusted(tmp_path):
     path = tmp_path / "devices.json"
     path.write_text(json.dumps({"devices": {"ok": {"name": "PC", "favorite": True}, "bad key": {"name": "x"}, "x": "not a dict", "y": {"favorite": "yes"}}}))
@@ -268,17 +310,8 @@ def test_a_damaged_preferences_file_is_ignored_not_trusted(tmp_path):
     assert DevicePreferences(path).all() == {}
 
 
-def test_removing_a_recent_connection_removes_only_that_computer(tmp_path):
-    history = SessionHistory(tmp_path / "s.json")
-    for address in ("100.64.0.2", "100.64.0.9", "100.64.0.2"):
-        history.finish(history.start(host_name="pc", host_address=address, port=47989, provider="tailscale"))
-    assert history.forget_host("100.64.0.2", 47989) == 2
-    assert [r.host_address for r in history.sessions()] == ["100.64.0.9"]
-    assert history.recent_hosts()[0].last_connected is not None
-
-
 def test_turn_on_without_operator_rights_asks_once_to_become_operator(monkeypatch):
-    """Seen for real: `tailscale up` answers "Access denied: checkprefs access denied"."""
+    """`tailscale up` answers "Access denied: checkprefs access denied"."""
     monkeypatch.setattr("big_remote_play.utils.vpn_accounts.getpass.getuser", lambda: "player")
     denied = CommandResult(1, "", "Access denied: checkprefs access denied\n\nUse 'sudo tailscale up --timeout=30s'.")
     runner = Scripted(denied, CommandResult(0), CommandResult(0))

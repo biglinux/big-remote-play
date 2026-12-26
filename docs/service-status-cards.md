@@ -32,7 +32,19 @@ navigation (Home · Streaming · Secure connection), as in AshyWall's sidebar.
 - The sidebar keeps the cards in one column. When the window is compact the
   sidebar becomes its own page and the same column fills its width.
 
-Activating Sunshine or Moonlight opens its component controls. Activating a
+Activating Sunshine or Moonlight opens its component controls
+(`ui/streaming_service_dialog.py`): Sunshine is started and stopped as Share
+does it, so the pin of its certificate and its settings are the same. The
+dialog waits for the real end of the action and tells it. Stopping also stops
+the user unit, or systemd would start Sunshine again after a forced end.
+**Start with the session** appears only when Sunshine's own user unit is
+installed, and never in the Flatpak. It enables that unit and adds
+`~/.config/systemd/user/<unit>.d/big-remote-play.conf`, so the session starts
+Sunshine with Share's settings, paired devices and certificate, and its log
+goes to the file the app reads; **Stop starting with the session** disables the
+unit and removes that file. A unit enabled outside the app, without that file,
+shows both: one takes Share's settings, the other turns the unit off.
+**Clear Everything** also disables the unit and removes the file. Activating a
 network card opens that method's page in **Connect your devices**
 (**Devices | Advanced**), which remembers Share or Connect and offers **Back
 to Share** or **Back to Connect** once the method works. Sign-in, approval

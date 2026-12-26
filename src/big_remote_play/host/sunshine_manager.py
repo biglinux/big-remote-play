@@ -1,19 +1,25 @@
-import logging
-import subprocess, signal, os
 import base64
 import hashlib
 import http.client
 import json
+import logging
+import os
 import re
+import select
+import signal
 import socket
 import ssl
+import subprocess
+import threading
 import time
-import urllib.parse
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
 from typing import NamedTuple
+
 from big_remote_play import paths
-from big_remote_play.integration_contracts import sunshine_web_ui_port
+from big_remote_play.host.controllers import tail
+from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, SUNSHINE_SERVICE_UNITS, sunshine_web_ui_port
+from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secure_io import secure_write_text
 
@@ -44,10 +50,12 @@ class PinResult(NamedTuple):
 
 
 # Sunshine config web server. 127.0.0.1 avoids IPv6 (::1) quirks when Sunshine
-# binds 0.0.0.0. TLS uses a self-signed cert verified via trust-on-first-use
-# fingerprint pinning (see _api_request), not a CA chain.
+# binds 0.0.0.0, and a name would be decided by /etc/hosts. The self-signed
+# certificate is checked by its fingerprint (see _trust_fingerprint).
 API_HOST = "127.0.0.1"
-API_PORT = 47990
+BASE_PORTS = range(1024 - 5, 65535 - 21 + 1)  # what Sunshine accepts as port: its others are counted from it
+# In quotes or not. Sunshine reads hexadecimal digits in pairs and drops an odd one.
+_PORT_NUMBER = re.compile(r"(?P<quote>\"?)(?:0x(?P<hex>(?:[0-9A-Fa-f]{2}){1,4})|(?P<decimal>[0-9]{1,9}))(?P=quote)")
 
 
 def sunshine_executable() -> str | None:
@@ -84,6 +92,59 @@ def _is_live_sunshine(pid: int) -> bool:
     return _process_name(pid) == "sunshine" and not _is_zombie(pid)
 
 
+def _own_sunshine_pids() -> list[int]:
+    """This user's running Sunshine processes, never those of someone else logged in here.
+
+    ``pgrep`` also lists exited processes nobody collected (zombies), which
+    must not block a new start.
+    """
+    try:
+        result = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, text=True, timeout=5, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if result.returncode != 0:
+        return []
+    return [int(pid) for pid in (result.stdout or "").split() if pid.isdigit() and _is_live_sunshine(int(pid))]
+
+
+def _stop_sunshine_unit() -> None:
+    """Ask systemd to stop a Sunshine it started, which it would start again if it were killed.
+
+    With no such unit, or none running, nothing happens.
+    """
+    try:
+        subprocess.run(["systemctl", "--user", "stop", *SUNSHINE_SERVICE_UNITS], capture_output=True, timeout=STOP_GRACE_SECONDS, check=False)
+    except (OSError, subprocess.SubprocessError) as error:
+        _log.warning("systemd was not asked to stop Sunshine: %s", error)
+
+
+def end_sunshine_process(pid: int, grace: float | None = None) -> bool:
+    """End one Sunshine and wait for its exit: TERM, then KILL after ``grace``.
+
+    The kernel's handle for the process is taken before its name is checked,
+    so a signal never reaches another program that got the same PID.
+    """
+    try:
+        handle = os.pidfd_open(pid)
+    except OSError:
+        return not _is_live_sunshine(pid)
+    try:
+        if not _is_live_sunshine(pid):
+            return True
+        for signum, seconds in ((signal.SIGTERM, STOP_GRACE_SECONDS if grace is None else grace), (signal.SIGKILL, 5.0)):
+            signal.pidfd_send_signal(handle, signum)
+            if select.select([handle], [], [], seconds)[0]:
+                return True
+        return False
+    except ProcessLookupError:
+        return True
+    except OSError as error:
+        _log.error("Sunshine (PID %d) could not be stopped: %s", pid, error)
+        return False
+    finally:
+        os.close(handle)
+
+
 # Sunshine restores the default output it switched to its own virtual sink only
 # when it exits normally, so it gets time to finish before being killed.
 STOP_GRACE_SECONDS = 10.0
@@ -93,6 +154,19 @@ STOP_GRACE_SECONDS = 10.0
 STARTUP_PROBE_SECONDS = 10.0
 STARTUP_PROBE_INTERVAL = 0.1
 
+
+# Sunshine's output is kept across starts, up to this size.
+LOG_LIMIT = 5 * 1024 * 1024
+
+# Sunshine's own files, with the names it uses when an option is not set.
+DATA_FILES = {
+    "file_apps": "apps.json",
+    "file_state": "sunshine_state.json",
+    "log_path": "sunshine.log",
+    "pkey": "credentials/cakey.pem",
+    "cert": "credentials/cacert.pem",
+}
+_PEM_CERTIFICATE = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", re.DOTALL)
 
 PIN_CHOOSE = 300
 # Seconds Sunshine may take to answer a PIN (it waits for the device's check).
@@ -113,33 +187,50 @@ def game_window_screen() -> tuple[bool, str | None]:
     return True, socket or None
 
 
+def _said_yes(answer: bytes) -> bool:
+    """Whether Sunshine did what it was asked; versions that used Boost wrote the ``status`` as text."""
+    try:
+        status = json.loads(answer).get("status")
+    except (ValueError, AttributeError):
+        return False
+    return status is True or status == "true"
+
+
+_apps_file_lock = threading.Lock()  # the library and a start of sharing both edit it
+
+
 class SunshineHost:
     def __init__(self, cdir: Path | None = None):
         self.config_dir = cdir or paths.SUNSHINE_CONFIG_DIR
         self.config_dir.mkdir(parents=True, exist_ok=True)
-        # TOFU store for Sunshine's self-signed API certificate fingerprint.
+        # Fingerprint of the certificate that is trusted as Sunshine's.
         self.cert_fp_file = self.config_dir / "sunshine_cert.sha256"
         self.process = None
         self.pid = None
+        # Fingerprint of the certificate Sunshine answered the last request with, when it is not trusted.
+        self.refused_certificate = ""
+        self.refused_is_foreign = False  # and whether this user's Sunshine keeps another one in its folder
 
     def _config_value(self, key: str, default: str) -> str:
+        """An option as Sunshine reads it: it takes the file's bytes as they are, UTF-8 or not."""
         try:
-            for line in (self.config_dir / "sunshine.conf").read_text().splitlines():
-                if line.lstrip().startswith("#") or "=" not in line:
-                    continue
-                name, value = line.split("=", 1)
-                if name.strip() == key:
-                    return value.strip()
+            return sunshine_conf.values(sunshine_conf.read(self.config_dir / "sunshine.conf", errors="surrogateescape")).get(key, default)
         except OSError:
-            pass
-        return default
+            return default
+
+    @property
+    def base_port(self) -> int:
+        """The port Sunshine counts its others from; its default when the file has no number it accepts.
+
+        Not ``int()`` alone, which takes the space before a comment: for Sunshine that space spoils the number.
+        """
+        number = _PORT_NUMBER.fullmatch(self._config_value("port", ""))
+        port = 0 if number is None else int(number["hex"], 16) if number["hex"] else int(number["decimal"])
+        return port if port in BASE_PORTS else SUNSHINE_DEFAULT_BASE_PORT
 
     @property
     def api_port(self) -> int:
-        try:
-            return sunshine_web_ui_port(int(self._config_value("port", "47989")))
-        except ValueError:
-            return API_PORT
+        return sunshine_web_ui_port(self.base_port)
 
     @property
     def web_ui_url(self) -> str:
@@ -155,19 +246,20 @@ class SunshineHost:
 
     def _wait_for_startup(self) -> int | None:
         """Return an early exit code, or None once ready/still starting."""
+        process = self.process  # is_running() in another thread forgets one that exited
+        if process is None:
+            return 1
         deadline = time.monotonic() + STARTUP_PROBE_SECONDS
         while time.monotonic() < deadline:
-            if self.process is None:
-                return 1
-            exit_code = self.process.poll()
+            exit_code = process.poll()
             if exit_code is not None:
                 return exit_code
             if self._api_is_reachable():
                 # Close-to-ready crashes still win over the successful socket
                 # probe when both happen in the same iteration.
-                return self.process.poll()
+                return process.poll()
             time.sleep(STARTUP_PROBE_INTERVAL)
-        return self.process.poll() if self.process is not None else 1
+        return process.poll()
 
     @staticmethod
     def sunshine_data_dir() -> Path:
@@ -175,31 +267,35 @@ class SunshineHost:
 
         Sunshine uses its own data directory (``$XDG_CONFIG_HOME/sunshine``)
         for relative ``file_apps``, ``file_state`` and similar paths, not the
-        directory of the configuration file it was started with. Seen for
-        real: with ``file_apps = apps.json`` the apps offered to devices came
-        from ``~/.config/sunshine/apps.json``.
+        directory of the configuration file it was started with: with
+        ``file_apps = apps.json`` the apps offered to devices come from
+        ``~/.config/sunshine/apps.json``.
         """
         root = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
         return Path(root) / "sunshine"
 
+    def data_file(self, option: str) -> Path:
+        """The file Sunshine uses for one of :data:`DATA_FILES` or ``credentials_file``."""
+        name = self._config_value(option, "")
+        if not name and option == "credentials_file":
+            return self.data_file("file_state")
+        file = Path(name or DATA_FILES[option]).expanduser()
+        return file if file.is_absolute() else self.sunshine_data_dir() / file
+
     def apps_file(self) -> Path:
         """The app library Sunshine really serves."""
-        app_file = Path(self._config_value("file_apps", "apps.json")).expanduser()
-        return app_file if app_file.is_absolute() else self.sunshine_data_dir() / app_file
+        return self.data_file("file_apps")
 
     def ensure_desktop_app(self) -> bool:
         """Add Desktop without erasing the user's apps, environment or path."""
-        app_file = self.apps_file()
-        try:
-            data = json.loads(app_file.read_text()) if app_file.exists() else {"env": {}, "apps": []}
-            if not isinstance(data, dict) or not isinstance(data.get("apps"), list):
+
+        def add(apps: list) -> bool:
+            if any(isinstance(app, dict) and app.get("name") == "Desktop" for app in apps):
                 return False
-            if not any(isinstance(app, dict) and app.get("name") == "Desktop" for app in data["apps"]):
-                data["apps"].append({"name": "Desktop", "cmd": ""})
-                secure_write_text(str(app_file), json.dumps(data, indent=2))
+            apps.append({"name": "Desktop", "cmd": ""})
             return True
-        except (OSError, ValueError):
-            return False
+
+        return self.edit_apps_file(add)
 
     def read_apps_file(self) -> list[dict] | None:
         """The apps in the library file; ``None`` when it cannot be read as one."""
@@ -219,15 +315,16 @@ class SunshineHost:
         that is not a valid library is never replaced.
         """
         app_file = self.apps_file()
-        try:
-            data = json.loads(app_file.read_text(encoding="utf-8")) if app_file.exists() else {"env": {}, "apps": []}
-            if not isinstance(data, dict) or not isinstance(data.get("apps"), list):
+        with _apps_file_lock:
+            try:
+                data = json.loads(app_file.read_text(encoding="utf-8")) if app_file.exists() else {"env": {}, "apps": []}
+                if not isinstance(data, dict) or not isinstance(data.get("apps"), list):
+                    return False
+                if change(data["apps"]):
+                    secure_write_text(str(app_file), json.dumps(data, indent=2), durable=True)
+                return True
+            except (OSError, ValueError):
                 return False
-            if change(data["apps"]):
-                secure_write_text(str(app_file), json.dumps(data, indent=2))
-            return True
-        except (OSError, ValueError):
-            return False
 
     def start(self, *, wayland_display: str | None = None, **kwargs):
         """Start Sunshine; ``wayland_display`` makes it see only that compositor.
@@ -255,6 +352,10 @@ class SunshineHost:
         sc = sunshine_executable()
         if not sc:
             return False, _("Sunshine executable not found")
+        _stop_sunshine_unit()  # one that waits to start would take the port later
+        if self._api_is_reachable():
+            # No Sunshine of this user runs, so what answers is another program or another person's Sunshine.
+            return False, _("Another program on this computer already uses port {port}, which Sunshine needs. Close it, then start sharing again.").format(port=self.api_port)
         try:
             config_file = self.config_dir / "sunshine.conf"
             # Prepare environment
@@ -290,9 +391,11 @@ class SunshineHost:
 
             # Start process redirecting logs to file
             log_path = self.config_dir / "sunshine.log"
-            self.log_file = open(log_path, "a")
+            if log_path.exists() and log_path.stat().st_size > LOG_LIMIT:
+                log_path.unlink()  # a new file, not a shorter one, tells its readers to start again
+            self.log_file = open(log_path, "a", encoding="utf-8")  # noqa: SIM115 - Sunshine writes to it for as long as it runs
 
-            self.process = subprocess.Popen(
+            process = self.process = subprocess.Popen(
                 cmd,
                 text=True,
                 stdout=self.log_file,
@@ -302,7 +405,11 @@ class SunshineHost:
                 start_new_session=True,  # Create new group ID
             )
 
-            self.pid = self.process.pid
+            self.pid = process.pid
+            if wayland_display:
+                from big_remote_play.host.window_capture import record_private_sunshine
+
+                record_private_sunshine(process.pid, wayland_display)
 
             # Encoder/capture validation may fail a few seconds after exec.
             # Prefer API readiness, otherwise keep watching for a bounded time.
@@ -310,18 +417,8 @@ class SunshineHost:
             if exit_code is not None:
                 self.log_file.flush()
                 # Try to read the error from the log
-                error_detail = ""
-                try:
-                    with open(log_path, "r") as f:
-                        lines = f.readlines()
-                        if lines:
-                            # Look for shared library errors in the last 10 lines
-                            for line in lines[-10:]:
-                                if "error while loading shared libraries" in line or "symbol lookup error" in line:
-                                    error_detail = line.strip()
-                                    break
-                except Exception:
-                    pass
+                last_lines = tail(log_path).splitlines()[-10:]
+                error_detail = next((line.strip() for line in last_lines if "error while loading shared libraries" in line or "symbol lookup error" in line), "")
 
                 self.log_file.write(_("Sunshine failed to start (exit code {code}).\n").format(code=exit_code))
                 if error_detail:
@@ -335,257 +432,208 @@ class SunshineHost:
                 self.pid = None
                 return False, error_detail if error_detail else _("Exit code {code}").format(code=exit_code)
 
-            # Save PID
-            pid_file = self.config_dir / "sunshine.pid"
-            with open(pid_file, "w") as f:
-                f.write(str(self.pid))
-
-            _log.info("Sunshine started (PID: %s)", self.pid)
+            (self.config_dir / "sunshine.pid").write_text(str(process.pid), encoding="utf-8")
+            _log.info("Sunshine started (PID: %s)", process.pid)
             return True, None
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - told to the person as the reason sharing did not start
             _log.error("Error starting Sunshine: %s", e)
             return False, str(e)  # Return tuple (success, error_message)
 
     def stop(self) -> bool:
-        """Stops the Sunshine server this object started.
+        """Stop this user's Sunshine and wait until it has exited; False when it did not.
 
-        Kills by tracked process group first, then the PID file. Falls back to a
-        name-*exact* pkill ONLY when we hold no handle on the instance, so we
-        never take down an unrelated `sunshine` process the app didn't spawn.
+        The server this object started comes first, then the one of the PID
+        file. Only when neither exists is a Sunshine looked for by its name.
         """
-        if not self.is_running():
+        _stop_sunshine_unit()
+        pids = self._running_pids()
+        if not pids:
             _log.info("Sunshine is not running")
-            return False
-
-        killed_tracked = False
-        try:
-            if self.process:
-                try:
-                    pgid = os.getpgid(self.process.pid)
-                    os.killpg(pgid, signal.SIGTERM)
-                    try:
-                        self.process.wait(timeout=STOP_GRACE_SECONDS)
-                    except subprocess.TimeoutExpired:
-                        os.killpg(pgid, signal.SIGKILL)
-                        # Collect the exit status, or the process stays a zombie.
-                        self.process.wait(timeout=5)
-                    killed_tracked = True
-                except Exception:
-                    try:
-                        self.process.terminate()
-                        killed_tracked = True
-                    except Exception:
-                        pass
-            else:
-                pid_file = self.config_dir / "sunshine.pid"
-                if pid_file.exists():
-                    try:
-                        with open(pid_file, "r") as f:
-                            pid = int(f.read().strip())
-                        os.kill(pid, signal.SIGTERM)
-                        killed_tracked = True
-                    except Exception:
-                        pass
-
-            # Name-scoped fallback only when we could not target our own instance.
-            if not killed_tracked:
-                subprocess.run(["pkill", "-x", "sunshine"], stderr=subprocess.DEVNULL, timeout=10)
-
-            # Close log
-            if hasattr(self, "log_file"):
-                try:
-                    self.log_file.close()
-                except Exception:
-                    pass
-                del self.log_file
-
-            pid_file = self.config_dir / "sunshine.pid"
-            if pid_file.exists():
-                pid_file.unlink()
-
-            self.process = None
-            self.pid = None
             return True
-        except Exception:
-            if not killed_tracked:
-                subprocess.run(["pkill", "-9", "-x", "sunshine"], stderr=subprocess.DEVNULL, timeout=10)
+        process = self.process
+        if process is not None:
+            stopped = self._stop_child(process)
+        else:
+            ended = [end_sunshine_process(pid) for pid in pids]
+            stopped = all(ended)
+        if not stopped:
             return False
+        if hasattr(self, "log_file"):
+            self.log_file.close()
+            del self.log_file
+        (self.config_dir / "sunshine.pid").unlink(missing_ok=True)
+        self.process = None
+        self.pid = None
+        return True
+
+    @staticmethod
+    def _stop_child(process: subprocess.Popen) -> bool:
+        """End the server this object started, with its whole process group, and collect it."""
+        for signum, seconds in ((signal.SIGTERM, STOP_GRACE_SECONDS), (signal.SIGKILL, 5.0)):
+            try:
+                os.killpg(process.pid, signum)  # start_new_session made it the group's leader
+                process.wait(timeout=seconds)
+                return True
+            except ProcessLookupError:
+                return process.poll() is not None
+            except subprocess.TimeoutExpired:
+                continue
+            except OSError as error:
+                _log.error("Sunshine could not be stopped: %s", error)
+                return False
+        return False
 
     def restart(self) -> tuple[bool, str | None]:
         """Stop then start the server; returns start()'s (ok, error) result."""
-        self.stop()
+        if not self.stop():
+            return False, _("{name} could not be stopped.").format(name="Sunshine")
         return self.start()
 
     def is_running(self) -> bool:
-        """Checks if Sunshine is running"""
-        # Check process directly
-        if self.process and self.process.poll() is None:
-            return True
+        """Whether a Sunshine of this user is running."""
+        return bool(self._running_pids())
 
-        # Check PID file
+    def _running_pids(self) -> list[int]:
+        """The Sunshine this object started, else the one of the PID file, else this user's others."""
+        process = self.process
+        if process is not None:
+            if process.poll() is None:
+                return [process.pid]
+            # It exited: the kernel may give its PID to another program.
+            self.process = None
+            self.pid = None
         pid_file = self.config_dir / "sunshine.pid"
-        if pid_file.exists():
-            try:
-                with open(pid_file, "r") as f:
-                    pid = int(f.read().strip())
-
-                # The PID must still be a Sunshine process: after Sunshine
-                # exits, the kernel can hand the same PID to anything else.
-                os.kill(pid, 0)
-                if _is_live_sunshine(pid):
-                    return True
-                pid_file.unlink()
-
-            except (OSError, ValueError):
-                # Process does not exist, clear PID file
-                pid_file.unlink()
-                return False
-
-        # Check via pgrep. It also lists exited processes nobody collected
-        # (zombies), which must not block a new start.
         try:
-            result = subprocess.run(["pgrep", "-x", "sunshine"], capture_output=True, text=True, timeout=5)
-        except Exception:
-            return False
-        if result.returncode != 0:
-            return False
-        return any(_is_live_sunshine(int(pid)) for pid in (result.stdout or "").split() if pid.isdigit())
-
-    def get_status(self) -> dict:
-        """Gets server status"""
-        return {
-            "running": self.is_running(),
-            "pid": self.pid,
-            "config_dir": str(self.config_dir),
-        }
-
-    def update_apps(self, apps_list: list) -> bool:
-        """
-        Updates application list (apps.json)
-
-        Args:
-            apps_list: List of dictionaries describing apps
-                       Ex: [{'name': 'Steam', 'cmd': 'steam', ...}]
-        """
-        try:
-            import json
-
-            apps_file = self.config_dir / "apps.json"
-
-            # Sunshine apps.json format
-            data = {"env": {"PATH": "$(PATH):$(HOME)/.local/bin"}, "apps": apps_list}
-
-            with open(apps_file, "w") as f:
-                json.dump(data, f, indent=4)
-
-            return True
-        except Exception as e:
-            _log.error(f"Error saving apps.json: {e}")
-            return False
+            pid = int(pid_file.read_text(encoding="utf-8"))
+            os.kill(pid, 0)  # refused for another user's process, which can have the same name
+            if _is_live_sunshine(pid):
+                return [pid]
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError):
+            _log.info("The Sunshine of the last start has exited")
+        pid_file.unlink(missing_ok=True)
+        return _own_sunshine_pids()
 
     def configure(self, settings: dict) -> bool:
-        """
-        Configures Sunshine
+        """Set these options in ``sunshine.conf`` (``None`` removes one); every other line stays.
 
-        Args:
-            settings: Dictionary with settings
+        False when the file could not be written. An ``OSError`` with words for
+        the person when the existing file cannot be read: it is left as it is.
         """
+        config_file = self.config_dir / "sunshine.conf"
+        with sunshine_conf.lock:
+            try:
+                current = sunshine_conf.values(sunshine_conf.read(config_file))
+            except OSError as error:
+                _log.error("Error reading Sunshine's configuration: %s", error)
+                raise OSError(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents.")) from error
+            try:
+                # Options emitted by older Big Remote Play versions, ignored by Sunshine.
+                changes: dict[str, str | None] = dict.fromkeys(
+                    ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate", "apps_file")
+                )
+                changes.update((key, None if value is None else str(value)) for key, value in settings.items() if key != "brp_stream_display")
+                if "brp_stream_display" in settings:
+                    # Our prep command replaces only our own entry.
+                    from big_remote_play.host.stream_display import merge_prep_commands
+
+                    changes["global_prep_cmd"] = merge_prep_commands(current.get("global_prep_cmd"), settings["brp_stream_display"])
+                # Sunshine's documented key is file_apps; leave an explicit path intact.
+                changes.setdefault("file_apps", current.get("file_apps", current.get("apps_file", "apps.json")))
+                sunshine_conf.update(config_file, changes)
+                return True
+            except OSError as e:
+                _log.error("Error configuring Sunshine: %s", e)
+                return False
+
+    def _own_certificate_fingerprint(self) -> str:
+        """Of the certificate this user's Sunshine keeps in its own file; ``""`` when it cannot be read."""
         try:
-            config_file = self.config_dir / "sunshine.conf"
-
-            # Load existing config
-            current_config = {}
-            previous_text = None
-            if config_file.exists():
-                try:
-                    previous_text = config_file.read_text()
-                    with open(config_file, "r") as f:
-                        for line in f:
-                            line = line.strip()
-                            if not line or line.startswith("#"):
-                                continue
-                            if "=" in line:
-                                parts = line.split("=", 1)
-                                if len(parts) == 2:
-                                    current_config[parts[0].strip()] = parts[1].strip()
-                except Exception as e:
-                    _log.error(f"Error reading existing config: {e}")
-                    return False
-
-            settings = dict(settings)
-            if "brp_stream_display" in settings:
-                # Our prep command replaces only our own entry.
-                from big_remote_play.host.stream_display import merge_prep_commands
-
-                settings["global_prep_cmd"] = merge_prep_commands(current_config.get("global_prep_cmd"), settings.pop("brp_stream_display"))
-
-            # Update with new settings
-            for k, v in settings.items():
-                if v is None:
-                    # Remove key if value is None
-                    if k in current_config:
-                        del current_config[k]
-                else:
-                    current_config[k] = str(v)
-
-            # Sunshine's documented key is file_apps; leave an explicit path intact.
-            current_config.setdefault("file_apps", current_config.pop("apps_file", "apps.json"))
-            # Options emitted by older Big Remote Play versions, ignored by Sunshine.
-            for key in ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate"):
-                current_config.pop(key, None)
-
-            # Save merged config, keeping the previous version beside it.
-            text = "".join(f"{key} = {value}\n" for key, value in current_config.items())
-            if previous_text is not None and previous_text != text:
-                secure_write_text(str(self.config_dir / "sunshine.conf.previous"), previous_text)
-            secure_write_text(str(config_file), text)
-
-            return True
-
-        except Exception as e:
-            _log.error(f"Error configuring Sunshine: {e}")
-            return False
+            certificate = _PEM_CERTIFICATE.search(self.data_file("cert").read_text(encoding="ascii"))
+            return _cert_fingerprint(ssl.PEM_cert_to_DER_cert(certificate.group())) if certificate else ""
+        except (OSError, ValueError):
+            return ""
 
     def _trust_fingerprint(self, fingerprint: str) -> bool:
-        """Trust-on-first-use check for Sunshine's self-signed API cert.
+        """Whether the certificate Sunshine answered with is the one of this user's Sunshine.
 
-        First contact pins the fingerprint (0600 file); later connections must
-        match exactly. A mismatch means the cert changed (Sunshine reinstall) or
-        a local process is impersonating the API: refuse rather than trust blindly.
+        It is when it is pinned already (0600 file) or equals the one in
+        Sunshine's own file, which is then pinned: a reinstalled Sunshine makes
+        a new one. Only without that file is the first certificate seen
+        trusted. Anything else may be another program on Sunshine's port and
+        is refused until the person trusts it (:meth:`trust_certificate`).
         """
         try:
-            if self.cert_fp_file.exists():
-                return self.cert_fp_file.read_text().strip() == fingerprint
-            secure_write_text(str(self.cert_fp_file), fingerprint)
-            return True
-        except Exception as exc:
-            _log.error("Certificate trust error: %s", exc)
+            pinned = self.cert_fp_file.read_text(encoding="ascii").strip()
+        except FileNotFoundError:
+            pinned = ""
+        except (OSError, ValueError) as exc:
+            _log.error("The trusted Sunshine certificate cannot be read: %s", exc)
+            self.refused_certificate, self.refused_is_foreign = fingerprint, False
             return False
+        trusted = pinned == fingerprint
+        if not trusted:
+            own = self._own_certificate_fingerprint()
+            trusted = (own == fingerprint if own else not pinned) and self.trust_certificate(fingerprint)
+            self.refused_is_foreign = own not in ("", fingerprint)
+        if trusted:
+            self.refused_certificate = ""
+        elif self.refused_certificate != fingerprint:
+            _log.warning("Sunshine answered with a certificate that is not trusted; nothing was sent to it.")
+            self.refused_certificate = fingerprint
+        return trusted
 
-    def _api_request(self, method: str, path: str, payload: dict | None = None, auth: tuple[str, str] | None = None, timeout: float = 5.0) -> tuple[int, bytes]:
-        """Calls the Sunshine config API over TLS with TOFU cert pinning.
+    def trust_certificate(self, fingerprint: str) -> bool:
+        """Remember this certificate as Sunshine's; False when it could not be saved."""
+        try:
+            secure_write_text(str(self.cert_fp_file), fingerprint)
+        except OSError as exc:
+            _log.error("The trusted Sunshine certificate cannot be saved: %s", exc)
+            return False
+        if self.refused_certificate == fingerprint:
+            self.refused_certificate = ""
+        return True
 
-        Returns (status_code, body_bytes). status 0 means the connection failed
-        or the certificate fingerprint did not match the pinned value.
-        """
+    def _connect(self, timeout: float) -> http.client.HTTPSConnection | None:
+        """A connection to Sunshine's API with its certificate checked, or ``None``; nothing was sent yet."""
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.check_hostname = False
         # Self-signed cert: skip CA validation; we verify by pinned fingerprint.
         ctx.verify_mode = ssl.CERT_NONE
-        try:
-            # Some Sunshine builds negotiate legacy TLS renegotiation.
-            ctx.options |= 0x4  # ssl.OP_LEGACY_SERVER_CONNECT
-        except Exception:
-            pass
-
+        # Some Sunshine builds negotiate legacy TLS renegotiation.
+        ctx.options |= 0x4  # ssl.OP_LEGACY_SERVER_CONNECT, which Python names from 3.12 on
         conn = http.client.HTTPSConnection(API_HOST, self.api_port, context=ctx, timeout=timeout)
         try:
             conn.connect()
             cert_der = conn.sock.getpeercert(binary_form=True)
-            if not cert_der or not self._trust_fingerprint(_cert_fingerprint(cert_der)):
-                return 0, b""
+            if cert_der and self._trust_fingerprint(_cert_fingerprint(cert_der)):
+                return conn
+        except OSError as exc:
+            _log.error("Sunshine API request failed: %s", exc)
+            self.refused_certificate = ""  # the program that showed it may be gone
+        conn.close()
+        return None
 
+    def certificate_refused(self) -> bool:
+        """Ask Sunshine for its certificate only, no request: whether it is one nobody trusted (worker thread)."""
+        conn = self._connect(5.0)
+        if conn is None:
+            return bool(self.refused_certificate)
+        conn.close()
+        return False
+
+    def _api_request(self, method: str, path: str, payload: dict | None = None, auth: tuple[str, str] | None = None, timeout: float = 5.0) -> tuple[int, bytes]:
+        """Calls the Sunshine config API over TLS, once its certificate is trusted.
+
+        Returns (status_code, body_bytes). status 0 means the connection failed
+        or the certificate was refused (:attr:`refused_certificate`).
+        """
+        conn = self._connect(timeout)
+        if conn is None:
+            return 0, b""
+        try:
             headers = {"Content-Type": "application/json"}
             if auth:
                 username, password = auth
@@ -596,7 +644,7 @@ class SunshineHost:
             conn.request(method, path, body=body, headers=headers)
             response = conn.getresponse()
             return response.status, response.read()
-        except Exception as exc:
+        except (OSError, http.client.HTTPException) as exc:
             _log.error("Sunshine API request failed: %s", exc)
             return 0, b""
         finally:
@@ -630,10 +678,7 @@ class SunshineHost:
         if not _PAIRING_ID_RE.fullmatch(pairing_id or ""):
             return False
         status, data = self._api_request("DELETE", "/api/pin", {"pairing_id": pairing_id}, auth)
-        try:
-            return status == 200 and json.loads(data or b"{}").get("status") is True
-        except (ValueError, AttributeError):
-            return False
+        return status == 200 and _said_yes(data)
 
     def discard_abandoned_pairings(self, auth: tuple[str, str] | None = None, *, ss: Callable[[list[str]], str] | None = None) -> int:
         """Cancel waiting pairings whose device is no longer waiting.
@@ -652,10 +697,7 @@ class SunshineHost:
         pending, status = self.pending_pairings(auth)
         if not pending or status != 200:
             return 0
-        try:
-            port = int(self._config_value("port", "47989"))
-        except ValueError:
-            port = 47989
+        port = self.base_port
         output = (ss or _ss)(["ss", "-tan"])
         if not output.strip():
             return 0
@@ -708,12 +750,7 @@ class SunshineHost:
         # Sunshine 2026.914, a wrong PIN is refused after about 10 seconds.
         status, data = self._api_request("POST", "/api/pin", payload, auth, timeout=PIN_ANSWER_TIMEOUT)
         if status == 200:
-            try:
-                reply = json.loads(data)
-                accepted = isinstance(reply, dict) and reply.get("status") is True
-            except (ValueError, TypeError):
-                accepted = False
-            if accepted:
+            if _said_yes(data):
                 return PinResult(True, 200, _("PIN sent successfully"))
             return PinResult(False, 200, _("The PIN did not match. On the other computer, start pairing again and type the new PIN here."))
         return self._pin_failure(status)
@@ -750,12 +787,7 @@ class SunshineHost:
         if status == 401:
             return False, _("Authentication Failed. Check the current password.")
         if status == 200:
-            try:
-                if not json.loads(data).get("status", True):
-                    return False, _("Sunshine rejected the credentials")
-            except Exception:
-                pass
-            return True, _("Credentials updated successfully")
+            return (True, _("Credentials updated successfully")) if _said_yes(data) else (False, _("Sunshine rejected the credentials"))
         return False, _("API error: {status}").format(status=status)
 
     def create_user(self, username: str, password: str) -> tuple[bool, str]:
@@ -777,28 +809,33 @@ class SunshineHost:
         env = os.environ.copy()
         try:
             # argv array, no shell; credentials are not logged.
-            res = subprocess.run([sc, "--creds", new_username, new_password], capture_output=True, text=True, env=env, timeout=15)
-            if res.returncode == 0:
-                return True, _("Credentials reset successfully")
-            detail = (res.stderr or res.stdout or "").strip()
-            return False, _("Reset failed: {error}").format(error=detail[:200]) if detail else _("Reset failed")
-        except Exception as exc:
-            return False, _("Reset error: {error}").format(error=exc)
+            res = subprocess.run([sc, "--creds", new_username, new_password], check=False, capture_output=True, text=True, env=env, timeout=15)
+        except subprocess.TimeoutExpired:
+            # Never the exception's own text: it holds the command, password included.
+            return False, _("Reset failed: {error}").format(error=_("Sunshine did not answer in time."))
+        except OSError as error:
+            return False, _("Reset error: {error}").format(error=error.strerror)
+        if res.returncode == 0:
+            return True, _("Credentials reset successfully")
+        detail = (res.stderr or res.stdout or "").strip()
+        return False, _("Reset failed: {error}").format(error=detail[:200]) if detail else _("Reset failed")
 
-    def list_clients(self, auth: tuple[str, str] | None = None) -> list:
-        """Lists paired devices (GET /api/clients/list).
+    def list_clients(self, auth: tuple[str, str] | None = None) -> list[dict[str, object]] | None:
+        """Lists paired devices (GET /api/clients/list); None when Sunshine did not give the list.
 
         Each entry exposes name, uuid and enabled. Note: these are paired
         clients, not live stream sessions (Sunshine exposes no session API).
         """
         status, data = self._api_request("GET", "/api/clients/list", auth=auth)
-        if status != 200 or not data:
-            return []
+        if status != 200:
+            return None
         try:
-            obj = json.loads(data)
-        except Exception:
+            clients = json.loads(data).get("named_certs")
+        except (AttributeError, ValueError):
+            return None
+        if clients == "":  # an empty list, as Sunshine wrote it with Boost
             return []
-        return obj.get("named_certs", []) if isinstance(obj, dict) else []
+        return [client for client in clients if isinstance(client, dict)] if isinstance(clients, list) else None
 
     def unpair_client(self, uuid: str, auth: tuple[str, str] | None = None) -> bool:
         """Removes a single paired device (POST /api/clients/unpair)."""
@@ -829,8 +866,8 @@ class SunshineHost:
     def close_app(self, auth: tuple[str, str] | None = None) -> bool:
         """Closes the currently streaming app (POST /api/apps/close).
 
-        Gentle stop: ends the app for the guest without root, unlike the
-        socket-level kill in drop_guest.sh which evicts a network address.
+        Sunshine then ends the stream of every device; it offers no way to
+        end only one.
         """
         status, _data = self._api_request("POST", "/api/apps/close", {}, auth)
         return status == 200
@@ -842,10 +879,7 @@ class SunshineHost:
         Moonlight checks: it refuses to pair while it is not 0 ("The computer
         is currently in a game"), even when nobody is connected any more.
         """
-        try:
-            port = int(self._config_value("port", "47989"))
-        except ValueError:
-            port = 47989
+        port = self.base_port
         conn = http.client.HTTPConnection(API_HOST, port, timeout=timeout)
         try:
             conn.request("GET", "/serverinfo", headers={"User-Agent": "BigRemotePlay"})
@@ -857,17 +891,6 @@ class SunshineHost:
             conn.close()
         match = _CURRENT_GAME_RE.search(body)
         return int(match.group(1)) if response.status == 200 and match else None
-
-    def get_apps(self, auth: tuple[str, str] | None = None) -> list:
-        """Lists configured Sunshine apps (GET /api/apps)."""
-        status, data = self._api_request("GET", "/api/apps", auth=auth)
-        if status != 200 or not data:
-            return []
-        try:
-            obj = json.loads(data)
-        except Exception:
-            return []
-        return obj.get("apps", []) if isinstance(obj, dict) else []
 
     def apps_with_status(self, auth: tuple[str, str] | None = None) -> tuple[int, list[dict] | None]:
         """GET /api/apps with its HTTP status (0: no answer); ``None`` if unusable."""
@@ -900,27 +923,6 @@ class SunshineHost:
         status, _data = self._api_request("DELETE", f"/api/apps/{index}", auth=auth)
         return status == 200
 
-    def upload_cover(self, key: str, url: str | None = None, data_b64: str | None = None, auth: tuple[str, str] | None = None) -> str:
-        """Uploads box art for an app (POST /api/covers/upload).
-
-        Provide either a url (images.igdb.com only) or base64 image data.
-        Returns the saved cover path, or "" on failure.
-        """
-        if not key or (not url and not data_b64):
-            return ""
-        payload = {"key": key}
-        if url:
-            payload["url"] = url
-        if data_b64:
-            payload["data"] = data_b64
-        status, data = self._api_request("POST", "/api/covers/upload", payload, auth)
-        if status != 200 or not data:
-            return ""
-        try:
-            return json.loads(data).get("path", "")
-        except Exception:
-            return ""
-
     def get_config(self, auth: tuple[str, str] | None = None) -> dict:
         """Fetches the canonical Sunshine config incl. defaults (GET /api/config).
 
@@ -931,7 +933,7 @@ class SunshineHost:
             return {}
         try:
             obj = json.loads(data)
-        except Exception:
+        except ValueError:
             return {}
         return obj if isinstance(obj, dict) else {}
 
@@ -952,19 +954,3 @@ class SunshineHost:
         """
         status, _data = self._api_request("POST", "/api/restart", {}, auth)
         return status in (200, 0)
-
-    def browse(self, path: str, type_filter: str = "any", auth: tuple[str, str] | None = None) -> dict:
-        """Browses the host filesystem (GET /api/browse).
-
-        type_filter: directory | executable | file | any. Returns
-        {path, parent, entries:[{name,type,path}]}, or {} on failure.
-        """
-        query = urllib.parse.urlencode({"path": path or "", "type": type_filter})
-        status, data = self._api_request("GET", f"/api/browse?{query}", auth=auth)
-        if status != 200 or not data:
-            return {}
-        try:
-            obj = json.loads(data)
-        except Exception:
-            return {}
-        return obj if isinstance(obj, dict) else {}

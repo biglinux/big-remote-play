@@ -60,7 +60,7 @@ def local_screens(display=None, primary: str | None = None, edids: dict[str, byt
         import gi
 
         gi.require_version("Gdk", "4.0")
-        from gi.repository import Gdk  # type: ignore
+        from gi.repository import Gdk
 
         display = Gdk.Display.get_default()
     if display is None:

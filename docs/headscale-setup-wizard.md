@@ -58,7 +58,10 @@ Headscale setup
 With the detected address instead of a domain, *Domain* and *DNS* do not apply
 and are left out. **Continue setup** opens the first step that is not verified.
 **Start over** forgets the steps (after asking). It never removes anything from a
-server.
+server. When this computer leads a server's name to itself (the `/etc/hosts` line
+described in [Another server](#another-server)), it first removes that line, which
+asks for the administrator password; the question says so. If the line cannot be
+removed, the steps are kept and the page shows the line to remove by hand.
 
 The progress is saved in `~/.config/big-remote-play/headscale-setup.json`
 (0600, atomic write): the choices (where, domain or address, DNS manager,
@@ -73,21 +76,23 @@ simply starts over.
 | Step | Marked when |
 |---|---|
 | Server | this computer: a public IPv4 was found and accepted · another server: the server check passed |
-| Domain | the zone exists in DNS, and for Cloudflare its nameservers are Cloudflare's (or the two the person pasted) |
-| DNS | the `A` record points at the expected address and only there, is not proxied, and no `AAAA` points elsewhere |
+| Domain | the zone exists in DNS, and for Cloudflare its nameservers are Cloudflare's (or the two the person pasted) · another server: the name led to the server that answered |
+| DNS | the `A` record points at the expected address and only there, is not proxied, and no `AAAA` points elsewhere · another server: the name led to the server that answered, and not through Cloudflare's proxy |
 | Secure connection (HTTPS) | a TLS handshake with a certificate valid for the name succeeded |
 | Headscale | `GET /health` answered `{"status":"pass"}` (this computer: and the network and API key were created and the key works) |
 | This computer | `tailscale status` reports the Headscale profile connected |
-| Add another device | Headscale lists at least one other device |
+| Add another device | a device was approved here, or another device of the network is online |
 
 **Next** does not skip a check. Where a page has no check (a choice), it does
-not mark anything.
+not mark anything. The marks of an address are dropped when another one is
+checked on **Another server**.
 
 ## Public IP detection
 
-`private_network/public_address.py`, used only when the person chooses
-**This computer**, on a worker, and cached for 5 minutes (**Check again**
-forces a new lookup):
+`private_network/public_address.py`, on a worker, and cached for 5 minutes
+(**Check again** forces a new lookup). It runs when the person chooses **This
+computer**, after a failed check of **Another server**, and while sharing with
+the game ports opened on the router ([router guide](router.md)):
 
 1. **STUN** (RFC 5389 binding request, 20 bytes, no attributes) to
    `stun.cloudflare.com:3478`, then `stun.l.google.com:19302`, for IPv4 and
@@ -151,7 +156,9 @@ cache an old answer for hours while the person is waiting for their change.
 - **Nameservers**: the zone of a name is found from the SOA in the authority
   section (`headscale.me.dpdns.org` → `me.dpdns.org`). Its NS set is
   *Cloudflare* when every name ends in `.ns.cloudflare.com`, or *expected*
-  when it contains the two the person pasted.
+  when it contains the two the person pasted. A name that does not exist is
+  answered with the zone above it: when that is a registry (`com`, `com.br`,
+  `dpdns.org`), the wizard says that the domain does not exist yet.
 - **Records**: `A`/`AAAA` must contain the expected address and nothing else.
   An answer inside Cloudflare's published proxy ranges means the orange cloud
   is on, and the page says *Click the orange cloud in Cloudflare so it turns gray
@@ -215,10 +222,12 @@ installed:
 - **Web ports.** HTTPS needs ports 80 and 443 for Caddy. If another program
   already listens there (a web server, a Docker container), the page says
   *Another program already uses the web ports (80 and 443) on this computer.*
-  It keeps **Set up the server** off and offers **Use another server**.
+  It offers **Use another server**, and an installation does not go on by itself.
   When Caddy's own service is running, the ports are its own and a site is
   added. This check runs as the user (`ss -ltnH`), so it cannot see who
-  listens. The helper repeats it as root and names the programs.
+  listens. Once Headscale and Caddy are installed, **Set up the server** asks the
+  helper, which repeats the check as root, changes nothing and names the programs
+  (*In use by: nginx*).
 - **A server already there.** If the address already answers as a working
   Headscale, the page says *A Headscale server already answers at this
   address.* and offers **Use this server** (the *Another server* path)
@@ -237,14 +246,21 @@ Then it shows Headscale and Caddy with **Installed** or **Not installed**. It re
    and saved in the progress file, so the wizard reaches the local API there.
    Then it:
    - points `server_url` at `https://<host>`;
-   - moves `dns.base_domain` off `example.com` (or off the server's own name) to
-     `brp.internal`, as Headscale requires;
+   - moves `dns.base_domain` to `brp.internal` when it is the package's
+     `example.com` in settings nobody changed yet, or when it contains the
+     server's own name, which Headscale refuses. The network name an
+     administrator chose stays otherwise, and the page says when it had to change
+     (`OLD_NETWORK_NAME=`, `NETWORK_NAME=`);
    - writes `/etc/caddy/conf.d/big-remote-play-headscale.caddy`
      (`<host> { reverse_proxy 127.0.0.1:<port> }`, with the port chosen
      above, for example `reverse_proxy 127.0.0.1:18080` when 8080 is taken),
      validates the Caddy configuration, enables and starts both services, and
-     waits for `http://127.0.0.1:<port>/health`.
-2. `firewall`: allows HTTP and HTTPS in firewalld or ufw, when one is active.
+     waits for `http://127.0.0.1:<port>/health`. A service that does not start
+     is named (`RESULT=not_running`, `SERVICE=caddy` or `headscale`).
+2. `firewall`: allows HTTP and HTTPS in firewalld or ufw, when one is active, and
+   remembers what it added (in firewalld: the zone, and the permanent and the
+   running rule apart), so the undo closes that and no more. A `deny`, `reject` or `limit` rule of ufw
+   for one of these ports stays, and the page names it (`RESULT=own_rule`).
 3. HTTPS check, for up to 90 s while Caddy obtains the certificate:
    `check_server(https://<host>, connect_host=127.0.0.1)`. The certificate is
    verified for the *name*, so success also proves that Let's Encrypt reached
@@ -252,11 +268,11 @@ Then it shows Headscale and Caddy with **Installed** or **Not installed**. It re
    this computer's own traffic back.
 4. `create-user <name>` (the login name, else `big-remote-play`) and
    `create-apikey` (90 days). The key goes through a pipe into the system
-   keyring and is tested against the local API.
+   keyring (without one, into the owner-only file) and is tested against the local API.
 
 Progress rows: *Install Headscale and Caddy*, *Configure and start the
-server*, *Check the secure connection (HTTPS)*, *Create your private
-network*, each *Not yet / Working… / Done / Did not work*.
+server*, *Allow web connections in the firewall*, *Check the secure connection
+(HTTPS)*, *Create your private network*, each *Not yet / Working… / Done / Did not work*.
 
 When HTTPS cannot be reached:
 
@@ -278,8 +294,8 @@ action `br.com.biglinux.remoteplay.headscale-server` (`auth_admin_keep`,
 active local session only):
 
 - one command per run: `configure HOST`, `firewall`, `create-user NAME`,
-  `create-apikey`, `status`, `unconfigure`, `hosts-pin HOST`,
-  `hosts-unpin HOST`. Arguments are validated in the
+  `create-apikey`, `register NAME CODE`, `status`, `unconfigure`,
+  `hosts-pin HOST`, `hosts-unpin HOST`. Arguments are validated in the
   script (host: lower-case domain or IPv4; name: `[a-z0-9][a-z0-9._-]{0,62}`).
   Anything else exits with `RESULT=invalid` before touching a file;
 - an existing Headscale configuration is changed only while `server_url` is
@@ -291,16 +307,29 @@ active local session only):
   page says so;
 - the original configuration is kept once as `config.yaml.brp-backup`, and
   **Remove the server setup** (Advanced) restores it (the configuration as it
-  was then is kept as `config.yaml.brp-before-undo`), removes the site file,
-  and disables Headscale and Caddy again only when the helper was the one
-  that enabled them;
-- when Caddy refuses the HTTPS configuration, `config.yaml` goes back to how
-  it was before that attempt;
+  was then is kept as `config.yaml.brp-before-undo`, an earlier one of those with
+  a number after it), removes the site file and
+  the firewall rules the helper added, and leaves Headscale and Caddy enabled or
+  running only if they were so before the setup. A running firewalld rule that the
+  helper did not add itself stays until firewalld restarts, even when it came from
+  the helper's permanent one. If a step fails, the
+  helper answers `RESULT=error` and a new attempt finishes the rest;
+- one run at a time changes the files, the services or the firewall (a lock in
+  `/run`). A second one answers `RESULT=in_progress` and changes nothing: it would
+  take the half-made files of the first for the settings to put back;
+- a `configure` that is refused, fails or is interrupted puts back everything it
+  changed: `config.yaml`, the site file of an earlier setup, the backup when
+  that run made it, and the two services. What could not be put back is named
+  (`NOT_RESTORED=`, with the copy of each file), and the page shows it;
+- Caddy validates as the `caddy` user, because it creates the log files a site
+  names while it does. Logs left by an earlier validation as root (owned
+  by root, mode 0600, in `/var/log/caddy`) are given back to `caddy`;
 - a symlinked `/etc/hosts` is written through to its target, never replaced by
-  a regular file;
+  a regular file, and only a line that is exactly the helper's is removed;
 - files are written atomically with the original owner and mode;
 - the API key appears once on the helper's stdout as `BRP_DATA API_KEY=…`. The
-  application never logs it, never shows it, and stores it only in the keyring.
+  application never logs it, never shows it, and stores it only in the keyring
+  or, when there is none, in the owner-only file.
 
 The helper uses the distribution's packages, handles no Cloudflare or other
 DNS token and keeps Headscale off the network.
@@ -308,7 +337,8 @@ DNS token and keeps Headscale off the network.
 ## Another server
 
 **What is the server address?** accepts a domain, `https://…`, an IPv4 or
-`[IPv6]:port`. `http://`, paths, user info and spaces are refused before any
+`[IPv6]`, each with an optional `:port`. A port other than 443 is kept: the API
+key, this computer and the address to copy all use it. `http://`, paths, user info and spaces are refused before any
 check. **Check server** (`check_server`) reports, in this order:
 
 | Step | Failure in words | Technical detail |
@@ -317,6 +347,14 @@ check. **Check server** (`check_server`) reports, in this order:
 | Server answers | *The Headscale server is not reachable.* | *Connection refused on port 443.* / no answer / no route |
 | Secure connection (HTTPS) | *The server's secure certificate is not valid.* / *A secure connection could not be made.* | verify message (expired, hostname mismatch, self-signed) |
 | Headscale answers | *Something answers there, but it is not a Headscale server.* | HTTP status of `/health` |
+
+A server behind Cloudflare's proxy passes all four, but Tailscale clients cannot
+use it. When the name leads to one of Cloudflare's published proxy addresses, the
+page says so and offers **Check again** instead of **Next**. When this computer
+sees only a local address for the name (`/etc/hosts`, a home router), the public
+`A` record is read for this; if it cannot be read, *DNS* stays unmarked. The same
+is checked before **Use this server** is offered for a server that already
+answers at the address chosen for this computer.
 
 When the check fails and the name leads to **this computer** (its public
 address or a local one), for example Headscale in a container here, it is
@@ -328,14 +366,22 @@ direct check passes, the page says *This server runs on this computer…*.
 headscale` to `/etc/hosts` (`hosts-pin`), so the API calls and the Tailscale app
 reach it directly too. A name someone else already set there is left alone.
 
+That line is removed again (`hosts-unpin`, administrator password) by **Start
+over**, and by **Next** when another address is accepted, which says so before it
+asks and goes on without it. A server that
+moved to another machine under the same name is found again after **Start over**.
+To remove the line by hand, delete the one that ends in
+`# big-remote-play headscale` from `/etc/hosts`.
+
 A failed check always offers a way out: **Guided server setup**,
 **Check again**, **Use a different address** and **Start over**.
 
 **Guided server setup** lists the commands for a VPS with the typed address
 already in them: install (Arch, or Debian/Ubuntu `.deb` from the releases
 page), `server_url`, Caddy, ports, `headscale users create`, `headscale
-apikeys create`. Each one can be copied. Big Remote Play does not connect to
-another computer: no SSH is used.
+apikeys create`. Each one can be copied. `apt` finds Caddy in Debian 12, Ubuntu
+24.04 and newer; an older system needs Caddy's own repository first, and the page
+says so. Big Remote Play does not connect to another computer: no SSH is used.
 
 ## Adding this computer
 
@@ -343,12 +389,7 @@ another computer: no SSH is used.
   creates a **pre-auth key** for the user (single use, 1 hour), and
   `tailscale up --login-server=https://<host> --auth-key=file:…` joins with it.
   The key travels as a file reference, never in argv.
-- **A server that runs here is always recognised.** Reported on 2026-11-17: on
-  a wlmaker session (no keyring) the API key created by **Set up the server**
-  could not be kept; the server was then checked as *Another server* and the
-  step asked for an API key the person never had (the command they found on
-  Headscale's own page used the placeholder `--user USERNAME`: *user not
-  found*). Now the step reads `/etc/headscale/config.yaml` (world-readable) and,
+- **A server that runs here is always recognized.** The step reads `/etc/headscale/config.yaml` (world-readable) and,
   when its `server_url` is this server and Headscale listens on loopback, it
   says *The server runs on this computer* and offers one button, **Add this
   computer**: without a saved API key the helper creates the user and a new
@@ -358,8 +399,11 @@ another computer: no SSH is used.
 - **Another server**, three choices:
   - *1. I manage this server (recommended)*: the page shows the command to
     run on the server (`sudo headscale apikeys create --expiration 90d`, with
-    **Copy**); paste the **API key** it prints. It is stored, tested, and then
-    used like above (creating the user if needed);
+    **Copy**); paste the **API key** it prints. It is tested, saved only when the
+    server accepts it (a mistyped key never replaces the one that works), and then
+    used like above (creating the user if needed).
+    When the server does not answer, or asks to wait, the typed key stays in the
+    field for another try;
   - *I have a key from the server owner*: a **pre-auth key**, used once and
     never saved;
   - *Ask the server owner to approve*: this computer asks to join. The page
@@ -367,15 +411,25 @@ another computer: no SSH is used.
     placeholder: `sudo headscale users create <user>` (once) and
     `sudo headscale auth register --auth-id <id> --user <user>`, and continues by
     itself once it is approved.
+- The answer appears right under the button used. The buttons are off while an
+  attempt runs, because each attempt makes a key on the server; only while the
+  owner's approval is awaited can one of the two keys still be used instead,
+  which ends the request. A request that runs as administrator cannot be ended:
+  the buttons stay off until it ends by itself. A key of the wrong kind is
+  refused under its own field and ends nothing.
+- **Cancel**, Back and leaving the setup end the attempt: a later approval does
+  not switch this computer to that server (see [Limits](#limits) for the
+  exception).
 - If Tailscale is active, the wizard first asks **Switch from Tailscale to
   Headscale?**. Joining adds a new profile; the Tailscale account stays saved.
+  When the state of Tailscale cannot be read, the page says so and joins nothing.
 - The profile is recorded as Headscale (`provider`, `login_server`), so the
   cards and pages attribute it correctly.
 
 ### API key or pre-auth key: never confused
 
 - an API key (`hskey-api-…`) administers the server and is stored only in the
-  keyring;
+  keyring or, when there is none, in the owner-only file;
 - a pre-auth key (`hskey-auth-…`, or 48 hex characters before 0.28) adds one
   computer and is never stored;
 - each field refuses the other kind with a sentence that says which is which,
@@ -401,7 +455,7 @@ placeholder) in the first way that works:
    the PolicyKit helper's `register NAME CODE`: the system asks for the
    administrator password, the user is created when missing, then
    `headscale auth register --auth-id=CODE --user=NAME` runs (Headscale before
-   0.27: `nodes register --key`);
+   0.29: `nodes register --key`);
 3. otherwise it shows *Approve it on the server* with the exact command, real
    code and user filled in, to copy to the server's owner.
 
@@ -414,7 +468,8 @@ found* with it, because `USERNAME` is a placeholder.
 On the other computer: 1. install Big Remote Play (or the Tailscale app on a
 phone), 2. open Connect your devices, 3. choose Headscale → Set up → Another
 server, 4. use this server, with **Copy address**. **Check for the other
-device** marks the step once Headscale lists another device. **Finish** returns
+device** marks the step once another device is online. It says when the other
+devices are all offline, and when the list could not be read. **Finish** returns
 to the Headscale page, which now shows the connection.
 
 ### A phone or tablet
@@ -487,12 +542,19 @@ detail in an expander, for example *tcp 203.0.113.10:443: refused*.
   - no password; router and CGNAT help;
   - server problems in words; invalid address; guided setup with the address filled in;
   - healthy server then joining with a one-time key; keys not swappable; owner approval command;
-  - switching from Tailscale asks first; another device and its short-lived key;
-  - resume after restart; start over; no check mark without a check;
-  - returning to the server check after setting up its domain; Advanced Test connection.
+  - a server behind Cloudflare's proxy is not ready; marks belong to the address checked;
+  - a refused API key leaving the saved one; one attempt to join at a time, answered beside its button;
+  - Cancel, Back, another way of joining and closing the setup each end a waiting request;
+  - switching from Tailscale asks first, and nothing is joined when its state is unread; another device and its short-lived key;
+  - resume after restart; start over, also when the progress file cannot be removed; no check mark without a check;
+  - Back during a check stays back; returning to the server check after setting up its domain; Advanced Test connection.
 
 ## Limits
 
+- On a computer that already has an account in the Tailscale app, the sign-in
+  runs as administrator, and this user cannot stop it. **Cancel** says so; it ends by
+  itself within five minutes; an approval given before that still adds the
+  computer.
 - This computer often runs other services. When ports 80/443 are already
   served by something else (another Caddy, nginx, a container), Big Remote
   Play does not try to share them. Use another server, or add Headscale to that

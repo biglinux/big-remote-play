@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+
+import ast
+import re
 from pathlib import Path
-import ast, re
 
 FIELD = re.compile(r'^(msgid|msgstr)\s+(".*")\s*$')
 QUOTED = re.compile(r'^".*"$')
@@ -51,16 +53,17 @@ VIDEO_PRESET = re.compile(r"^(?:\d{3,4}p|4K)(?:\s*·\s*\d+\s*FPS\s*·\s*\d+\s*Mb
 UNITS = {"FPS", "Hz", "kbps", "Mbps", "ms"}
 # Reviewed translations that are spelled exactly like the English source.
 SAME_AS_SOURCE = {
-    "da": {"Software (CPU)", "Start ZeroTier", "Variation (jitter): {ms} ms"},
-    "de": {"Software (CPU)", "In Cloudflare: DNS → Records → Add record.", "Optional: IPv6", "In Moonlight"},
+    "da": {"Software (CPU)", "Start ZeroTier", "Variation (jitter): {ms} ms", "Router (UPnP): {address}"},
+    "de": {"Software (CPU)", "In Cloudflare: DNS → Records → Add record.", "Optional: IPv6", "In Moonlight", "Router (UPnP): {address}"},
     "es": {"Software (CPU)", "Vulkan (experimental)"},
-    "it": {"Software (CPU)", "In Cloudflare: DNS → Records → Add record.", "In Moonlight"},
-    "nl": {"Software (CPU)", "In Cloudflare: DNS → Records → Add record.", "In Moonlight"},
+    "it": {"Software (CPU)", "In Cloudflare: DNS → Records → Add record.", "In Moonlight", "Router (UPnP): {address}"},
+    "nl": {"Software (CPU)", "In Cloudflare: DNS → Records → Add record.", "In Moonlight", "Router (UPnP): {address}"},
     "no": {"Start ZeroTier", "Moonlight for Android"},
-    "pt": {"Software (CPU)", "Vulkan (experimental)"},
+    "pl": {"Router (UPnP): {address}"},
+    "pt": {"Software (CPU)", "Vulkan (experimental)", "Router (UPnP): {address}"},
     "pt_BR": {"Software (CPU)", "Vulkan (experimental)"},
-    "ro": {"Software (CPU)", "Vulkan (experimental)"},
-    "sv": {"Variation (jitter): {ms} ms"},
+    "ro": {"Software (CPU)", "Vulkan (experimental)", "Router (UPnP): {address}"},
+    "sv": {"Variation (jitter): {ms} ms", "Router (UPnP): {address}"},
 }
 SOURCE_LANGUAGE = "en"
 
@@ -68,7 +71,7 @@ SOURCE_LANGUAGE = "en"
 def uq(value: str) -> str:
     try:
         return ast.literal_eval(value)
-    except Exception:
+    except (ValueError, SyntaxError):
         return ""
 
 
@@ -107,9 +110,7 @@ def human(text: str) -> bool:
         return False
     if text.startswith(("BRP_DATA", "BRP_PHASE")):
         return False
-    if text.startswith(("/", "--")):
-        return False
-    return True
+    return not text.startswith(("/", "--"))
 
 
 def should_check_catalog(path: Path) -> bool:

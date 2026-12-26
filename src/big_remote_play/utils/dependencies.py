@@ -23,12 +23,12 @@ provides nothing usable must not turn into a green check.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
 import os
 import re
 import shutil
 import subprocess
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.script_protocol import parse_script_line
@@ -111,6 +111,11 @@ def detect(component_id: str, *, which: Callable[[str], str | None] | None = Non
     path = find_executable(component.executables, which=which)
     if path:
         return ComponentState(component_id, True, path)
+    if component_id == "moonlight":
+        from big_remote_play.guest.moonlight_client import FLATPAK_ID, moonlight_command
+
+        if moonlight_command(which or shutil.which) is not None:
+            return ComponentState(component_id, True, FLATPAK_ID)
     if component.flatpak_keyword and flatpak is not None:
         app_id = flatpak(component.flatpak_keyword)
         if app_id:
@@ -267,6 +272,7 @@ def run_install(
             return InstallOutcome(tuple(states), 4, unavailable=missing)
     returncode = 1
     seen: list[str] = []
+    failed: list[str] = []
     try:
         process = popen(list(plan.argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, bufsize=1, env={**os.environ, "LC_ALL": "C"})
     except OSError as error:
@@ -278,6 +284,9 @@ def run_install(
         if stream is not None:
             for line in stream:
                 kind, *values = parse_script_line(line)
+                # The helper enables the services itself and names those that did not start.
+                if kind == "data" and values[0] == "SERVICE_FAILED":
+                    failed += values[1].split(",")
                 # The helper's progress markers are protocol, not prose.
                 if kind == "text" and values[0]:
                     seen.append(values[0])
@@ -285,7 +294,6 @@ def run_install(
                         on_line(values[0])
         returncode = process.wait()
     states = (probe or (lambda ids: audit(ids)))(plan.components)
-    failed: list[str] = []
     if plan.units and all(state.installed for state in states) and start_unit is not None and not (cancelled and cancelled()):
         for unit in plan.units:
             if start_unit(unit) != 0:
@@ -295,12 +303,12 @@ def run_install(
 
 __all__ = [
     "COMPONENTS",
+    "NETWORK_COMPONENTS",
+    "ROLE_COMPONENTS",
     "Component",
     "ComponentState",
     "InstallOutcome",
     "InstallPlan",
-    "NETWORK_COMPONENTS",
-    "ROLE_COMPONENTS",
     "audit",
     "components_for",
     "detect",

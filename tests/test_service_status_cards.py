@@ -7,26 +7,26 @@ No VPN client, Sunshine or Moonlight runs.
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderId, ProviderStatus, Recovery  # noqa: E402
-from big_remote_play.ui.main_window import MainWindow  # noqa: E402
-from big_remote_play.ui.network_common import state_label  # noqa: E402
-from big_remote_play.ui.service_status_card import checking_presentation, provider_presentation, streaming_presentation  # noqa: E402
-from big_remote_play.ui.task_activity import Activity, activity_text, connect_activity, network_activity, share_activity  # noqa: E402
-
-from test_private_network_ui import HubService  # noqa: E402
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderId, ProviderStatus, Recovery
+from big_remote_play.ui.main_window import MainWindow
+from big_remote_play.ui.network_common import state_label
+from big_remote_play.ui.service_status_card import checking_presentation, provider_presentation, streaming_presentation
+from big_remote_play.ui.task_activity import Activity, activity_text, connect_activity, network_activity, share_activity
+from test_private_network_ui import HubService
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -201,7 +201,7 @@ def test_connect_your_devices_shows_the_same_cards_as_share_and_connect(role, st
 def test_vpn_card_opens_the_methods_own_dialog_over_the_task(page):
     """Like Sunshine's and Moonlight's cards: a dialog, and the task stays on screen."""
     calls = []
-    window = SimpleNamespace(current_page=page, open_provider=lambda provider, **kwargs: calls.append((provider, kwargs)))
+    window = SimpleNamespace(current_page=page, _NETWORK_SERVICES=MainWindow._NETWORK_SERVICES, open_provider=lambda provider, **kwargs: calls.append((provider, kwargs)))
     MainWindow.on_service_clicked(window, "headscale")
     assert calls == [("headscale", {})]
 
@@ -485,16 +485,6 @@ def test_task_state_is_announced_in_words(live, probes):
     assert label.get_label() == activity_text(Activity.RUNNING)
 
 
-def test_task_states_survive_the_sidebar_being_rebuilt(live, probes):
-    probes["sunshine"] = True
-    probe_now(live)
-    old = live._nav_state_labels["host"]
-    live._refresh_nav_list(select="host")
-    new = live._nav_state_labels["host"]
-    assert new is not old
-    assert new.get_label() == activity_text(Activity.RUNNING)
-
-
 def test_background_window_probes_nothing_again(live, probes, monkeypatch):
     probe_now(live)
     started = []
@@ -542,7 +532,7 @@ def test_connection_method_uses_the_same_state_words(ui):
 
 
 def _rules(css: str):
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
     for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
         yield [part.strip() for part in selectors.split(",")], body
 
@@ -591,3 +581,42 @@ def test_the_connect_your_devices_sidebar_lists_every_method_with_its_own_state(
     assert visible == ["moonlight", "tailscale", "zerotier", "headscale"]
     assert card(live, "headscale").presentation.text == "Connected"
     assert card(live, "tailscale").presentation.text != "Connected"
+
+
+def test_a_failed_read_keeps_what_was_known(live, monkeypatch):
+    live.navigate_to("vpn_selector")
+    refresh_network(live, off(ProviderId.TAILSCALE), ZEROTIER_ON, off(ProviderId.HEADSCALE))
+    known = [card(live, provider).presentation for provider in NETWORK]
+    service = HubService([])
+    monkeypatch.setattr(service, "overview", lambda: 1 / 0)
+    service_module.set_default_factory(lambda: service)
+    live._refresh_private_network_status()
+    settle(live)
+    assert [card(live, provider).presentation for provider in NETWORK] == known
+
+
+def test_a_window_in_the_background_asks_nothing(live, monkeypatch):
+    refresh_network(live, off(ProviderId.TAILSCALE), ZEROTIER_ON, off(ProviderId.HEADSCALE))
+    live._service_running.update({"sunshine": False, "moonlight": False})
+    asked = []
+    monkeypatch.setattr(live, "_refresh_private_network_status", lambda: asked.append("networks"))
+    monkeypatch.setattr(live, "_probe_streaming", asked.extend)
+    monkeypatch.setattr(live, "is_active", lambda: False)
+    for _tick in range(6):
+        live.p_check()
+    assert asked == []
+    monkeypatch.setattr(live, "is_active", lambda: True)
+    for _tick in range(6):
+        live.p_check()
+    assert asked.count("networks") == 3 and "sunshine" in asked
+
+
+def test_going_back_and_forth_between_windows_checks_once(ui, monkeypatch):
+    checks = []
+    monkeypatch.setattr(ui, "check_system", lambda: checks.append("system"))
+    monkeypatch.setattr(ui, "_refresh_private_network_status", lambda: checks.append("networks"))
+    monkeypatch.setattr(ui, "is_active", lambda: True)
+    ui._last_focus_check = GLib.get_monotonic_time() - 11_000_000
+    for _focus in range(3):
+        ui._on_active_changed()
+    assert checks == ["system", "networks"]

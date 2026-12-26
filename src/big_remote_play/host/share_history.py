@@ -8,21 +8,21 @@ the session ends: when it started, when it ended and the device's name, so
 last days. Nothing else is stored: no address, no key, no code.
 
 The file is ``$XDG_CONFIG_HOME/big-remote-play/history/shared.json`` (0600).
-A malformed or future entry is skipped, never repaired by rewriting the
-user's file from scratch; an unreadable file records nothing new.
+A malformed or future entry is not shown and goes away with the next session
+recorded; an unreadable file is left as it is and records nothing new.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import asdict, dataclass
-from datetime import date, datetime, timedelta
 import json
-from pathlib import Path
 import threading
 import time
-from typing import Any
 import uuid
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
 from big_remote_play import paths
 from big_remote_play.private_network.redaction import redact
@@ -101,9 +101,9 @@ class ShareHistory:
         except FileNotFoundError:
             return {"version": 1, "sessions": []}
         if not isinstance(payload, dict):
-            raise ValueError("history file is not an object")
-        if not isinstance(payload.get("sessions"), list):
-            payload["sessions"] = []
+            raise ValueError("history file is not an object")  # noqa: TRY004 - every damaged file is a ValueError to the callers
+        if not isinstance(payload.setdefault("sessions", []), list):
+            raise ValueError("the sessions are not a list")  # noqa: TRY004 - every damaged file is a ValueError to the callers
         payload.setdefault("version", 1)
         return payload
 
@@ -118,11 +118,9 @@ class ShareHistory:
         return sessions[:MAX_SESSIONS]
 
     def sessions(self) -> list[SharedSession]:
+        """The kept sessions, latest first; ``OSError`` or ``ValueError`` when they cannot be read."""
         with _LOCK:
-            try:
-                return self._sessions(self._read())
-            except (OSError, ValueError):
-                return []
+            return self._sessions(self._read())
 
     def start(self, device: str, *, started_at: float | None = None) -> str:
         """A device started playing; returns the id to finish it with."""
@@ -148,11 +146,10 @@ class ShareHistory:
                 return
             kept = []
             for session in self._sessions(payload):
-                if session.id == session_id and session.ended_at is None:
-                    if end - session.started_at < MIN_SECONDS:
-                        continue
-                    session = SharedSession(session.id, session.started_at, session.device, end)
-                kept.append(asdict(session))
+                ending = session.id == session_id and session.ended_at is None
+                if ending and end - session.started_at < MIN_SECONDS:
+                    continue
+                kept.append(asdict(replace(session, ended_at=end) if ending else session))
             payload["sessions"] = kept
             self._write(payload)
 
@@ -164,12 +161,12 @@ class ShareHistory:
         """Sessions per local day for the last ``days`` days, and totals."""
         now = self._clock() if now is None else now
         sessions = self.sessions()
-        today = datetime.fromtimestamp(now).date()
+        today = datetime.fromtimestamp(now).astimezone().date()
         first = today - timedelta(days=days - 1)
         counts = {first + timedelta(days=offset): [0, 0.0] for offset in range(days)}
         in_period: list[SharedSession] = []
         for session in sessions:
-            day = datetime.fromtimestamp(session.started_at).date()
+            day = datetime.fromtimestamp(session.started_at).astimezone().date()
             if day in counts:
                 counts[day][0] += 1
                 counts[day][1] += session.duration or 0.0

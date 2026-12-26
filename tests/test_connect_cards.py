@@ -10,12 +10,16 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus, Recovery as R  # noqa: E402
-from test_connect_your_devices import HS_OFF, TS_CONNECTED, TS_MISSING, TS_OFF, ZT_CONNECTED, FakeCentral, Service, texts, wait  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.credentials import CredentialInfo
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import PeerDevice, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.private_network.models import Recovery as R
+from test_connect_your_devices import HS_OFF, TS_CONNECTED, TS_MISSING, TS_OFF, ZT_CONNECTED, FakeCentral, Service, texts, wait
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -31,10 +35,7 @@ class CardService(Service):
     def __init__(self, statuses=(), *, after=None, fail=(), token=False, **kwargs):
         super().__init__(statuses, after=after, **kwargs)
         self.fail = set(fail)
-        self.token = token
-
-    def has_credential(self, kind, scope="default"):
-        return self.token
+        self.credentials.info = lambda kind, scope="default": CredentialInfo(kind) if token else None
 
     def _act(self, name, provider):
         self.calls.append((name, provider))
@@ -108,6 +109,9 @@ def test_cards_say_checking_first_and_state_unknown_when_reading_fails(ui):
     assert "Checking…" in texts(page.cards[P.TAILSCALE]) and not page.cards[P.TAILSCALE].switch.get_sensitive()
     page.refresh()
     assert wait(lambda: "State unknown" in texts(page.cards[P.TAILSCALE]))
+    page.service_factory = lambda: CardService([TS_CONNECTED])
+    page.cards[P.TAILSCALE].switch.emit("state-set", True)
+    assert wait(lambda: "Connected" in texts(page.cards[P.TAILSCALE]))  # without waiting for the regular reading
 
 
 # ── the switch ─────────────────────────────────────────────────────────────
@@ -163,7 +167,7 @@ def test_zerotier_turns_on_next_to_tailscale_or_headscale_without_asking(ui, mon
         service = CardService([other, ZT_OFF], after={P.ZEROTIER: ZT_CONNECTED})
         page = hub(ui, service)
         page.cards[P.ZEROTIER].switch.set_active(True)
-        assert wait(lambda: not page.cards[P.ZEROTIER].busy)
+        assert wait(lambda card=page.cards[P.ZEROTIER]: not card.busy)
         assert service.calls == [("start", P.ZEROTIER)] and dialogs == []
         assert page.cards[P.ZEROTIER].switch.get_active() and page.cards[other.provider].switch.get_active()
 

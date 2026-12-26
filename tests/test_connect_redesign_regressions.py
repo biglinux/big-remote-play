@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from big_remote_play.ui.components import action_row
+
 GUEST = Path("src/big_remote_play/ui/guest_view.py")
 MAIN = Path("src/big_remote_play/ui/main_window.py")
 PNV = Path("src/big_remote_play/ui/private_network_view.py")
@@ -25,9 +27,11 @@ def test_empty_state_rows_are_named_by_title_and_subtitle() -> None:
     assert "self.search_code_row = action_row(" in src
     assert "self.address_row = action_row(" in src
     assert "action_row(" not in block
-    factory = Path("src/big_remote_play/ui/components.py").read_text()
-    assert "activatable=True, use_markup=False" in factory
-    assert 'row.connect("activated"' in factory
+    opened = []
+    row = action_row("Tom & Jerry", "<none>", "go-next-symbolic", lambda: opened.append(True))
+    assert (row.get_title(), row.get_subtitle(), row.get_use_markup(), row.get_activatable()) == ("Tom & Jerry", "<none>", False, True)
+    row.emit("activated")
+    assert opened == [True]
 
 
 def test_quality_choice_starts_at_automatic_inside_the_image_dialog() -> None:
@@ -80,9 +84,8 @@ def test_pin_copy_explains_network_dependency_not_specific_vpn() -> None:
     assert "<broadcast>" in network_src
 
 
-def test_install_supports_pacman_and_flatpak_detection() -> None:
+def test_flatpak_clients_are_detected() -> None:
     sc = Path("src/big_remote_play/utils/system_check.py").read_text()
-    assert "def has_pacman" in sc
     assert "flatpak_app_id" in sc
     assert "def tailscale_cmd" in sc
     # has_tailscale / has_zerotier recognise a Flatpak install too.

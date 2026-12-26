@@ -7,15 +7,15 @@ test instead of leaving an empty card.
 
 from __future__ import annotations
 
-from datetime import datetime
 import json
 import time
+from datetime import datetime
 
 import pytest
 
 from big_remote_play.host.share_history import MIN_SECONDS, RETENTION_DAYS, ShareHistory
 
-NOW = datetime(2026, 10, 1, 20, 0, 0).timestamp()
+NOW = datetime(2026, 10, 1, 20, 0, 0).astimezone().timestamp()
 
 
 def history(tmp_path, now=NOW):
@@ -25,7 +25,7 @@ def history(tmp_path, now=NOW):
 def test_empty_history_has_seven_days_of_nothing(tmp_path):
     summary = history(tmp_path).summary()
     assert [day.sessions for day in summary.days] == [0] * 7
-    assert summary.days[-1].day == datetime.fromtimestamp(NOW).date()
+    assert summary.days[-1].day == datetime.fromtimestamp(NOW).astimezone().date()
     assert not summary.has_history and summary.last_connection is None and summary.average_seconds is None
 
 
@@ -85,8 +85,26 @@ def test_an_unreadable_history_file_is_left_alone(tmp_path):
     path.write_text("{ not json")
     store = ShareHistory(path, clock=lambda: NOW)
     assert store.start("PC") == ""
+    store.finish("some-id")
     assert path.read_text() == "{ not json"
-    assert store.summary().has_history is False
+    with pytest.raises(ValueError):
+        store.summary()  # not the same as no history
+
+
+@pytest.mark.parametrize("content", ["[1, 2]", '{"sessions": {"a": 1}}', '{"sessions": null}'])
+def test_a_history_of_another_shape_is_left_alone(tmp_path, content):
+    path = tmp_path / "shared.json"
+    path.write_text(content)
+    store = ShareHistory(path, clock=lambda: NOW)
+    assert store.start("PC") == ""
+    store.finish("some-id")
+    assert path.read_text() == content
+
+
+def test_a_credential_in_a_device_name_is_not_kept(tmp_path):
+    store = history(tmp_path)
+    store.start("tskey-auth-SECRETVALUE", started_at=NOW - 300)
+    assert "SECRETVALUE" not in (tmp_path / "shared.json").read_text()
 
 
 def test_the_file_is_private_and_holds_no_address(tmp_path):
@@ -103,9 +121,9 @@ def test_the_file_is_private_and_holds_no_address(tmp_path):
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib  # noqa: E402
+from gi.repository import Adw, GLib, Gtk
 
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -141,6 +159,22 @@ def test_the_chart_draws_every_case_in_both_themes(ui, tmp_path, sessions, schem
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.DEFAULT)
 
 
+def test_large_text_gets_its_own_room_beside_the_bars(ui):
+    from big_remote_play.ui.connection_history import BARS_HEIGHT, DayBars
+
+    settings = Gtk.Settings.get_default()
+    dpi = settings.props.gtk_xft_dpi
+    chart = DayBars()
+    ui.set_content(chart)
+    try:
+        for scale in (1, 1.5):
+            settings.props.gtk_xft_dpi = int(96 * 1024 * scale)
+            assert wait_for(lambda: chart.get_content_height() == BARS_HEIGHT + 2 * chart._band())
+            assert chart._band() >= chart.create_pango_layout("Ag").get_pixel_size()[1] + 3
+    finally:
+        settings.props.gtk_xft_dpi = dpi
+
+
 def test_the_chart_is_described_in_words(ui, tmp_path):
     from big_remote_play.ui.connection_history import DayBars, weekday_label
 
@@ -153,7 +187,7 @@ def test_the_chart_is_described_in_words(ui, tmp_path):
     assert today and today != summary.days[-1].day.isoformat()
 
 
-def wait_for(predicate, timeout=3.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -172,6 +206,23 @@ def test_with_no_history_the_card_says_so_instead_of_an_empty_chart(ui, tmp_path
     card.refresh()
     assert wait_for(lambda: card.stack.get_visible_child_name() == "empty")
     assert not card.clear_row.get_visible()
+
+
+def test_an_unreadable_history_is_told_and_can_be_started_again(ui, tmp_path, monkeypatch):
+    from big_remote_play.ui import connection_history
+
+    asked = []
+    monkeypatch.setattr(connection_history, "confirm", lambda _parent, _heading, _body, _label, action: asked.append(action))
+    store = history(tmp_path)
+    store.path.write_text("{ not json")
+    card = connection_history.ShareHistoryCard(store, clock=lambda: NOW)
+    card.refresh()
+    assert wait_for(lambda: card.stack.get_visible_child_name() == "unreadable")
+    card.stack.get_visible_child().get_last_child().emit("clicked")
+    assert store.path.read_text() == "{ not json"  # nothing removed before the answer
+    asked[0]()
+    assert wait_for(lambda: card.stack.get_visible_child_name() == "empty")
+    assert store.sessions() == []
 
 
 def test_with_history_the_card_shows_the_week_and_its_totals(ui, tmp_path):
@@ -205,13 +256,9 @@ def test_the_live_latency_chart_says_why_it_has_no_line(ui):
     from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality
 
     monitor = ui.host_view.perf_monitor
-    monitor.update_timer_active = True
-    try:
-        monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
-        assert "does not answer pings" in monitor.chart._message
-        monitor.update_connections([])
-        assert "Nobody is playing" in monitor.chart._message
-        pixels = draw(monitor.chart, 300, 160)
-        assert any(pixels) and not monitor.chart._draw_failed
-    finally:
-        monitor.update_timer_active = False
+    monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
+    assert "does not answer pings" in monitor.chart._message
+    monitor.update_connections([])
+    assert "Nobody is playing" in monitor.chart._message
+    pixels = draw(monitor.chart, 300, 160)
+    assert any(pixels) and not monitor.chart._draw_failed

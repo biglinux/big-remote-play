@@ -1,0 +1,12 @@
+title = "Big Remote Play"
+
+[extend]
+useDefault = true
+
+# Values made up for the tests, where the code must see the shape of a key. Whole values
+# only, never a path: a real key pasted into a test must still be reported.
+[allowlist]
+regexes = [
+  '''^(tskey|hskey)-api-abc123def456$''',
+  '''^0123456789abcdef$''',
+]

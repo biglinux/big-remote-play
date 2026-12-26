@@ -19,7 +19,7 @@ Main window
    │  ├─ Manage network           ManageNetworkFlow
    │  ├─ API access               ApiAccessDialog shown as a page
    │  ├─ VPN accounts and networks
-   │  └─ guides                   Internet, router and firewall · Host a Headscale VPN server
+   │  └─ guide                    Internet, router and firewall
    └─ (from the cards' Advanced)  Internet, router and firewall · Direct connection with a domain
 ```
 
@@ -32,7 +32,7 @@ renaming an account, a QR code, and errors as toasts.
 
 The same tools open as sheets when they are reached from outside Connect your
 devices, for example the direct-connection guide from **Share →
-Advanced**. `MainWindow._network_pages()` decides which: while Connect your
+Preferences → Network and access**. `MainWindow._network_pages()` decides which: while Connect your
 devices is on screen they become pages.
 
 | Module | Role |
@@ -74,6 +74,9 @@ Same order for the three methods.
    choice when the computer is in more than one network. Each row shows:
    - the name, and *This device · Online* for this computer;
    - **Online**, **Offline**, **Waiting for approval** or **Status unknown**;
+     for a computer that shares or that a ZeroTier search found, **Ready to
+     play**, **Answers, but does not share games** or **Not checked since the
+     last search**;
    - the private address with **Copy IP**;
    - *Last seen 3 hours ago* for an offline device when the provider says when;
    - **⋮** with **Play on this computer** (online devices, opens Connect),
@@ -108,11 +111,11 @@ reverse.
 | Can be on with the others | with ZeroTier | with either | with ZeroTier |
 | Start | start `tailscaled` if stopped (PolicyKit), then `tailscale up`. If the app belongs to Headscale, switch to the saved Tailscale profile first | `systemctl enable --now zerotier-one` (PolicyKit) | switch the Tailscale app to the saved Headscale profile, then up |
 | Stop | `tailscale down`: accounts stay | `systemctl stop zerotier-one` (PolicyKit): every ZeroTier network disconnects, memberships stay | `tailscale down`, only while the app belongs to Headscale |
-| Devices without API | every peer the client knows, with online state and address | only this computer, plus *Your other devices are listed on the ZeroTier website* and **Manage devices** | every peer the client knows |
+| Devices without API | every peer the client knows, with online state and address | this computer and the ones a search of the network found, plus *Every member is listed on the ZeroTier website* and **Manage devices** | every peer the client knows |
 | Devices with API | the same, with *last seen*, and removable | every member of the chosen network, approval state, last seen, removable | the same, with *last seen*, and removable |
 | **Remove device** uses | Tailscale API `DELETE /device/{id}` (API token or OAuth client) | ZeroTier Central API token: `DELETE /network/{id}/member/{node}` (legacy Central) or `DELETE /network/{id}/member` with the device (new Central) | Headscale `DELETE /api/v1/node/{id}` (API key) |
 | **Manage devices** | `login.tailscale.com/admin/machines` | `my.zerotier.com/network/{id}` | none: the server is the person's own |
-| Add device | share this computer, invite a person, or another computer of mine (sign-in or a one-time key) | network code with QR and the steps, then approval here (API) or on the website | server address with QR and the steps; approve the sign-in link here (API) or on the server |
+| Add device | share this computer, invite a person, or another computer of mine (sign-in, or a one-time key with API access) | network code with QR and the steps, then approval here (API) or on the website | server address with QR and the steps; approve the sign-in link here (API) or on the server; a one-time key with API access |
 
 Headscale's **Set up** is a [step-by-step wizard](headscale-setup-wizard.md)
 (where the server runs, its address, DNS, HTTPS, this computer). Tailscale and
@@ -141,8 +144,9 @@ Removing asks first: **Remove notebook?** — *It will need to be added again
 before it can connect.* — **Cancel** / **Remove**. Then a toast reports
 *notebook was removed*, or the API's error in plain words.
 
-Credentials live in the Secret Service keyring and are entered on the **API
-access** page, never shown again, never logged
+Credentials live in the Secret Service keyring, or in a file only the user can
+read when there is none. They are entered on the **API access** page, never
+shown again, never logged
 ([private-network security](private-network-security.md)).
 
 ## Cards and switches
@@ -190,7 +194,7 @@ A number that could not be read is never shown as zero:
 
 | Situation | Card |
 |---|---|
-| ZeroTier without an API token (the local service knows only this computer) | *Devices unavailable*, with the tooltip *Add a ZeroTier API token in Advanced to count the devices.* |
+| ZeroTier without an API token (the local service knows only this computer) | *2 computers to play on*, those a search found, or *No computer found yet*; the tooltip leads to that search |
 | The API answered with an error | *Could not load devices* |
 | The connection is off | no device line |
 
@@ -235,7 +239,9 @@ now* (and the reverse).
 - `PrivateNetworkService.card_summaries()` runs on a worker: one
   `overview()` (three `status()` calls in parallel), the Headscale server, the
   saved-profile lookup, and, for ZeroTier with a token, Central's member list
-  for the chosen network, cached for 60 s.
+  for the chosen network, cached for 60 s. A refusal of the token or of too
+  many requests, or a network the account does not have, is remembered as
+  long; any other failure is asked again at the next refresh.
 - The page refreshes every 10 s while it is on screen and stops when hidden.
   A card whose switch is working is not redrawn by a refresh, so it never
   flickers back.

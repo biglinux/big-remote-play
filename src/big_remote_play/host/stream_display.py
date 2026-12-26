@@ -21,16 +21,16 @@ previous state is kept in a private runtime file so a crash can be undone.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 _OUTPUT_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -70,7 +70,7 @@ class Request:
     fps: int = 0
 
     @classmethod
-    def from_environment(cls, env: dict[str, str]) -> "Request":
+    def from_environment(cls, env: dict[str, str]) -> Request:
         def number(key: str) -> int:
             try:
                 return max(0, int(env.get(key, "0")))
@@ -160,8 +160,7 @@ def plan_session(outputs: Sequence[Output], request: Request, *, target: str | N
         # this once per app launch, and every device that joins later shares
         # the same capture. From an SDR screen Sunshine serves SDR devices
         # correctly and HDR requests as SDR in a BT.2020 container; from an
-        # HDR screen only HDR devices look right (seen for real: an HDR TV
-        # launched the session and three SDR devices got washed-out colours).
+        # HDR screen only HDR devices look right (the others get washed-out colors).
         if sdr_for_sdr_clients and output.hdr:
             plan.apply += [f"output.{output.name}.hdr.disable"]
             plan.undo += [f"output.{output.name}.hdr.enable"]
@@ -251,9 +250,8 @@ def read_client_report(path: Path | None = None) -> ClientReport | None:
 Runner = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
 
 
-# kscreen-doctor answers in well under a second on Plasma. Measured on
-# 2026-11-17: outside Plasma (wlmaker) it never answers, and the old 20-second
-# limit, hit twice per connection, made every stream wait 20 s to start.
+# kscreen-doctor answers in well under a second on Plasma and never outside it
+# (wlmaker). A stream waits for this limit twice before it starts.
 TOOL_TIMEOUT_SECONDS = 5
 
 
@@ -292,23 +290,26 @@ class StreamDisplay:
             return []
 
     def prepare(self, request: Request, *, target: str | None, sdr_for_sdr_clients: bool, resolution: str = "", report: Path | None = None) -> Plan:
-        # A session that ended without "restore" (Sunshine killed) is undone first.
+        # A session that ended without "restore" (Sunshine killed) is undone first. What
+        # could not be undone is still the person's own setting: it wins over the mode
+        # that session left on the screen.
         self.restore()
+        pending = self._read_undo()
         outputs = self.outputs()
         plan = plan_session(outputs, request, target=target, sdr_for_sdr_clients=sdr_for_sdr_clients, resolution=resolution)
         for note in plan.notes:
             _log.info("Stream display: %s", note)
-        applied = True
         if plan.apply:
-            self._write_state(plan.undo)
-            result = self._runner([self._tool, *plan.apply])
-            applied = result.returncode == 0
-            if not applied:
-                _log.warning("Stream display: kscreen-doctor failed: %s", (result.stderr or result.stdout).strip()[:300])
-        self._write_report(request, outputs, target, plan if applied else Plan(), report)
+            settings = {_setting(item) for item in pending}
+            added = [item for item in plan.undo if _setting(item) not in settings]
+            undo = sorted(pending + added, key=lambda item: _setting(item)[1] != "mode")  # the mode comes back before HDR
+            self._write_state(undo, self._read_modes() | _modes_of(added, outputs))
+            self._change(plan.apply, outputs)
+            outputs = self.outputs() or outputs
+        self._write_report(request, outputs, target, report)
         return plan
 
-    def _write_report(self, request: Request, outputs: Sequence[Output], target: str | None, plan: Plan, path: Path | None) -> None:
+    def _write_report(self, request: Request, outputs: Sequence[Output], target: str | None, path: Path | None) -> None:
         """The client's request and the captured screen as it is during the session."""
         import time
 
@@ -318,10 +319,8 @@ class StreamDisplay:
         width = height = 0
         hdr = None
         if screen is not None:
-            mode_id = next((arg.rsplit(".", 1)[1] for arg in plan.apply if arg.startswith(f"output.{screen.name}.mode.")), screen.mode_id)
-            mode = next((item for item in screen.modes if item.mode_id == mode_id), None)
-            width, height = (mode.width, mode.height) if mode else (0, 0)
-            hdr = False if f"output.{screen.name}.hdr.disable" in plan.apply else screen.hdr
+            width, height = (screen.mode.width, screen.mode.height) if screen.mode else (0, 0)
+            hdr = screen.hdr
         # The screen this session captures, also where kscreen-doctor is not
         # used (wlmaker): Touch controls put the on-screen keyboard and
         # controller there (a "02 - Monitor" entry streams DP-2, not the
@@ -334,32 +333,105 @@ class StreamDisplay:
 
     def restore(self) -> bool:
         """Put back what ``prepare`` changed; ``True`` when something was restored."""
-        try:
-            payload = json.loads(self._state.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return False
-        except (OSError, ValueError):
-            self._state.unlink(missing_ok=True)
-            return False
-        undo = [str(item) for item in payload.get("undo", []) if isinstance(item, str) and _valid_argument(item)] if isinstance(payload, dict) else []
-        if undo and self.available:
-            result = self._runner([self._tool, *undo])
-            if result.returncode != 0:
-                _log.warning("Stream display: restoring failed: %s", (result.stderr or result.stdout).strip()[:300])
+        undo, modes = self._read_undo(), self._read_modes()
+        if undo:
+            before = self.outputs()
+            undo = [present for item in undo if (present := _present(item, modes, before)) is not None]
+            self._change(undo, before)
+            now = self.outputs()
+            left = [item for item in undo if not _is_set(item, now)]
+            if left:
+                _log.warning("Stream display: not restored yet: %s", " ".join(left))
+                self._write_state(left, modes)  # kept for the next attempt
                 return False
         self._state.unlink(missing_ok=True)
         return bool(undo)
 
-    def _write_state(self, undo: list[str]) -> None:
+    def _change(self, arguments: Sequence[str], outputs: Sequence[Output]) -> None:
+        """Ask for each change ``outputs`` can take. Read the screens again to know what was applied.
+
+        kscreen-doctor answers success for a change KWin refused, and one argument it
+        does not know cancels the others: one command per screen, of known arguments.
+        """
+        for output in outputs:
+            wanted = [item for item in arguments if _setting(item)[0] == output.name and _possible(item, output) and not _is_set(item, outputs)]
+            if not wanted:
+                continue
+            try:
+                result = self._runner([self._tool, *wanted])
+            except (OSError, subprocess.SubprocessError) as error:
+                _log.warning("Stream display: kscreen-doctor failed: %s", error)
+                continue
+            if result.returncode != 0:
+                _log.warning("Stream display: kscreen-doctor failed: %s", (result.stderr or result.stdout).strip()[:300])
+
+    def _read_undo(self) -> list[str]:
+        try:
+            payload = json.loads(self._state.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        undo = payload.get("undo") if isinstance(payload, dict) else None
+        return [item for item in undo if isinstance(item, str) and _valid_argument(item)] if isinstance(undo, list) else []
+
+    def _read_modes(self) -> dict[str, list[float]]:
+        """Size and refresh of each mode to go back to: its id alone means another mode on another monitor."""
+        try:
+            modes = json.loads(self._state.read_text(encoding="utf-8")).get("modes")
+        except (AttributeError, OSError, ValueError):
+            return {}
+        return {name: mode for name, mode in modes.items() if isinstance(mode, list)} if isinstance(modes, dict) else {}
+
+    def _write_state(self, undo: list[str], modes: Mapping[str, list[float]]) -> None:
         from big_remote_play.utils.secure_io import secure_write_text
 
         self._state.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        secure_write_text(str(self._state), json.dumps({"version": 1, "undo": undo}))
+        secure_write_text(str(self._state), json.dumps({"version": 1, "undo": undo, "modes": modes}))
 
 
 def _valid_argument(value: str) -> bool:
     parts = value.split(".")
-    return len(parts) in (3, 4) and parts[0] == "output" and _OUTPUT_RE.fullmatch(parts[1]) is not None and all(_MODE_ID_RE.fullmatch(part) for part in parts[2:])
+    if len(parts) != 4 or parts[0] != "output" or _OUTPUT_RE.fullmatch(parts[1]) is None:
+        return False
+    return parts[2] == "mode" and _MODE_ID_RE.fullmatch(parts[3]) is not None or parts[2] in ("hdr", "wcg") and parts[3] in ("enable", "disable")
+
+
+def _setting(argument: str) -> tuple[str, str]:
+    """What an argument sets: the output and its property (mode, hdr, wcg)."""
+    _output, name, prop = argument.split(".")[:3]
+    return name, prop
+
+
+def _modes_of(arguments: Sequence[str], outputs: Sequence[Output]) -> dict[str, list[float]]:
+    modes = {output.name: output.mode for output in outputs}
+    names = [_setting(item)[0] for item in arguments if _setting(item)[1] == "mode"]
+    return {name: [mode.width, mode.height, mode.refresh] for name in names if (mode := modes.get(name)) is not None}
+
+
+def _present(argument: str, modes: Mapping[str, list[float]], outputs: Sequence[Output]) -> str | None:
+    """``argument`` with the id its mode has now, or ``None`` when the monitor on this connector has no such mode."""
+    name, prop = _setting(argument)
+    output = next((item for item in outputs if item.name == name), None)
+    if prop != "mode" or output is None or name not in modes:
+        return argument
+    same = [f"output.{name}.mode.{mode.mode_id}" for mode in output.modes if [mode.width, mode.height, mode.refresh] == modes[name]]
+    return argument if argument in same else next(iter(same), None)
+
+
+def _possible(argument: str, output: Output) -> bool:
+    prop, value = argument.split(".")[2:4]
+    return prop != "mode" or any(mode.mode_id == value for mode in output.modes)
+
+
+def _is_set(argument: str, outputs: Sequence[Output]) -> bool:
+    """Whether the screen already is as ``argument`` asks."""
+    name, prop = _setting(argument)
+    value = argument.split(".")[3]
+    output = next((item for item in outputs if item.name == name), None)
+    if output is None:
+        return False
+    if prop == "mode":
+        return output.mode_id == value
+    return {"hdr": output.hdr, "wcg": output.wcg}.get(prop) is (value == "enable")
 
 
 def prep_command(*, target: str | None, sdr_for_sdr_clients: bool, resolution: str = "") -> dict[str, object] | None:
@@ -428,7 +500,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             target = args.output if args.output and _OUTPUT_RE.fullmatch(args.output) else None
             resolution = args.resolution if args.resolution == CLIENT_RESOLUTION or parse_resolution(args.resolution) else ""
             display.prepare(Request.from_environment(dict(os.environ)), target=target, sdr_for_sdr_clients=args.sdr, resolution=resolution)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - Sunshine refuses the stream when this command fails
         _log.warning("Stream display: %s", error)
     return 0
 

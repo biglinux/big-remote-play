@@ -13,20 +13,29 @@ system keyring through :mod:`big_remote_play.utils.secret_store`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import getpass
 import json
+import logging
 import os
-from pathlib import Path
 import re
 import subprocess
-from typing import Any, Callable, Sequence
+import threading
 import urllib.parse
+import uuid
+from collections.abc import Callable, Generator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from big_remote_play import paths
-from big_remote_play.utils.secure_io import secure_write_text, set_aside_corrupt
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 from big_remote_play.utils.system_check import SystemCheck
 
+_log = logging.getLogger("big-remoteplay")
+
+# Status checks, the accounts dialog and a sign-in change accounts.json from different threads.
+_METADATA_LOCK = threading.Lock()
 _PROFILE_ID_RE = re.compile(r"^[A-Za-z0-9._:@+-]{1,256}$")
 _ZEROTIER_NETWORK_ID_RE = re.compile(r"^[0-9a-fA-F]{16}$")
 _ZEROTIER_NODE_ID_RE = re.compile(r"^[0-9a-f]{10}$")
@@ -65,14 +74,16 @@ _RESUMABLE_SETTINGS = frozenset(
 )
 _SETTING_RE = re.compile(r"^--([a-z][a-z0-9-]*)(?:=([^\s]*))?$")
 _TIMEOUT_RE = re.compile(r"^--timeout=\d+(?:\.\d+)?(?:ms|s|m|h)$")
-_AUTH_URL_RE = re.compile(r"https://[^\s\"'<>]+")
-_PERMISSION_MARKERS = (
-    "permission denied",
-    "access denied",
-    "authtoken.secret",
-    "not authorized",
-    "401",
-)
+_URL_RE = re.compile(r"https?://[^\s\"'<>]+")
+_TAILSCALE_DENIED_RE = re.compile(r"permission denied|access denied")
+_ZEROTIER_DENIED_RE = re.compile(r"permission denied|access denied|authtoken\.secret|not authorized|\b401\b")
+# What the Tailscale client prints, never translated. After _SERVER_ERROR come
+# the control server's own words, line breaks included: nothing there is the client's.
+_SERVER_ERROR = "backend error:"
+_SIGN_IN_LINE = "To authenticate, visit:"
+APPROVAL_LINE = "To approve your machine, visit (as admin):"
+_UP_REFUSAL = "Error: changing settings via 'tailscale up' requires mentioning all"
+_VERSION_WARNING_RE = re.compile(r'Warning: client version "[^"]*" != tailscaled server version "[^"]*"')
 
 _METADATA_FILE = paths.CONFIG_DIR / "private_network" / "accounts.json"
 # Privileged Tailscale commands go through PolicyKit with an absolute path.
@@ -142,10 +153,6 @@ class ZeroTierNetwork:
     def ready(self) -> bool:
         return self.status.upper() == "OK"
 
-    @property
-    def awaiting_authorization(self) -> bool:
-        return self.status.upper() in {"ACCESS_DENIED", "REQUESTING_CONFIGURATION", "NOT_FOUND"}
-
 
 @dataclass(frozen=True)
 class ZeroTierNetworks:
@@ -165,10 +172,6 @@ class ZeroTierNode:
 
 def valid_zerotier_network_id(value: str) -> bool:
     return _ZEROTIER_NETWORK_ID_RE.fullmatch((value or "").strip()) is not None
-
-
-def valid_zerotier_node_id(value: str) -> bool:
-    return _ZEROTIER_NODE_ID_RE.fullmatch((value or "").strip().lower()) is not None
 
 
 def _write_private_file(path: Path, text: str) -> None:
@@ -202,11 +205,30 @@ class TailscaleConnection:
     backend_state: str = ""
     auth_url: str = ""
     detail: str = ""
+    # The client keeps settings of the network it was on, and would take them to this one.
+    other_network: bool = False
+    # This user may not control the client, and the permission was not given.
+    denied: bool = False
+
+    @property
+    def awaiting_approval(self) -> bool:
+        """Signed in; an administrator of the network must still accept this computer."""
+        return self.backend_state == "NeedsMachineAuth"
 
     @property
     def awaiting_authentication(self) -> bool:
         """An auth URL was shown but the sign-in was never completed."""
-        return not self.connected and bool(self.auth_url)
+        return not self.connected and not self.awaiting_approval and bool(self.auth_url)
+
+
+# As a shell says it: the program is not on this computer.
+_NOT_INSTALLED = 127
+_NOT_ALLOWED = 126
+
+
+def _exit_code(argv: Sequence[str], code: int) -> int:
+    """pkexec answers 127 when the password is refused too, never only when a program is missing."""
+    return _NOT_ALLOWED if code == _NOT_INSTALLED and argv[0] == "pkexec" else code
 
 
 def _default_runner(argv: Sequence[str], *, timeout: float = 15.0) -> CommandResult:
@@ -214,23 +236,41 @@ def _default_runner(argv: Sequence[str], *, timeout: float = 15.0) -> CommandRes
     return CommandResult(result.returncode, result.stdout or "", result.stderr or "")
 
 
-def suggested_up_settings(output: str) -> list[str] | None:
+def _up_refusal(output: str) -> str:
+    """The client's own refusal to drop settings, with the command it suggests, else ``""``.
+
+    It must be the first thing printed: a control server chooses the text of
+    its errors and could copy the refusal further down.
+    """
+    lines = [line for line in output.splitlines() if line.strip()]
+    if lines and _VERSION_WARNING_RE.fullmatch(lines[0].strip()):
+        del lines[0]
+    if not lines or lines[0].strip() != _UP_REFUSAL or _SERVER_ERROR in output:
+        return ""
+    return "\n".join(lines)
+
+
+def suggested_up_settings(output: str, *, given: Sequence[str] = ()) -> list[str] | None:
     """The flags of the ``tailscale up …`` line the client suggests, validated.
 
+    ``given`` is the command it refused: the options already there are left out.
     ``[]`` when no command was suggested; ``None`` when it contains anything
     that is not a plain known setting (so nothing is run).
     """
     import shlex
 
-    line = next((raw.strip() for raw in output.splitlines() if raw.strip().startswith("tailscale up")), "")
+    line = next((raw.strip() for raw in _up_refusal(output).splitlines() if raw.strip().startswith("tailscale up")), "")
     if not line:
         return []
     try:
         words = shlex.split(line)[2:]
     except ValueError:
         return None
+    named = {word.partition("=")[0] for word in given if word.startswith("--")}
     settings: list[str] = []
     for word in words:
+        if word.partition("=")[0] in named:
+            continue
         if _TIMEOUT_RE.fullmatch(word):
             # The client repeats the command's own --timeout (ours): an option
             # of this run, not a saved setting. The caller already passes one.
@@ -242,10 +282,14 @@ def suggested_up_settings(output: str) -> list[str] | None:
     return settings
 
 
-def extract_auth_url(line: str) -> str:
-    """Return the sign-in URL printed by ``tailscale up``, if the line has one."""
-    match = _AUTH_URL_RE.search(line)
-    return match.group(0).rstrip(".,;)") if match else ""
+def extract_auth_url(line: str, heading: str) -> str:
+    """The sign-in page in ``line``, printed alone under its ``heading``, else ``""``.
+
+    Any other address is part of a sentence or of a suggested command, or the
+    administrator's page where this computer is approved.
+    """
+    text = line.strip()
+    return text if heading == _SIGN_IN_LINE and text.startswith("https://") and _URL_RE.fullmatch(text) else ""
 
 
 def normalize_login_server(value: str) -> str:
@@ -259,8 +303,8 @@ def normalize_login_server(value: str) -> str:
     if not text:
         return ""
     candidate = text if "://" in text else f"https://{text}"
-    parsed = urllib.parse.urlsplit(candidate)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or any(character.isspace() for character in candidate):
+    parsed = urllib.parse.urlsplit(candidate)  # its port raises ValueError when it is none
+    if parsed.scheme != "https" or not parsed.hostname or "@" in parsed.netloc or parsed.port == 0 or any(character.isspace() or character in "?#" for character in candidate):
         raise ValueError(f"invalid login server: {value}")
     return urllib.parse.urlunsplit(("https", parsed.netloc, parsed.path.rstrip("/"), "", ""))
 
@@ -287,16 +331,7 @@ def tailscale_connect_argv(tailscale_cmd: Sequence[str], *, login_server: str = 
 
 
 def _load_metadata(path: Path = _METADATA_FILE) -> dict[str, Any]:
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, TypeError):
-        return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
-    except ValueError:  # malformed (UnicodeError too): kept aside, never overwritten
-        set_aside_corrupt(path)
-        return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
-    if not isinstance(payload, dict):
-        set_aside_corrupt(path)
-        return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
+    payload = read_json_object(path) or {}
     payload.setdefault("version", 1)
     for key in ("tailscale_profiles", "zerotier_networks"):
         if not isinstance(payload.get(key), dict):
@@ -325,21 +360,33 @@ class VPNAccountManager:
         # ``tailscale up`` prints the sign-in URL long before it exits, so it is
         # streamed instead of captured like the other short-lived commands.
         self._popen = popen or subprocess.Popen
+        self._signing_in: subprocess.Popen | None = None
+        self._sign_in_cancelled = False
 
     def _run(self, argv: Sequence[str], *, timeout: float = 15.0) -> CommandResult:
         try:
             result = self._runner(list(argv), timeout=timeout)
+        except FileNotFoundError as error:
+            return CommandResult(_exit_code(argv, _NOT_INSTALLED), "", str(error))
         except (OSError, subprocess.SubprocessError) as error:
-            return CommandResult(127, "", str(error))
-        if isinstance(result, CommandResult):
-            return result
-        return CommandResult(int(getattr(result, "returncode", 1)), str(getattr(result, "stdout", "") or ""), str(getattr(result, "stderr", "") or ""))
+            return CommandResult(1, "", str(error))
+        return CommandResult(_exit_code(argv, int(getattr(result, "returncode", 1))), str(getattr(result, "stdout", "") or ""), str(getattr(result, "stderr", "") or ""))
 
     def _metadata(self) -> dict[str, Any]:
-        return _load_metadata(self.metadata_file)
+        """The local names, for showing: none when their file cannot be read."""
+        try:
+            return _load_metadata(self.metadata_file)
+        except OSError as error:
+            _log.warning("Cannot read the names given to VPN accounts: %s", error)
+            return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
 
-    def _save_metadata(self, payload: dict[str, Any]) -> None:
-        _save_metadata(payload, self.metadata_file)
+    @contextmanager
+    def _changing_metadata(self) -> Generator[dict[str, Any]]:
+        """Read, change and write as one step; ``OSError`` when the names could not be read or saved."""
+        with _METADATA_LOCK:
+            payload = _load_metadata(self.metadata_file)
+            yield payload
+            _save_metadata(payload, self.metadata_file)
 
     # ── Local labels/metadata ──────────────────────────────────────────────
 
@@ -353,50 +400,46 @@ class VPNAccountManager:
     ) -> None:
         if not profile_id:
             return
-        payload = self._metadata()
-        entries = payload["tailscale_profiles"]
-        current = dict(entries.get(profile_id, {}) or {})
-        if friendly_name is not None:
-            value = friendly_name.strip()
-            if value:
-                current["friendly_name"] = value
+        with self._changing_metadata() as payload:
+            entries = payload["tailscale_profiles"]
+            current = dict(entries.get(profile_id, {}) or {})
+            if friendly_name is not None:
+                value = friendly_name.strip()
+                if value:
+                    current["friendly_name"] = value
+                else:
+                    current.pop("friendly_name", None)
+            if provider in {"tailscale", "headscale"}:
+                current["provider"] = provider
+            if login_server is not None:
+                value = login_server.strip()
+                if value:
+                    current["login_server"] = value
+                else:
+                    current.pop("login_server", None)
+            if current:
+                entries[profile_id] = current
             else:
-                current.pop("friendly_name", None)
-        if provider in {"tailscale", "headscale"}:
-            current["provider"] = provider
-        if login_server is not None:
-            value = login_server.strip()
-            if value:
-                current["login_server"] = value
-            else:
-                current.pop("login_server", None)
-        if current:
-            entries[profile_id] = current
-        else:
-            entries.pop(profile_id, None)
-        self._save_metadata(payload)
+                entries.pop(profile_id, None)
 
-    def remove_tailscale_metadata(self, profile_id: str) -> None:
-        payload = self._metadata()
-        payload["tailscale_profiles"].pop(profile_id, None)
-        self._save_metadata(payload)
+    def _forget_name(self, table: str, key: str) -> None:
+        """The account or network is gone: a name that stays behind is only logged."""
+        try:
+            with self._changing_metadata() as payload:
+                payload[table].pop(key, None)
+        except OSError as error:
+            _log.warning("Cannot remove a name given to a VPN account: %s", error)
 
     def set_zerotier_name(self, network_id: str, friendly_name: str) -> None:
         if _ZEROTIER_NETWORK_ID_RE.fullmatch(network_id) is None:
             return
-        payload = self._metadata()
-        entries = payload["zerotier_networks"]
-        value = friendly_name.strip()
-        if value:
-            entries[network_id.lower()] = {"friendly_name": value}
-        else:
-            entries.pop(network_id.lower(), None)
-        self._save_metadata(payload)
-
-    def remove_zerotier_metadata(self, network_id: str) -> None:
-        payload = self._metadata()
-        payload["zerotier_networks"].pop(network_id.lower(), None)
-        self._save_metadata(payload)
+        with self._changing_metadata() as payload:
+            entries = payload["zerotier_networks"]
+            value = friendly_name.strip()
+            if value:
+                entries[network_id.lower()] = {"friendly_name": value}
+            else:
+                entries.pop(network_id.lower(), None)
 
     # ── Tailscale / Headscale ──────────────────────────────────────────────
 
@@ -404,6 +447,8 @@ class VPNAccountManager:
         metadata = self._metadata()["tailscale_profiles"]
         command = [*self.system_check.tailscale_cmd(), "switch", "--list", "--json"]
         result = self._run(command, timeout=15)
+        if result.returncode == _NOT_INSTALLED:
+            return TailscaleProfiles((), switching_supported=False)
         if result.returncode != 0 and self._permission_error(result):
             return TailscaleProfiles((), switching_supported=True, needs_permission=True)
         if result.returncode == 0:
@@ -499,7 +544,7 @@ class VPNAccountManager:
             return CommandResult(2, "", "invalid profile id")
         result = self._run([*self.system_check.tailscale_cmd(), "switch", "remove", profile_id], timeout=45)
         if result.returncode == 0:
-            self.remove_tailscale_metadata(profile_id)
+            self._forget_name("tailscale_profiles", profile_id)
         return result
 
     def pause_tailscale(self) -> CommandResult:
@@ -526,17 +571,13 @@ class VPNAccountManager:
             if operator.returncode != 0:
                 return TailscaleConnection(False, backend_state=self.tailscale_backend_state(), detail=(operator.stderr or operator.stdout).strip()[-500:])
             result = self._run(base, timeout=45)
-        if result.returncode != 0 and "requires mentioning all" in (result.stdout + result.stderr):
-            settings = suggested_up_settings(result.stdout + "\n" + result.stderr)
-            if settings is None:
-                return TailscaleConnection(False, backend_state=self.tailscale_backend_state(), detail="refused an unexpected setting in the suggested command")
+        settings = suggested_up_settings(result.stdout + "\n" + result.stderr) if result.returncode != 0 else []
+        if settings is None:
+            return TailscaleConnection(False, backend_state=self.tailscale_backend_state(), detail="refused an unexpected setting in the suggested command")
+        if settings:
             result = self._run([*base, *settings], timeout=45)
         state = self.tailscale_backend_state()
         return TailscaleConnection(state == "Running", backend_state=state, detail=(result.stderr or result.stdout).strip()[-500:])
-
-    def logout_tailscale(self) -> CommandResult:
-        """Expire the current node key; a later connection requires login."""
-        return self._run([*self.system_check.tailscale_cmd(), "logout"], timeout=45)
 
     def tailscale_backend_state(self) -> str:
         """The daemon's own verdict: ``Running`` only when actually connected."""
@@ -561,6 +602,9 @@ class VPNAccountManager:
     ) -> TailscaleConnection:
         """Join the tailnet and report whether the daemon really connected.
 
+        A failed command is never a connection: the daemon can still be running
+        the network this computer was on before.
+
         The sign-in URL is handed to ``on_auth_url`` so the caller opens it in
         the user's session: the CLI may run privileged, and a browser started
         from a root process never reaches the desktop. With ``add_account`` the
@@ -583,14 +627,14 @@ class VPNAccountManager:
                 argv = [*_ROOT_TAILSCALE, *tailscale_connect_argv([], login_server=server, auth_key_path=key_path, timeout=timeout, add_account=True, operator=getpass.getuser())]
             else:
                 argv = tailscale_connect_argv(self.system_check.tailscale_cmd(), login_server=server, auth_key_path=key_path, timeout=timeout, add_account=add_account)
-            output, auth_url = self._stream(argv, on_auth_url=on_auth_url, on_output=on_output)
-            if self._permission_error(CommandResult(1, output)):
+            result, auth_url = self._join(argv, server, on_auth_url=on_auth_url, on_output=on_output)
+            if self._permission_error(result) and not self._sign_in_cancelled:
                 # Documented remedy: make this user the tailscaled operator once,
                 # instead of running every future command through pkexec.
                 operator = self._run(["pkexec", "/usr/bin/tailscale", "set", f"--operator={getpass.getuser()}"], timeout=120)
                 if operator.returncode == 0:
-                    retry_output, retry_url = self._stream(argv, on_auth_url=on_auth_url, on_output=on_output)
-                    output, auth_url = retry_output, auth_url or retry_url
+                    result, retry_url = self._join(argv, server, on_auth_url=on_auth_url, on_output=on_output)
+                    auth_url = auth_url or retry_url
                 elif on_output is not None:
                     on_output((operator.stderr or operator.stdout).strip())
         finally:
@@ -600,12 +644,38 @@ class VPNAccountManager:
                 except OSError:
                     pass
 
+        output = result.stdout
         state = self.tailscale_backend_state()
-        if add_account and state not in {"Running", "NeedsLogin"}:
+        if add_account and result.returncode == 0 and state not in {"Running", "NeedsLogin", "NeedsMachineAuth"}:
             # `login` authenticates the new profile; `up` is still what connects.
-            output += "\n" + self._stream(tailscale_connect_argv(self.system_check.tailscale_cmd(), timeout=timeout), on_auth_url=on_auth_url, on_output=on_output)[0]
+            up = tailscale_connect_argv(self.system_check.tailscale_cmd(), timeout=timeout)
+            result = self._join(up, server, on_auth_url=on_auth_url, on_output=on_output)[0]
+            output += "\n" + result.stdout
             state = self.tailscale_backend_state()
-        return TailscaleConnection(state == "Running", backend_state=state, auth_url=auth_url, detail=output.strip()[-500:])
+        connected = result.returncode == 0 and state == "Running"
+        return TailscaleConnection(
+            connected,
+            backend_state=state,
+            auth_url=auth_url,
+            detail=output.strip()[-500:],
+            other_network=bool(_up_refusal(result.stdout)),
+            denied=result.returncode == _NOT_ALLOWED or self._permission_error(result),
+        )
+
+    def cancel_sign_in(self) -> bool:
+        """End :meth:`connect_tailscale` from another thread; no later step of it starts.
+
+        False: a sign-in running as administrator is not this user's to stop
+        and ends by itself when its own wait for the browser is over.
+        """
+        self._sign_in_cancelled = True
+        process = self._signing_in
+        if process is not None:
+            try:
+                process.terminate()
+            except PermissionError:
+                return False
+        return True
 
     def _service_argv(self, action: str, unit: str) -> list[str]:
         """The privileged command for one daemon: the narrow helper when installed.
@@ -652,18 +722,47 @@ class VPNAccountManager:
         if not key:
             return ""
         runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or str(paths.CONFIG_DIR)
-        path = os.path.join(runtime_dir, "big-remote-play", "tailscale-auth-key")
+        # A name of its own: an administrator sign-in can outlive the page that started it.
+        path = os.path.join(runtime_dir, "big-remote-play", f"tailscale-auth-key-{uuid.uuid4().hex}")
         secure_write_text(path, key)
         return path
 
-    def _stream(self, argv: Sequence[str], *, on_auth_url: Callable[[str], None] | None, on_output: Callable[[str], None] | None) -> tuple[str, str]:
+    def _join(self, argv: Sequence[str], server: str, *, on_auth_url: Callable[[str], None] | None, on_output: Callable[[str], None] | None) -> tuple[CommandResult, str]:
+        """Run ``argv``, and once more with the settings of this account when the client asks for them.
+
+        Only on the network this computer is already on: what it shares or
+        accepts there is not offered to another ``server``.
+        """
+        result, auth_url = self._stream(argv, on_auth_url=on_auth_url, on_output=on_output)
+        settings = suggested_up_settings(result.stdout, given=argv) if result.returncode != 0 else []
+        if settings == [] or not self._uses_control(server):
+            return result, auth_url
+        if settings is None:
+            return CommandResult(result.returncode, "refused an unexpected setting in the suggested command"), auth_url
+        return self._stream([*argv, *settings], on_auth_url=on_auth_url, on_output=on_output)
+
+    def _uses_control(self, server: str) -> bool:
+        """Whether the client's control server is ``server`` (``""``: Tailscale's own)."""
+        from big_remote_play.private_network.tailscale import TailscaleCli, is_tailscale_control
+
+        current = TailscaleCli(self.system_check.tailscale_cmd(), self._run).control_url()
+        if not server or is_tailscale_control(server):
+            return is_tailscale_control(current)
+        return current.rstrip("/").lower() == server.lower()
+
+    def _stream(self, argv: Sequence[str], *, on_auth_url: Callable[[str], None] | None, on_output: Callable[[str], None] | None) -> tuple[CommandResult, str]:
         """Run a command, forwarding each line and the first sign-in URL."""
+        if self._sign_in_cancelled:
+            return CommandResult(130, "cancelled"), ""
         try:
             process = self._popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         except (OSError, subprocess.SubprocessError) as error:
-            return str(error), ""
+            return CommandResult(_exit_code(argv, _NOT_INSTALLED), str(error)), ""
+        self._signing_in = process
+        if self._sign_in_cancelled:  # cancelled while it was being started
+            self.cancel_sign_in()
         collected: list[str] = []
-        auth_url = ""
+        auth_url = heading = ""
         stream = getattr(process, "stdout", None)
         if stream is not None:
             try:
@@ -673,15 +772,15 @@ class VPNAccountManager:
                     if on_output is not None and line.strip():
                         on_output(line.strip())
                     if not auth_url:
-                        auth_url = extract_auth_url(line)
+                        auth_url = extract_auth_url(line, heading)
                         if auth_url and on_auth_url is not None:
                             on_auth_url(auth_url)
+                    heading = line.strip() or heading
             finally:
                 close = getattr(stream, "close", None)
                 if callable(close):
                     close()
-        process.wait()
-        return "\n".join(collected), auth_url
+        return CommandResult(_exit_code(argv, process.wait()), "\n".join(collected)), auth_url
 
     # ── ZeroTier ───────────────────────────────────────────────────────────
 
@@ -695,13 +794,19 @@ class VPNAccountManager:
 
     @staticmethod
     def _permission_error(result: CommandResult) -> bool:
-        detail = f"{result.stdout}\n{result.stderr}".lower()
-        return any(marker in detail for marker in _PERMISSION_MARKERS)
+        """The Tailscale client failed and says itself that this user may not."""
+        said = (_URL_RE.sub("", text.partition(_SERVER_ERROR)[0]).lower() for text in (result.stdout, result.stderr))
+        return result.returncode != 0 and any(_TAILSCALE_DENIED_RE.search(text) for text in said)
+
+    @staticmethod
+    def _zerotier_denied(result: CommandResult) -> bool:
+        """``zerotier-cli`` failed because this user may not read the service's token."""
+        return result.returncode != 0 and _ZEROTIER_DENIED_RE.search(_URL_RE.sub("", f"{result.stdout}\n{result.stderr}").lower()) is not None
 
     def _run_zerotier(self, args: Sequence[str], *, timeout: float = 20, allow_privileged: bool = False) -> tuple[CommandResult, bool]:
         command = [*self._zerotier_cmd(), *args]
         result = self._run(command, timeout=timeout)
-        if result.returncode == 0 or not self._permission_error(result):
+        if result.returncode == 0 or not self._zerotier_denied(result):
             return result, False
         if not allow_privileged or command[:2] == ["flatpak", "run"]:
             return result, True
@@ -711,10 +816,12 @@ class VPNAccountManager:
         if system_cli is None:
             return result, True
         privileged = self._run(["pkexec", system_cli, *args], timeout=max(timeout, 45))
-        return privileged, self._permission_error(privileged)
+        return privileged, privileged.returncode == _NOT_ALLOWED or self._zerotier_denied(privileged)
 
     def list_zerotier_networks(self, *, allow_privileged: bool = False) -> ZeroTierNetworks:
         result, needs_privilege = self._run_zerotier(["-j", "listnetworks"], timeout=20, allow_privileged=allow_privileged)
+        if result.returncode == _NOT_INSTALLED:
+            return ZeroTierNetworks(())
         if result.returncode != 0:
             return ZeroTierNetworks((), needs_privilege=needs_privilege, error=(result.stderr or result.stdout).strip())
         try:
@@ -813,11 +920,5 @@ class VPNAccountManager:
             return CommandResult(2, "", "invalid network id")
         result, _needs_privilege = self._run_zerotier(["leave", value], timeout=45, allow_privileged=allow_privileged)
         if result.returncode == 0:
-            self.remove_zerotier_metadata(value)
+            self._forget_name("zerotier_networks", value)
         return result
-
-
-def metadata_snapshot(path: Path = _METADATA_FILE) -> dict[str, Any]:
-    """Read-only helper used by release diagnostics and tests."""
-    payload = _load_metadata(path)
-    return json.loads(json.dumps(payload))

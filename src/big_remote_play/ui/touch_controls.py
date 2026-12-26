@@ -16,7 +16,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore
+from gi.repository import Adw, Gtk
 
 from big_remote_play.host import touch_control as backend
 from big_remote_play.utils.i18n import _
@@ -126,12 +126,14 @@ class TouchControls:
     # ── widgets ────────────────────────────────────────────────────────────
     def _build(self) -> None:
         self.mode_group = Adw.PreferencesGroup(description=_("How fingers on a phone or tablet control this computer. Moonlight's settings on the phone are not changed."))
-        self.mode_row = Adw.ComboRow(title=_("What touch does"), use_markup=False)
+        self.mode_row = Adw.ComboRow(title=_("What touch does"), use_markup=False, use_subtitle=True)
         self.mode_row.set_model(Gtk.StringList.new([mode_label(mode) for mode in backend.MODES]))
-        self.mode_row.set_subtitle_lines(0)
         set_row_icon(self.mode_row, "brp-phone-symbolic")
         self.mode_row.connect("notify::selected", self._on_mode)
         self.mode_group.add(self.mode_row)
+        self.mode_text = Gtk.Label(xalign=0, wrap=True, margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
+        self.mode_text.add_css_class("dim-label")
+        self.mode_group.add(self.mode_text)
 
         self.controller_group = Adw.PreferencesGroup(title=_("On-screen controller"), description=_("Big WM Virtual Keyboard draws it on the shared screen; games see an ordinary controller."))
         self.open_row = Adw.SwitchRow(title=_("Open when a device starts playing"), use_markup=False)
@@ -158,8 +160,7 @@ class TouchControls:
         refresh = Gtk.Button(label=_("Check again"), valign=Gtk.Align.CENTER)
         refresh.connect("clicked", lambda _button: self.refresh())
         self.checks_group.set_header_suffix(refresh)
-        self.summary_row = Adw.ActionRow(title=_("Checking…"), use_markup=False)
-        self.summary_row.set_accessible_role(Gtk.AccessibleRole.STATUS)
+        self.summary_row = Adw.ActionRow(title=_("Checking…"), use_markup=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.checks_group.add(self.summary_row)
         self._check_rows: list[Adw.ActionRow] = []
 
@@ -177,7 +178,7 @@ class TouchControls:
             ),
             (_("One controller at a time"), _("With both, the game sees two controllers. Close the one you are not using.")),
         ):
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             row.set_subtitle_lines(0)
             set_row_icon(row, "brp-input-gaming-symbolic")
             self.phone_group.add(row)
@@ -234,8 +235,12 @@ class TouchControls:
             text += " " + _("On this desktop, which does not accept touch: {mode}.").format(mode=mode_label(effective))
         if backend.keyboard_with_controller(effective, ignores_touch=self.ignores_touch):
             text += " " + _("The keyboard opens beside the controller; touching anywhere else moves the pointer.")
-        self.mode_row.set_subtitle(text)
-        self.open_row.set_visible(backend.uses_controller(effective))
+        self.mode_text.set_label(text)
+        self.mode_row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [text])
+        # Taken out rather than hidden: a list with no visible row still draws a line.
+        shown = self.open_row.get_parent() is not None
+        if backend.uses_controller(effective) != shown:
+            (self.controller_group.remove if shown else self.controller_group.add)(self.open_row)
 
     # ── checks ─────────────────────────────────────────────────────────────
     def refresh(self) -> None:
@@ -249,16 +254,25 @@ class TouchControls:
             facts = backend.gather(mode, sunshine_config, sharing=bool(context.get("sharing")), game_window=bool(context.get("game_window")), keyboard=self._keyboard_factory())
             return facts, backend.checks(facts)
 
-        self._worker.submit(work, self._show_checks, failed=lambda error: self.summary_row.set_title(_("Could not check: {error}").format(error=error)))
+        self._worker.submit(work, self._show_checks, failed=lambda error: self._show_failure(_("Could not check: {error}").format(error=error)))
 
-    def _show_checks(self, result) -> None:
-        facts, checks = result
+    def _show_failure(self, text: str) -> None:
+        """Alone: the check mark and the rows of the last check are not about this."""
+        self._clear_checks()
+        self.summary_row.set_title(text)
+        set_row_icon(self.summary_row, "dialog-warning-symbolic")
+
+    def _clear_checks(self) -> None:
         for row in self._check_rows:
             self.checks_group.remove(row)
         self._check_rows = []
+
+    def _show_checks(self, result) -> None:
+        facts, checks = result
+        self._clear_checks()
         for check in checks:
             title, subtitle = check_text(check)
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             row.set_subtitle_lines(0)
             set_row_icon(row, _ICONS.get(check.outcome, "brp-dialog-information-symbolic"))
             self.checks_group.add(row)
@@ -310,7 +324,7 @@ class TouchControls:
             if action == "release":
                 if keyboard.running():
                     keyboard.release()
-                return None
+                return
             if action == "close":
                 if keyboard.running():
                     keyboard.release()
@@ -320,22 +334,26 @@ class TouchControls:
                     if nobody_plays and self._applied_remote == "mouse":
                         keyboard.configure(remote_touch="exclusive", output="")
                         self._applied_remote = "exclusive"
-                return None
+                return
             if not keyboard.start():
                 raise RuntimeError(_("Big WM Virtual Keyboard did not start"))
             self._applied_remote = keyboard.configure(remote_touch=remote, output=output) or remote
             if action == "pointer":
-                return None
+                return
             if action == "edit":
                 keyboard.edit()
             else:
                 keyboard.show(True)
                 if with_keyboard:
                     keyboard.show_keyboard(True)
-            return None
+            return
 
         def failed(error: BaseException) -> None:
-            self.summary_row.set_title(_("Could not use the on-screen controller: {error}").format(error=error))
+            text = _("Could not use the on-screen controller: {error}").format(error=error)
+            if self.dialog is not None and self.dialog.get_mapped():
+                self._show_failure(text)
+            else:
+                self._notify(text)
 
         self._actions.submit(work, lambda _result: self.refresh() if self.dialog is not None and self.dialog.get_mapped() else None, failed=failed, keep_previous=True)
 

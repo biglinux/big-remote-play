@@ -11,6 +11,8 @@ from __future__ import annotations
 from big_remote_play.host import sunshine_manager, window_capture
 from big_remote_play.host.sunshine_manager import SunshineHost
 
+REAL_READ_STATE = window_capture.read_state
+
 
 class _Process:
     pid = 4242
@@ -44,6 +46,9 @@ def test_a_restart_during_a_game_window_share_stays_on_the_private_screen(tmp_pa
     assert ok
     assert [env["WAYLAND_DISPLAY"] for env in started] == ["brp-game-7f3a"]
     assert "WAYLAND_SOCKET" not in started[0]
+    # What the capture needs to stop it if Big Remote Play is gone.
+    record = REAL_READ_STATE(window_capture._sunshine_file())
+    assert record is not None and (record["pid"], record["socket"]) == (_Process.pid, "brp-game-7f3a")
 
 
 def test_without_its_private_screen_the_server_is_not_started_at_all(tmp_path, monkeypatch):

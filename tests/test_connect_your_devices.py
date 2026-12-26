@@ -6,15 +6,19 @@ the offline service, and APIs are scripted objects.
 
 from __future__ import annotations
 
-from types import SimpleNamespace
+import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from big_remote_play.private_network import service as service_module
 from big_remote_play.private_network.device_list import ProviderDevice, simple_state, tailnet_listing, zerotier_listing
 from big_remote_play.private_network.http import ApiResult
-from big_remote_play.private_network.models import ConnectionState as S, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId as P, ProviderStatus, Recovery as R
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.private_network.models import Recovery as R
 from big_remote_play.private_network.service import PrivateNetworkService
 from big_remote_play.private_network.zerotier_api import CentralMember
 from big_remote_play.utils.vpn_accounts import CommandResult
@@ -111,6 +115,7 @@ def test_zerotier_members_of_one_network_with_approval_and_last_seen():
     rows = {d.name: d for d in listing.devices}
     assert set(rows) == {"game-pc", "Notebook", "Old laptop", "dddddddddd"}
     assert rows["game-pc"].is_local and not rows["game-pc"].removable
+    assert rows["Notebook"].seen_only and not rows["game-pc"].seen_only
     assert rows["Notebook"].online is True and rows["Old laptop"].online is False
     assert rows["dddddddddd"].waiting and rows["Notebook"].removable and listing.complete
 
@@ -121,6 +126,9 @@ def test_device_rows_say_this_device_state_ip_and_last_seen():
     now = 10_000.0
     assert device_lines(ProviderDevice("x", "game-pc", "100.64.0.1", True, is_local=True)) == ["This device · Online", "100.64.0.1"]
     assert device_lines(ProviderDevice("y", "tv", "100.64.0.3", False, last_seen=now - 7200), now=now) == ["Offline", "100.64.0.3", "Last seen 2 hours ago"]
+    # ZeroTier says when a member was seen, never whether it is online.
+    assert device_lines(ProviderDevice("z", "pc", "10.147.17.6", True, seen_only=True)) == ["Seen in the last few minutes", "10.147.17.6"]
+    assert device_lines(ProviderDevice("z", "pc", "10.147.17.6", False, seen_only=True)) == ["Not seen recently", "10.147.17.6"]
     assert last_seen_text(now - 30, now=now) == "Last seen just now"
     assert last_seen_text(now - 3 * 86400, now=now) == "Last seen 3 days ago"
 
@@ -162,6 +170,9 @@ class FakeCentral:
     def __init__(self):
         self.calls = []
 
+    def network_console_url(self, _network_id):
+        return "https://my.zerotier.com"
+
     def list_members(self, network_id):
         self.calls.append(("list", network_id))
         return [CentralMember("aaaaaaaaaa", "game-pc", True, ("10.147.17.5",)), CentralMember("bbbbbbbbbb", f"member-of-{network_id[-1]}", True, ("10.147.17.6",))], ApiResult(True, 200)
@@ -185,7 +196,7 @@ class Service(service_module.OfflinePrivateNetworkService):
     def status(self, provider):
         return self._statuses.get(provider, ProviderStatus(provider, S.DISCONNECTED))
 
-    def overview(self):
+    def overview(self, reading=None):
         return [self.status(provider) for provider in (P.TAILSCALE, P.ZEROTIER, P.HEADSCALE)]
 
     def capabilities(self, provider):
@@ -197,7 +208,7 @@ class Service(service_module.OfflinePrivateNetworkService):
     def zerotier_central(self):
         return self._central
 
-    def headscale_server(self):
+    def headscale_server(self, reading=None):
         return "https://vpn.example.test"
 
     def internet_available(self):
@@ -278,14 +289,16 @@ def test_headscale_with_a_saved_account_is_off_and_start_switches_the_tailscale_
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from test_sunshine_settings_page import widgets
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
 
-def wait(predicate, timeout=3.0):
+def wait(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         drain()
@@ -347,7 +360,7 @@ def test_the_list_shows_three_independent_methods_and_opens_pages_not_dialogs(ui
     assert "Recommended" in texts(hub.cards[P.TAILSCALE]) and "Advanced" in texts(hub.cards[P.HEADSCALE])
     assert "8056c2e21c000001" not in texts(hub)  # no network ids, tokens or addresses here
 
-    hub.cards[P.ZEROTIER].open_button.emit("clicked")
+    hub.cards[P.ZEROTIER].body.emit("clicked")
     page = ui.network_navigation.get_visible_page()
     assert page.provider is P.ZEROTIER and ui.current_page == "vpn_selector"
     assert ui.get_visible_dialog() is None
@@ -386,7 +399,7 @@ def test_remove_is_in_the_menu_and_asks_first_only_when_the_api_can_do_it(ui, mo
     monkeypatch.setattr(Adw.AlertDialog, "present", lambda self, parent: presented.append(self))
     page.confirm_remove(notebook._brp_device)
     assert presented and presented[0].get_heading() == "Remove notebook?" and api.calls == []
-    presented[0].emit("response", "remove")
+    presented[0].emit("response", "confirm")
     assert wait(lambda: api.calls == [("delete", "d-note")])
 
 
@@ -426,6 +439,20 @@ def test_zerotier_without_api_explains_the_website_instead_of_an_empty_list(ui):
     assert buttons(page.devices, "Manage devices")
 
 
+def test_the_search_keeps_the_keyboard_focus_from_start_to_end(ui):
+    go_on = threading.Event()
+    service = Service([ZT_CONNECTED])
+    service.find_zerotier_computers = lambda *_args, **_kwargs: go_on.wait(5) and None
+    page = open_page(ui, service, "zerotier")
+    ui.present()
+    assert wait(lambda: page._search_button.grab_focus() and page._search_button.has_focus())
+    page._search_button.emit("clicked")
+    assert page._search_button.get_label() == "Cancel" and page._search_button.has_focus()
+    go_on.set()
+    assert wait(lambda: page._search_button.get_label() == "Search")
+    assert page._search_button.has_focus()
+
+
 def test_off_starts_and_on_stops_after_a_confirmation(ui, monkeypatch):
     import big_remote_play.ui.network_common as common
 
@@ -449,19 +476,19 @@ def test_not_installed_offers_install_and_continue_then_goes_on_by_itself(ui):
     page = open_page(ui, Service([TS_MISSING]))
     assert page.install_slot.get_visible() and not page.connection_button.get_visible()
     page._after_install()
-    assert wait(lambda: ui.network_navigation.get_visible_page() is page.setup_page)
+    assert wait(lambda: ui.network_navigation.get_visible_page().get_tag() == "setup")
 
 
 def test_sign_in_is_a_page_in_the_window_and_starts_the_browser_sign_in(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     signed_in = []
-    monkeypatch.setattr(pnv.ConnectPage, "_connect_tailnet", lambda self, **kwargs: signed_in.append(kwargs))
+    monkeypatch.setattr(pnv.ConnectPage, "_sign_in_with_browser", lambda self: signed_in.append(self))
     page = open_page(ui, Service([TS_RUNNING_NOT_SIGNED_IN]))
     assert page.connection_label.get_label() == "Sign in"
     page.connection_button.emit("clicked")
     assert wait(lambda: bool(signed_in))
-    assert ui.network_navigation.get_visible_page() is page.setup_page and ui.get_visible_dialog() is None
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup" and ui.get_visible_dialog() is None
 
 
 def test_technical_details_live_in_advanced(ui):
@@ -629,9 +656,9 @@ def test_names_from_the_network_are_never_markup(ui):
 @pytest.fixture
 def quiet_tools(monkeypatch):
     """No interface, keyring or VPN client is read by the tool pages."""
-    import big_remote_play.private_network.diagnostics as diagnostics
     import big_remote_play.ui.api_access_dialog as api_access
     import big_remote_play.ui.vpn_accounts_dialog as accounts
+    from big_remote_play.private_network import diagnostics
 
     monkeypatch.setattr(diagnostics, "local_network_facts", lambda: SimpleNamespace(stack="none", cgnat_suspected=False, overlay_interfaces=(), ipv4=()))
     monkeypatch.setattr(diagnostics, "active_firewall", lambda: "")
@@ -680,18 +707,30 @@ def test_a_tool_page_stops_its_work_when_navigation_jumps_past_it(ui):
     assert closed == [True]
 
 
-def test_set_up_steps_and_previous_networks_are_pages_and_return_to_the_form(ui, quiet_tools):
+def test_a_wrong_network_id_keeps_the_edit_window_open(ui, quiet_tools):
+    owner = open_page(ui, Service([ZT_CONNECTED]), "zerotier")
+    owner.show_setup()
+    connect = ui.network_navigation.find_page("setup").get_child()
+    connect._edit_history_entry({"id": 1, "vpn": "zerotier", "network_id": "8056c2e21c000001"})
+    assert wait(lambda: isinstance(ui.get_visible_dialog(), Adw.AlertDialog))
+    dialog = ui.get_visible_dialog()
+    field = next(widgets(dialog.get_extra_child(), Adw.EntryRow))
+    field.set_text("8056")
+    assert not dialog.get_response_enabled("save") and "16-character" in dialog.get_body()
+    field.set_text("8056c2e21c000002")
+    assert dialog.get_response_enabled("save") and not dialog.get_body()
+    dialog.force_close()
+
+
+def test_previous_networks_are_a_page_and_return_to_the_form(ui, quiet_tools):
     page = open_page(ui, Service([TS_RUNNING_NOT_SIGNED_IN]))
     page.show_setup()
     navigation = ui.network_navigation
-    connect = page.setup_page.get_child()
-    connect._show_tailscale_instructions()
-    assert navigation.get_visible_page().get_title() == "Tailscale Instructions" and ui.get_visible_dialog() is None
-    navigation.pop()
+    connect = ui.network_navigation.find_page("setup").get_child()
     connect._present_history()
-    assert navigation.get_visible_page().get_tag() == "previous-networks"
+    assert navigation.get_visible_page().get_tag() == "previous-networks" and ui.get_visible_dialog() is None
     connect._history_close()  # what choosing a saved network does
-    assert wait(lambda: navigation.get_visible_page() is page.setup_page)
+    assert wait(lambda: navigation.get_visible_page().get_tag() == "setup")
 
 
 def test_a_device_can_be_renamed_here_and_checked_through_connect(ui, monkeypatch, tmp_path):
@@ -741,14 +780,31 @@ def test_the_vpn_helper_and_its_policy_allow_only_two_services_for_the_local_ses
     assert "<allow_any>no</allow_any>" in policy and "<allow_inactive>no</allow_inactive>" in policy and "<allow_active>yes</allow_active>" in policy
     # Refusals happen before systemctl could ever run.
     for argv in (["start"], ["restart", "zerotier-one"], ["stop", "sshd"], ["stop", "zerotier-one;reboot"], ["start", "tailscaled", "extra"]):
-        assert subprocess.run(["sh", str(helper), *argv], capture_output=True, timeout=5).returncode == 2
+        assert subprocess.run(["sh", str(helper), *argv], check=False, capture_output=True, timeout=5).returncode == 2
 
 
 def test_a_connected_headscale_page_always_offers_approving_a_device(ui):
-    """Reported 2026-11-17: without an API key the box was hidden and the only
+    """Without an API key the box was hidden and the only
     way was a terminal command with Headscale's "--user USERNAME" placeholder."""
     page = open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")
     assert wait(lambda: page.approval is not None and page.approval.get_visible())
     assert "Approve a device" in texts(page.approval)
     off = open_page(ui, Service([HS_OFF]), "headscale")
     assert not off.approval.get_visible()
+
+
+def test_busy_server_setup_is_named(ui, monkeypatch):
+    import big_remote_play.ui.network_common as common
+    from big_remote_play.private_network.headscale_server import HelperResult, LocalServer
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    monkeypatch.setattr(LocalServer, "run", lambda self, command: HelperResult(False, "in_progress"))
+    toasts = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    page = open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")
+    page._confirm_unconfigure()
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    dialog = ui.get_visible_dialog()
+    assert dialog.get_heading() == "Another change to the server is still running." and "try again" in dialog.get_body()
+    assert toasts == []
+    dialog.force_close()

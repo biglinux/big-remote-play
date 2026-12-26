@@ -15,12 +15,12 @@ and receives each new state through ``report``.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass, replace
-from enum import Enum
 import json
 import re
 import time
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
+from enum import StrEnum
 
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager, ZeroTierNetwork, valid_zerotier_network_id
 
@@ -35,7 +35,7 @@ SERVICE_START_WAIT_SECONDS = 15.0
 _CLI_STATUS_RE = re.compile(r"^\s*(\d{1,3})\s+([a-z]+)\b")
 
 
-class JoinPhase(str, Enum):
+class JoinPhase(StrEnum):
     CHECKING = "checking"
     NOT_INSTALLED = "not_installed"
     STARTING_SERVICE = "starting_service"
@@ -292,7 +292,7 @@ class ZeroTierJoiner:
             return None
         try:
             return summarize_peers(lister(), controllers=controllers)
-        except Exception:  # diagnostics never break the join
+        except Exception:  # noqa: BLE001 - diagnostics never break the join
             return None
 
     @staticmethod
@@ -312,7 +312,7 @@ class ZeroTierJoiner:
     def _safe(probe: Callable[[], bool]) -> bool:
         try:
             return bool(probe())
-        except Exception:
+        except Exception:  # noqa: BLE001 - a failed probe is a "no"
             return False
 
     # ── joining ─────────────────────────────────────────────────────────────

@@ -68,6 +68,14 @@ reportAttributeAccessIssue = "warning"
 # optional hover index, config paths) that are guarded at runtime; same typing-gap
 # class as above.
 reportCallIssue = "warning"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportDeprecated = "error"
+reportMatchNotExhaustive = "error"
+reportUnnecessaryCast = "error"
+reportUnnecessaryContains = "error"
+reportUnnecessaryComparison = "warning"
+reportUnnecessaryIsInstance = "warning"
+reportUnreachable = "warning"
 
 [tool.ruff]
 # Pragmatic line length: the existing GUI code uses long single-line widget setup.
@@ -75,12 +83,43 @@ line-length = 200
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-# Floor ruleset: real correctness bugs (pyflakes F) and syntax errors (E9).
-# Import ordering (I) is intentionally excluded: auto-sorting the GTK modules can
-# move `from gi.repository import ...` above the required `gi.require_version()`
-# calls and break startup. Style debt (E701 multi-statement lines, complexity) is
-# advisory, not gated, to avoid a high-risk mass reformat of untested GUI code.
-select = ["F", "E9"]
+# Ruff's default rules and these. Import sorting never crosses a statement, so
+# `gi.require_version()` stays above the `gi.repository` import it is for.
+extend-select = [
+    "F",
+    "E9",
+    "S113",
+    "S202",
+    "S301",
+    "S306",
+    "S307",
+    "S324",
+    "S501",
+    "S506",
+    "S602",
+    "S604",
+    "S605",
+    "S608",
+    "S701",
+    "PGH003",
+    "PGH004",
+    "B904",
+    "RUF006",
+    "LOG004",
+    "LOG007",
+    "PLE0237",
+    "PLE0302",
+    "B905",
+    "B007",
+    "PLW2901",
+    "PLW1641",
+    "DTZ",
+    "E711",
+    "E712",
+    "E721",
+    "UP",
+    "TID251",
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

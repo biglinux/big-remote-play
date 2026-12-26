@@ -42,3 +42,13 @@ def test_corrupt_file_falls_back_to_defaults(fake_home: Path) -> None:
     path.write_text("{ this is not valid json ")
     cfg = Config()
     assert cfg.get("theme") == "auto"
+
+
+def test_reload_takes_saved_values_and_refuses_unreadable_file(fake_home: Path, monkeypatch) -> None:
+    page = Config()
+    Config().set("theme", "dark")
+    page.reload()
+    assert page.get("theme") == "dark"
+    monkeypatch.setattr("big_remote_play.utils.config.read_json_object", lambda _path: (_ for _ in ()).throw(PermissionError()))
+    page.reload()
+    assert page.get("theme") == "dark"

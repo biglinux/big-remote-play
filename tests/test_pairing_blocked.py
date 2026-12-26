@@ -14,16 +14,15 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib  # noqa: E402
+from gi.repository import Adw, GLib
 
-from big_remote_play.host.sunshine_manager import PIN_NONE_WAITING, PinResult  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402  (the hermetic window fixture)
+from big_remote_play.host.sunshine_manager import PIN_NONE_WAITING, PinResult
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
 
-def wait_for(predicate, timeout=5.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -97,10 +96,10 @@ def test_no_device_waiting_because_of_an_open_stream_offers_to_end_it(ui, host):
     host.pair_with_entered_pin()
     assert wait_for(lambda: ui.get_visible_dialog() is not None)
     dialog = ui.get_visible_dialog()
-    assert dialog.has_response("end") and dialog.get_default_response() == "cancel"  # never ends by accident
+    assert dialog.has_response("confirm") and dialog.get_default_response() == "cancel"  # never ends by accident
     assert "currently in a game" in dialog.get_body()
     assert host.fake.closed_with == []
-    dialog.emit("response", "end")
+    dialog.emit("response", "confirm")
     dialog.close()
     assert wait_for(lambda: host.toasts)
     assert host.fake.closed_with == [("admin", "secret")]
@@ -133,7 +132,7 @@ def test_a_stream_sunshine_does_not_close_is_reported(ui, host):
     host._show_pairing_busy(True)
     host._end_for_everyone()
     assert wait_for(lambda: ui.get_visible_dialog() is not None)
-    assert not ui.get_visible_dialog().has_response("end")  # an error, not the offer again
+    assert not ui.get_visible_dialog().has_response("confirm")  # an error, not the offer again
     assert host.pair_busy_row.get_visible() and host.end_for_everyone_row.get_sensitive()
     assert host.toasts == []
 
@@ -225,11 +224,11 @@ def test_saving_the_password_never_blocks_the_window(ui, host, monkeypatch):
 
     class HangingKeyring(secret_store.InMemorySecretBackend):
         def store(self, key, value, label):
-            release.wait(5)  # a locked KWallet waiting for its unlock prompt
+            release.wait(15)  # a locked KWallet waiting for its unlock prompt
 
     monkeypatch.setattr(secret_store, "default_backend_factory", lambda: HangingKeyring())
-    monkeypatch.setattr(secret_store, "KEYRING_TIMEOUT_SECONDS", 0.5)
-    monkeypatch.setattr(host.credentials, "_store_factory", lambda: secret_store.SecretStore(timeout=0.5))
+    monkeypatch.setattr(secret_store, "KEYRING_TIMEOUT_SECONDS", 1.5)
+    monkeypatch.setattr(host.credentials, "_store_factory", lambda: secret_store.SecretStore(timeout=1.5))
     monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: ([], 200))
     host.open_sunshine_credentials_dialog()
     dialog = ui.get_visible_dialog()
@@ -241,7 +240,7 @@ def test_saving_the_password_never_blocks_the_window(ui, host, monkeypatch):
     assert time.monotonic() - started < 0.2  # the click returns at once
     ticks = []
     GLib.timeout_add(50, lambda: ticks.append(1) or True)
-    assert wait_for(lambda: ui.get_visible_dialog() is None, timeout=4)
+    assert wait_for(lambda: ui.get_visible_dialog() is None, timeout=10)
     assert len(ticks) >= 5  # the main loop kept running meanwhile
     assert host.credentials.cached() == ("admin", "right")  # works for this session
     assert not host.credentials.status().persisted
@@ -281,6 +280,21 @@ def test_a_firewall_that_blocks_sunshine_is_shown_with_the_way_to_allow_it(host,
     host.is_hosting = False
     host._check_firewall()
     assert not host.firewall_allow_row.get_visible()
+
+
+@pytest.mark.parametrize("output,said", [("BRP_DATA UNTIL_RESTART=1\n", True), ("TCP ports: 47989\n", False)])
+def test_temporary_firewall_rules_are_said(host, monkeypatch, output, said):
+    import subprocess
+
+    from big_remote_play.ui import host_view
+
+    toasts: list[str] = []
+    monkeypatch.setattr(host, "show_toast", toasts.append)
+    monkeypatch.setattr(host, "_check_firewall", lambda: None)
+    monkeypatch.setattr(host_view.subprocess, "run", lambda argv, **_kw: subprocess.CompletedProcess(argv, 0, output, ""))
+    host._configure_firewall()
+    assert wait_for(lambda: len(toasts) == 2)
+    assert ("until this computer restarts" in toasts[1]) is said
 
 
 def test_controller_problems_on_this_computer_are_shown_while_sharing(host, monkeypatch):

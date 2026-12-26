@@ -10,12 +10,11 @@ from __future__ import annotations
 
 import json
 
-from test_audio import HDMI, SUNSHINE_STEREO_SINK, Stream
-from test_voice_calls_audio import CALL, FakePipeWire
-
 from big_remote_play.host.game_windows import ProcessInfo, game_audio_root, game_process_family
 from big_remote_play.utils import audio
 from big_remote_play.utils.audio import CALL_MIX_SINK, AudioManager, AudioRoutingSession, GameScope, audio_status
+from test_audio import HDMI, SUNSHINE_STEREO_SINK, Stream
+from test_voice_calls_audio import CALL, FakePipeWire
 
 GAME_PID = 4242
 GAME = {"application.name": "STREET FIGHTER™ V", "application.process.binary": "wine64-preloader", "application.process.id": str(GAME_PID), "node.name": "game", "object.id": "160"}

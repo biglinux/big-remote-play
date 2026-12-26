@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Internationalization support for Big Remote Play.
 
 English is the source language: every visible string is written in English
@@ -9,9 +7,9 @@ are looked up once, at import, from the standard locale variables.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import gettext
 import os
+from collections.abc import Mapping
 
 from big_remote_play import paths
 

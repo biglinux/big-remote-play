@@ -13,6 +13,9 @@ import math
 import os
 import stat
 import subprocess
+import sys
+import threading
+import time
 from dataclasses import dataclass, field
 
 import pytest
@@ -157,7 +160,7 @@ class FakePulse:
 
     def _pw_link(self, argv):
         args = argv[1:]
-        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")  # noqa: E731
+        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")
         if args == ["-o"]:
             return ok("\n".join([f"{s.name}:monitor_{c}" for s in self.sinks for c in s.channels] + self.extra_outputs) + "\n")
         if args == ["-i"]:
@@ -192,7 +195,7 @@ class FakePulse:
             return self._pw_link(argv)
         assert argv[0] == "pactl", argv
         args = argv[1:]
-        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")  # noqa: E731
+        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")
         if args[:1] == ["list"]:
             if self.fail_list:
                 return subprocess.CompletedProcess(argv, 1, "", "Connection failure")
@@ -304,7 +307,7 @@ def test_a_source_named_like_a_monitor_is_not_trusted():
     graph = build_graph(sinks, sources, "", "", "", "odd", "odd.monitor")
     plan = capture_plan(graph)
     assert plan.monitor is None and plan.problem == "no-monitor"
-    assert [s.name for s in graph.microphones()] == ["odd.monitor"]
+    assert [s.name for s in graph.sources] == ["odd.monitor"]
 
 
 def test_system_audio_is_unavailable_instead_of_falling_back_to_a_microphone(pulse, manager):
@@ -313,7 +316,7 @@ def test_system_audio_is_unavailable_instead_of_falling_back_to_a_microphone(pul
     plan = capture_plan(graph)
     assert not plan.available and plan.problem == "no-output"
     assert plan.monitor is None
-    assert graph.microphones()  # a microphone exists, and is still not used
+    assert any(not s.is_monitor for s in graph.sources)  # a microphone exists, and is still not used
     assert capture_plan(None).problem == "no-sound-server"
 
 
@@ -384,7 +387,7 @@ def test_no_loopback_into_a_virtual_output_that_would_feed_itself(pulse, manager
 
 
 def test_explicit_output_with_a_host_muting_client_bridges_into_the_recorded_output(pulse, manager):
-    """Measured: with audio_sink set, Sunshine still switches the default to its
+    """With audio_sink set, Sunshine still switches the default to its
     null sink for such a client, but keeps recording audio_sink -> silence."""
     graph = graph_after(pulse, manager, host_audio=False, audio_sink=USB)
     assert graph.default_sink == SUNSHINE_STEREO_SINK
@@ -405,7 +408,7 @@ def test_bridges_never_start_at_a_microphone_and_never_form_a_cycle(pulse, manag
         pulse = FakePulse()
         graph = graph_after(pulse, AudioManager(runner=pulse), **kwargs)
         bridges, _ = desired_bridges(graph, original_sink=HDMI, play_on_host=play)
-        microphones = {s.name for s in graph.microphones()}
+        microphones = {s.name for s in graph.sources if not s.is_monitor}
         for bridge in bridges:
             assert bridge.source not in microphones
             assert graph.source(bridge.source).monitor_of == bridge.source_sink
@@ -574,6 +577,20 @@ def test_state_file_is_private_and_holds_no_stream_ids(pulse, manager, tmp_path)
     assert state["game"] is None  # Full Desktop: no game scope
 
 
+def test_the_state_file_is_written_only_when_something_changed(pulse, manager, tmp_path):
+    session = session_for(manager, tmp_path)
+    session.begin(manager.snapshot())
+    pulse.sunshine_starts_session(host_audio=False)
+    session.reconcile()
+    path = tmp_path / "audio-session.json"
+    written = path.stat().st_ino
+    session.reconcile()
+    assert path.stat().st_ino == written
+    session.set_options(send_microphone=False, send_calls=True)
+    session.reconcile()
+    assert json.loads(path.read_text())["send_calls"] is True
+
+
 def test_recovery_removes_what_a_crashed_window_left_and_restores_the_output(pulse, manager, tmp_path):
     session = session_for(manager, tmp_path)
     session.begin(manager.snapshot())
@@ -587,6 +604,40 @@ def test_recovery_removes_what_a_crashed_window_left_and_restores_the_output(pul
     assert pulse.bridges() == []
     assert pulse.default_sink == HDMI
     assert not (tmp_path / "audio-session.json").exists()
+
+
+@pytest.mark.parametrize("sunshine_running", [True, False])
+@pytest.mark.parametrize("ours", [True, False])
+def test_the_session_of_another_running_window_is_left_to_it(pulse, manager, tmp_path, monkeypatch, sunshine_running, ours):
+    session = session_for(manager, tmp_path)
+    session.begin(manager.snapshot())
+    pulse.sunshine_starts_session(host_audio=False)
+    session.reconcile()
+    path = tmp_path / "audio-session.json"
+    state = {**json.loads(path.read_text()), "owner_pid": os.getppid()}
+    path.write_text(json.dumps(state))
+    # A live process with that number that is another program: the number was reused.
+    monkeypatch.setattr(audio, "_is_this_app", lambda pid: ours and pid == os.getppid())
+
+    adopted = AudioRoutingSession.recover(manager, sunshine_running=sunshine_running, state_path=path)
+
+    if ours:
+        assert adopted is None and pulse.bridges()
+        assert json.loads(path.read_text()) == state
+    else:
+        assert (adopted is not None) == sunshine_running
+
+
+def test_this_program_is_recognized_by_its_command_line():
+    other = subprocess.Popen([sys.executable, "-c", "input()", "another program"], stdin=subprocess.PIPE)
+    window = subprocess.Popen([sys.executable, "-c", "input()", "/usr/bin/big-remote-play"], stdin=subprocess.PIPE)
+    try:
+        assert not audio._is_this_app(other.pid)
+        assert audio._is_this_app(window.pid)
+    finally:
+        for process in (other, window):
+            process.communicate(b"\n")
+    assert not audio._is_this_app(window.pid)
 
 
 def test_recovery_adopts_a_session_whose_sharing_is_still_running(pulse, manager, tmp_path):
@@ -641,7 +692,7 @@ def muted_session_with_effects(pulse, manager, tmp_path):
 def test_an_effects_program_left_unlinked_by_sunshine_exit_is_reconnected(pulse, manager, tmp_path):
     session = muted_session_with_effects(pulse, manager, tmp_path)
     assert json.loads((tmp_path / "audio-session.json").read_text())["feeders"] == [JDSP_FL, JDSP_FR]
-    # Measured on 2026-09-29: JamesDSP missed the change when the default
+    # JamesDSP missed the change when the default
     # went back and Sunshine's output vanished at the same moment.
     pulse.sunshine_exits(HDMI)
     session.end(settle=0)
@@ -739,9 +790,6 @@ class FakeSubscribe:
 
 
 def test_watcher_reacts_to_default_and_capture_events_but_not_application_streams():
-    import threading
-    import time
-
     calls = []
     release = threading.Event()
 
@@ -760,6 +808,92 @@ def test_watcher_reacts_to_default_and_capture_events_but_not_application_stream
         time.sleep(0.02)
     watcher.stop()
     assert len(calls) == 2
+
+
+class Subscription:
+    """``pactl subscribe`` with a sound server that reports nothing, or that is not there."""
+
+    def __init__(self, ends=False):
+        self.closed = threading.Event()
+        self.stdout = self
+        if ends:
+            self.closed.set()
+
+    def __iter__(self):
+        self.closed.wait(5)
+        return iter(())
+
+    def poll(self):
+        return 0 if self.closed.is_set() else None
+
+    def terminate(self):
+        self.closed.set()
+
+    def wait(self, _timeout=None):
+        assert self.closed.wait(1)
+
+
+def test_a_watcher_stopped_while_it_subscribes_leaves_nothing_running():
+    spawning, go_on = threading.Event(), threading.Event()
+    subscription = Subscription()
+
+    def spawn():
+        spawning.set()
+        assert go_on.wait(5)
+        return subscription
+
+    watcher = AudioWatcher(lambda: None, spawn=spawn)
+    watcher.start()
+    assert spawning.wait(5)
+    threading.Timer(0.1, go_on.set).start()
+    watcher.stop()
+    for thread in watcher._threads:
+        thread.join(2)
+        assert not thread.is_alive()
+    assert subscription.closed.is_set()
+
+
+def test_a_stopped_watcher_starts_no_subscription():
+    """Its thread may reach the subscription only after the stop."""
+    started = []
+    watcher = AudioWatcher(lambda: None, spawn=lambda: started.append(True) or Subscription(ends=True))
+    watcher.stop()
+    watcher._read_events()
+    assert not started
+
+
+@pytest.mark.parametrize("subscribed", [True, False])
+def test_the_safety_check_is_seldom_while_events_arrive(subscribed):
+    checks, subscriptions = [], []
+
+    def spawn():
+        subscriptions.append(Subscription(ends=not subscribed))
+        return subscriptions[-1]
+
+    watcher = AudioWatcher(lambda: checks.append(True), debounce=0.01, safety_interval=30, unsubscribed_interval=0.05, resubscribe=0.05, spawn=spawn)
+    watcher.start()
+    time.sleep(0.6)
+    watcher.stop()
+    if subscribed:
+        assert len(checks) == 1 and len(subscriptions) == 1
+    else:
+        assert len(checks) > 3 and 2 <= len(subscriptions) <= 4  # 0.05 s, 0.1 s, 0.2 s and 0.4 s apart
+
+
+def test_audio_is_checked_when_the_sound_server_returns():
+    checks, subscriptions = [], []
+
+    def spawn():
+        subscriptions.append(Subscription())
+        return subscriptions[-1]
+
+    watcher = AudioWatcher(lambda: checks.append(True), debounce=0.01, safety_interval=30, resubscribe=0.05, spawn=spawn)
+    watcher.start()
+    time.sleep(0.2)
+    subscriptions[0].closed.set()  # the server restarts, and changes before anyone listens again
+    time.sleep(0.4)
+    watcher.stop()
+    assert len(subscriptions) == 2 and len(checks) == 2
 
 
 def test_watcher_event_filter():
@@ -823,7 +957,7 @@ def test_test_tone_plays_the_generated_tone_and_measures_the_recorded_monitor(pu
 
 # ------------------------------------------- Sunshine's recording level
 #
-# Measured on 2026-10-02 (docs/audio-architecture.md#sunshines-recording-level): the
+# docs/audio-architecture.md#sunshines-recording-level: the
 # session manager saved mute=true at 62 % for application.name "sunshine" and
 # applied it to every new sunshine-record. The game played on this computer,
 # Sunshine opened the right monitor, and the other computer heard silence.

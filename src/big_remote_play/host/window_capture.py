@@ -30,14 +30,11 @@ in the private runtime directory until it exits.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
 import ctypes
 import ctypes.util
-from dataclasses import dataclass, replace
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import secrets
 import select
@@ -46,6 +43,9 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -55,7 +55,7 @@ _XID_RE = re.compile(r"^0x[0-9a-f]{1,8}$")
 _X_DISPLAY_RE = re.compile(r"^[A-Za-z0-9._-]{0,64}:[0-9]{1,4}(\.[0-9]{1,2})?$")
 _SOCKET_RE = re.compile(r"^brp-game-[0-9a-f]{12}$")
 _TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
-_IDENTITY_RE = re.compile(r"^(steam|app|exe):[^\s/]{1,160}$")
+_IDENTITY_RE = re.compile(r"^(steam|app|exe):(?:[^\s/]| ){1,160}$")  # Wine names a window after its program, spaces included
 _RENDER_NODE_RE = re.compile(r"^/dev/dri/renderD[0-9]{3}$")
 MAX_WIDTH, MAX_HEIGHT = 7680, 4320
 READY_TIMEOUT = 200.0  # the portal waits for the person to confirm the window
@@ -64,6 +64,9 @@ COMPOSITOR_TIMEOUT = 15.0
 WATCH_INTERVAL_MS = 1000
 STALL_SECONDS = 5
 STOP_GRACE = 5.0
+# The helper ends its private screen (up to STOP_GRACE) and closes the portal before it exits.
+HELPER_STOP_GRACE = STOP_GRACE + 5.0
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 HOLD_SECONDS = 8  # the empty private screen waits this long for the application to stop Sunshine
 # A game that replaces its window (fullscreen, a new mode) gets this long to show the new one.
 REACQUIRE_SECONDS = 15.0
@@ -110,6 +113,10 @@ class CaptureError(RuntimeError):
 # ── the spec ──────────────────────────────────────────────────────────────
 
 
+class _StopAsked(BaseException):
+    """Someone asked the helper to stop while it was starting. Not an ``Exception``: no "best effort" step may swallow it."""
+
+
 @dataclass(frozen=True)
 class Spec:
     backend: str  # "kwin" or "x11"
@@ -124,7 +131,7 @@ class Spec:
     name: str = ""  # shown by the application while sharing (private runtime state only)
 
     @classmethod
-    def from_mapping(cls, data: object) -> "Spec":
+    def from_mapping(cls, data: object) -> Spec:
         if not isinstance(data, dict) or data.get("version") != SPEC_VERSION:
             raise CaptureError("invalid-spec", "unsupported spec")
         backend = data.get("backend")
@@ -152,7 +159,7 @@ class Spec:
         if identity and not _IDENTITY_RE.fullmatch(identity):
             identity = ""
         name = "".join(char for char in str(data.get("name") or "") if char.isprintable())[:200]
-        return cls(backend, handle, width, height, scale, decoration, identity, str(data.get("display") or ""), max(15, min(fps, 144)), name)  # type: ignore[arg-type]
+        return cls(backend, handle, width, height, scale, decoration, identity, str(data.get("display") or ""), max(15, min(fps, 144)), name)
 
     def to_mapping(self) -> dict[str, object]:
         return {
@@ -179,7 +186,7 @@ def screen_size(spec: Spec) -> tuple[int, int]:
     scale = spec.scale if spec.backend == "kwin" else 1.0
 
     def fit(value: float, limit: int, step: int) -> int:
-        return max(64, min(limit, int(round(value)) // step * step))
+        return max(64, min(limit, round(value) // step * step))
 
     # Width in steps of 8: a high refresh mode for the screen is generated
     # with CVT timings, whose width is always a multiple of 8.
@@ -331,11 +338,9 @@ def isolated_render_node(*, load: Callable[[], object | None] | None = None, pre
 
     The screen is pinned to it (``compositor_env``) and Sunshine encodes on it
     (``adapter_name``): a DMA-BUF from one GPU cannot be imported by the
-    other's encoder (seen for real: an AMD iGPU + dGPU machine got a black
-    stream). KWin 6.7 drew on libdrm's first device; KWin 6.8 picks the boot
-    GPU, and on that machine (Renoir iGPU + RX 9060 XT) a private screen
-    pinned to the iGPU reached Sunshine empty (black with VA-API, green with
-    Vulkan) while the boot dGPU streamed the game.
+    other's encoder, and the stream is black. KWin 6.8 picks the boot GPU; a
+    private screen pinned to the other one (Renoir iGPU beside an RX 9060 XT)
+    reaches Sunshine empty.
     """
     lib = load() if load is not None else _load_libdrm()
     if lib is None:
@@ -425,22 +430,22 @@ def load_restore_token(identity: str, path: Path | None = None) -> str:
 
 
 def save_restore_token(identity: str, token: str, path: Path | None = None) -> None:
-    from big_remote_play.utils.secure_io import secure_write_text
+    """Keep the permission for this game, or forget it with an empty ``token``: KDE then asks again next time."""
+    from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
-    if not identity or not _TOKEN_RE.fullmatch(token or ""):
+    if not identity or (token and not _TOKEN_RE.fullmatch(token)):
         return
     target = path or _tokens_file()
     try:
-        data = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        data = {}
-    if not isinstance(data, dict):
-        data = {}
-    data[identity] = token
-    # A handful of games at most; the oldest entries go first.
-    kept = dict(list(data.items())[-64:])
-    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    secure_write_text(str(target), json.dumps(kept))
+        data = read_json_object(target) or {}
+        if token:
+            data[identity] = token
+        elif data.pop(identity, None) is None:
+            return
+        # A handful of games at most; the oldest entries go first.
+        secure_write_text(str(target), json.dumps(dict(list(data.items())[-64:])))
+    except OSError as error:
+        _log.warning("Game Window: the permission for this game was not saved: %s", error)
 
 
 # ── the helper process ────────────────────────────────────────────────────
@@ -460,6 +465,8 @@ class _Portal:
         self.session = ""
         self._on_closed = on_closed
         self._closed_subscription = 0
+        self._waiting = GLib.MainLoop()  # runs only while an answer is awaited
+        self._given_up = False
 
     def _properties(self) -> dict:
         reply = self.bus.call_sync(
@@ -480,7 +487,7 @@ class _Portal:
         token = "brp" + secrets.token_hex(6)
         path = f"/org/freedesktop/portal/desktop/request/{self.sender}/{token}"
         result: dict[str, object] = {}
-        loop = GLib.MainLoop()
+        loop = self._waiting
 
         def on_response(_connection, _sender, _path, _interface, _signal, parameters) -> None:
             result["code"], result["results"] = parameters.unpack()
@@ -501,7 +508,8 @@ class _Portal:
                 None,
             )
             timer = GLib.timeout_add(int(timeout * 1000), lambda: loop.quit() or False)
-            loop.run()
+            if not self._given_up:
+                loop.run()
             if "code" not in result:
                 raise CaptureError("portal-cancelled", "no answer from the portal")
             GLib.source_remove(timer)
@@ -571,6 +579,13 @@ class _Portal:
         except GLib.Error as error:
             raise CaptureError("portal-unavailable", error.message) from error
 
+    def stop_waiting(self) -> bool:
+        """Give up on the answer being awaited, and on any later one: whether one was."""
+        self._given_up = True
+        waiting = self._waiting.is_running()
+        self._waiting.quit()
+        return waiting
+
     def close(self) -> None:
         if self._closed_subscription:
             self.bus.signal_unsubscribe(self._closed_subscription)
@@ -595,7 +610,7 @@ def aspect_matches(expected: tuple[float, float], actual: tuple[int, int], toler
     wanted = expected[0] / expected[1]
     if abs(actual[0] / actual[1] - wanted) <= wanted * tolerance:
         return True
-    return any(abs(have - want) <= want * 0.02 for have, want in zip(actual, expected))
+    return any(abs(have - want) <= want * 0.02 for have, want in zip(actual, expected, strict=True))
 
 
 def crop_for(spec: Spec, buffer_width: int, decorated: bool, buffer_height: int = 0) -> tuple[int, int, int, int]:
@@ -611,7 +626,7 @@ def crop_for(spec: Spec, buffer_width: int, decorated: bool, buffer_height: int 
     frame_height = spec.height + top + bottom
     scale_x = buffer_width / frame_width if frame_width else spec.scale
     scale_y = buffer_height / frame_height if buffer_height and frame_height else scale_x
-    return (int(round(left * scale_x)), int(round(top * scale_y)), int(round(right * scale_x)), int(round(bottom * scale_y)))
+    return (round(left * scale_x), round(top * scale_y), round(right * scale_x), round(bottom * scale_y))
 
 
 def pick_replacement(raw: Sequence, games: Sequence, *, family: frozenset[int], identity: str) -> tuple[str, object | None]:
@@ -651,7 +666,7 @@ class CaptureSession:
         import gi
 
         gi.require_version("Gst", "1.0")
-        from gi.repository import Gio, GLib, Gst  # type: ignore
+        from gi.repository import Gio, GLib, Gst
 
         self.Gio, self.GLib, self.Gst = Gio, GLib, Gst
         Gst.init(None)
@@ -664,10 +679,13 @@ class CaptureSession:
         self.pipeline = None
         self._offscreen = None  # X11 without a compositing manager: this window's own off-screen picture
         self.ended = False
+        self.stop_asked = False
         self.reason = "stopped"
         self.started_at = time.time()
         self._decorated = True
         self._buffer_width = self._buffer_height = 0
+        self._unverified = False  # sharing started before the window drew anything
+        self._new_token = ""  # the portal's permission, kept once the picture is the right window
         self._kwin_misses = 0
         self._fd = -1
         # Pictures the window has sent: tells a still or stopped game from a broken capture.
@@ -695,13 +713,24 @@ class CaptureSession:
 
     # -- start ------------------------------------------------------------
 
+    def interrupt_start(self) -> None:
+        """In a signal handler while :meth:`start` runs: leave it as soon as possible."""
+        self.stop_asked = True
+        # GLib prints an exception raised inside a callback and goes on, so the
+        # wait for the portal's answer is ended instead.
+        if self.portal is None or not self.portal.stop_waiting():
+            raise _StopAsked
+
+    def _leave_if_asked(self) -> None:
+        if self.stop_asked:
+            raise _StopAsked
+
     def start(self) -> None:
         node = 0
-        token = ""
         if self.spec.backend == "kwin":
             self.spec = self._live_spec(self.spec)
-            self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
-            node, self._fd, token = self.portal.open(load_restore_token(self.spec.identity))
+            node = self._open_portal(PORTAL_TIMEOUT)
+            self._leave_if_asked()
         else:
             self._check_x11()
         self._node = node
@@ -715,12 +744,17 @@ class CaptureSession:
         self._start_mirror(node)
         if self.spec.backend == "kwin":
             self._verify_window()
-            if token:
-                save_restore_token(self.spec.identity, token)
         self._activate_game()
+        self._leave_if_asked()
         self._write_running()
         _log.info("Game Window: sharing %s window on private screen %s (%dx%d, GPU %s)", self.spec.backend, self.socket, width, height, self.render_node or "default")
         self.emit({"state": "ready", "socket": self.socket, "render_node": self.render_node, "width": width, "height": height})
+
+    def _open_portal(self, timeout: float) -> int:
+        """The portal's stream of the game, without a question when its permission is already known."""
+        self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
+        node, self._fd, self._new_token = self.portal.open(self._new_token or load_restore_token(self.spec.identity), timeout=timeout)
+        return node
 
     def _write_running(self) -> None:
         width, height = self.screen
@@ -736,7 +770,7 @@ class CaptureSession:
     def _find_window(self, handle: str):
         try:
             return next((window for window in self._list_windows() if window.handle == handle), None)
-        except Exception as error:  # the window list is a best effort here
+        except Exception as error:  # noqa: BLE001 - the window list is a best effort here
             _log.info("Game Window: could not read the window list (%s)", error)
             return None
 
@@ -889,6 +923,13 @@ class CaptureSession:
     def _picture_size(self, width: int, height: int) -> bool:
         changed = bool(self._buffer_width) and (width, height) != (self._buffer_width, self._buffer_height)
         self._buffer_width, self._buffer_height = width, height
+        if self._unverified and self.phase == "running" and not self.ended:
+            self.spec = self._live_spec(self.spec)  # it may have changed size while it drew nothing
+            try:
+                self._confirm_window()
+            except CaptureError as error:
+                self.end(error.reason, error.detail)
+                return False
         self._apply_crop()
         if changed and self.phase == "running" and not self.ended:
             # Fullscreen, a new resolution: the screen follows once the size settles.
@@ -908,18 +949,34 @@ class CaptureSession:
         return False
 
     def _verify_window(self) -> None:
-        """Wait for the first picture and check it is the chosen window's shape."""
+        """Wait for the first picture and check it; a later first picture is checked when it comes."""
+        self._unverified = False
         deadline = time.monotonic() + 5.0
         context = self.GLib.MainContext.default()
         while not self._buffer_width and time.monotonic() < deadline and not self.ended:
             context.iteration(False)
+            self._leave_if_asked()
             time.sleep(0.02)
         if self.ended:
             raise CaptureError(self.reason)
+        if self._buffer_width:
+            self._confirm_window()
+        else:
+            self._unverified = True
+
+    def _confirm_window(self) -> None:
+        """The picture has the chosen window's shape: only then is the permission to show it kept."""
+        self._unverified = False
         spec = self.spec
         expected = ((spec.width + spec.decoration[0] + spec.decoration[2]) * spec.scale, (spec.height + spec.decoration[1] + spec.decoration[3]) * spec.scale)
-        if self._buffer_width and not aspect_matches(expected, (self._buffer_width, self._buffer_height)):
+        if not aspect_matches(expected, (self._buffer_width, self._buffer_height)):
+            # The portal keeps the refused window under the token it already gave: with it, no later share would ask.
+            self._new_token = ""
+            save_restore_token(spec.identity, "")
             raise CaptureError("different-window", f"stream {self._buffer_width}x{self._buffer_height}, window {expected[0]:.0f}x{expected[1]:.0f}")
+        if self._new_token:
+            save_restore_token(spec.identity, self._new_token)
+            self._new_token = ""
 
     # -- the game changed size ----------------------------------------------
 
@@ -1054,7 +1111,7 @@ class CaptureSession:
 
         try:
             raw = self._list_windows()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - the window list is a best effort here
             _log.info("Game Window: could not read the window list (%s)", error)
             return "none", None
         games = game_windows.build_game_windows(raw, read=game_windows.read_process, table=game_windows.all_processes, include_other_windows=True, own_pid=os.getppid())
@@ -1072,10 +1129,10 @@ class CaptureSession:
             node = 0
         else:
             self.spec = replace(self.spec, handle=window.handle, width=max(64, window.width), height=max(64, window.height), decoration=window.decoration, scale=window.scale)
-            self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
-            node, self._fd, token = self.portal.open(load_restore_token(self.spec.identity), timeout=REACQUIRE_PORTAL_TIMEOUT)
-            if token:
-                save_restore_token(self.spec.identity, token)
+            node = self._open_portal(REACQUIRE_PORTAL_TIMEOUT)
+            if self.ended:  # stopped as the answer came
+                self.stop_picture()
+                raise CaptureError(self.reason)
         self._node = node
         self._decorated = not window.fullscreen and any(self.spec.decoration)
         target = screen_size(self.spec)
@@ -1098,12 +1155,12 @@ class CaptureSession:
             import gi
 
             gi.require_version("GLibUnix", "2.0")
-            from gi.repository import GLibUnix  # type: ignore
+            from gi.repository import GLibUnix
 
             add_signal = GLibUnix.signal_add
         except (ImportError, ValueError, AttributeError):
             add_signal = GLib.unix_signal_add  # GLib < 2.80
-        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        for signum in STOP_SIGNALS:
             add_signal(GLib.PRIORITY_HIGH, signum, self._on_signal)
         if not self.ended:
             self.loop.run()
@@ -1204,6 +1261,8 @@ class CaptureSession:
             _log.warning("Game Window: the game picture stopped (%s); nothing else is shown. %s", self.reason, detail[:200])
         seconds = max(1.0, time.time() - self.started_at)
         _log.info("Game Window: %d pictures from the game in %.0f s (%.1f per second)", self._frames, seconds, self._frames / seconds)
+        if self.portal is not None:
+            self.portal.stop_waiting()
         self.stop_picture()
         write_state(self._state("ended", reason=self.reason, ended_at=time.time()))
         if self.reason == "stopped" or self.compositor is None:
@@ -1261,77 +1320,64 @@ class CaptureSession:
         shutil.rmtree(runtime_dir() / "private-screen", ignore_errors=True)
 
 
-def stop_private_sunshine(socket: str, *, proc: Path = Path("/proc"), grace: float = 10.0) -> int:
-    """Stop the Sunshine that captures this private screen, and no other.
-
-    Only a process named ``sunshine`` whose ``WAYLAND_DISPLAY`` is this
-    screen's socket is stopped: a Sunshine sharing the desktop is never touched.
-    TERM first, so Sunshine puts the audio output back; KILL after ``grace``.
-    """
-    if not _SOCKET_RE.fullmatch(socket or ""):
-        return 0
-    marker = f"WAYLAND_DISPLAY={socket}".encode()
-    targets = []
-    for entry in proc.iterdir() if proc.is_dir() else []:
-        if not entry.name.isdigit():
-            continue
-        try:
-            if (entry / "comm").read_text(encoding="utf-8", errors="replace").strip() != "sunshine":
-                continue
-            if marker not in (entry / "environ").read_bytes().split(b"\0"):
-                continue
-        except OSError:
-            continue
-        targets.append(int(entry.name))
-    for pid in targets:
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except (ProcessLookupError, PermissionError):
-            continue
-    deadline = time.monotonic() + grace
-    while time.monotonic() < deadline and any((proc / str(pid)).exists() and not _exited(proc / str(pid)) for pid in targets):
-        time.sleep(0.2)
-    for pid in targets:
-        if (proc / str(pid)).exists() and not _exited(proc / str(pid)):
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
-    return len(targets)
+def _sunshine_file() -> Path:
+    return runtime_dir() / "game-window-sunshine.json"
 
 
-def _exited(root: Path) -> bool:
-    """A zombie has exited even though its /proc entry remains until it is collected."""
+def _start_time(pid: int) -> str:
+    """When the kernel started this process, in its own unit; with the PID it names one process only."""
     try:
-        return (root / "stat").read_text(encoding="utf-8", errors="replace").rpartition(")")[2].split()[:1] == ["Z"]
-    except OSError:
-        return True
+        # The numbers follow the command name in parentheses, which may itself contain spaces.
+        return Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace").rpartition(")")[2].split()[19]
+    except (OSError, IndexError):
+        return ""
+
+
+def record_private_sunshine(pid: int, socket: str) -> None:
+    """Tell the helper which Sunshine it stops when nobody else does.
+
+    Sunshine has file capabilities, so its environment (and with it the screen
+    it uses) cannot be read from another process.
+    """
+    try:
+        write_state({"pid": pid, "started": _start_time(pid), "socket": socket}, _sunshine_file())
+    except OSError as error:
+        _log.warning("Game Window: Sunshine's process was not recorded: %s", error)
+
+
+def stop_private_sunshine(socket: str) -> bool:
+    """Stop the Sunshine started for this private screen, and no other: whether it was stopped here."""
+    record = read_state(_sunshine_file()) or {}
+    pid, started = record.get("pid"), record.get("started")
+    if record.get("socket") != socket or not started or _start_time(pid) != started:
+        return False
+    from big_remote_play.host.sunshine_manager import end_sunshine_process
+
+    return end_sunshine_process(pid)
 
 
 def stop_process_group(pid: int, *, wait: Callable[..., object] | None = None, grace: float = STOP_GRACE) -> None:
-    """End a process group started with ``start_new_session`` (TERM, then KILL)."""
+    """End a process group started with ``start_new_session`` (TERM, then KILL).
+
+    ``wait`` collects the group's leader when it is a child of this process.
+    The others of the group can outlive it, so the group itself is waited for.
+    """
     if pid <= 1:
         return
+    deadline = time.monotonic() + grace
     try:
         os.killpg(pid, signal.SIGTERM)
-    except (ProcessLookupError, PermissionError):
-        return
-    deadline = time.monotonic() + grace
-    while time.monotonic() < deadline:
-        try:
-            if wait is not None:
-                wait(timeout=0.1)
-                return
-            os.killpg(pid, 0)
-        except subprocess.TimeoutExpired:
-            continue
-        except (ProcessLookupError, PermissionError):
-            return
-        time.sleep(0.1)
-    try:
+        while time.monotonic() < deadline:
+            try:
+                if wait is not None:
+                    wait(timeout=0.1)  # an exited leader nobody collected would still answer for its group
+                os.killpg(pid, 0)
+            except subprocess.TimeoutExpired:
+                continue
+            time.sleep(0.1)
         os.killpg(pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
-        pass
+        return
 
 
 def run(stdin=sys.stdin, stdout=sys.stdout) -> int:
@@ -1345,25 +1391,41 @@ def run(stdin=sys.stdin, stdout=sys.stdout) -> int:
         emit({"state": "failed", "reason": getattr(error, "reason", "invalid-spec")})
         return 1
     session = None
+
+    def on_stop(_signum, _frame) -> None:
+        for signum in STOP_SIGNALS:
+            signal.signal(signum, signal.SIG_IGN)  # once: nothing may interrupt the teardown
+        if session is None:
+            raise _StopAsked
+        session.interrupt_start()
+
+    for signum in STOP_SIGNALS:
+        signal.signal(signum, on_stop)
+    failure = ""
     try:
         session = CaptureSession(spec, emit=emit)
         session.start()
+    except _StopAsked:
+        failure = "stopped"
+        _log.info("Game Window: stopped while it was starting")
     except CaptureError as error:
-        if session is not None:
-            session.teardown()
+        failure = "stopped" if session is not None and session.stop_asked else error.reason
         _log.warning("Game Window: could not start (%s) %s", error.reason, error.detail[:200])
-        write_state({"version": 1, "state": "ended", "reason": error.reason, "pid": os.getpid(), "ended_at": time.time()})
-        emit({"state": "failed", "reason": error.reason})
-        return 1
-    except Exception as error:  # a broken GStreamer/GLib setup must still clean up
+    except Exception as error:  # noqa: BLE001 - a broken GStreamer/GLib setup must still clean up
+        failure = "capture-failed"
+        _log.error("Game Window: unexpected failure: %s", error)
+    if failure:
+        for signum in STOP_SIGNALS:
+            signal.signal(signum, signal.SIG_IGN)
         if session is not None:
             session.teardown()
-        _log.error("Game Window: unexpected failure: %s", error)
-        write_state({"version": 1, "state": "ended", "reason": "capture-failed", "pid": os.getpid(), "ended_at": time.time()})
-        emit({"state": "failed", "reason": "capture-failed"})
+        write_state({"version": 1, "state": "ended", "reason": failure, "pid": os.getpid(), "ended_at": time.time()})
+        emit({"state": "failed", "reason": failure})
         return 1
     try:
         session.watch()
+    except _StopAsked:
+        _log.info("Game Window: stopped as soon as it had started")
     finally:
         session.teardown()
         state = read_state()
@@ -1388,10 +1450,13 @@ def helper_argv() -> list[str]:
     return [sys.executable, "-I", str(Path(__file__).resolve()), "run"]
 
 
-def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[..., subprocess.Popen] = subprocess.Popen) -> tuple[Started, subprocess.Popen]:
+def start_helper(
+    spec: Spec, *, timeout: float = READY_TIMEOUT, cancelled: Callable[[], bool] = lambda: False, popen: Callable[..., subprocess.Popen] = subprocess.Popen
+) -> tuple[Started, subprocess.Popen]:
     """Start the helper and wait until the private screen shows the game.
 
     Blocking (the person may be confirming the window): call it from a worker.
+    ``cancelled`` ends the wait, and the helper with it.
     """
     stop_helper()  # never two private screens
     process = popen(helper_argv(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, text=True, start_new_session=True)
@@ -1401,13 +1466,13 @@ def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[
             process.stdin.close()
     except (OSError, ValueError):
         pass
-    line = _read_line(process, timeout)
+    line = _read_line(process, timeout, cancelled)
     try:
         message = json.loads(line) if line else {}
     except ValueError:
         message = {}
     if not isinstance(message, dict) or message.get("state") != "ready":
-        stop_process_group(process.pid, wait=process.wait)
+        stop_process_group(process.pid, wait=process.wait, grace=HELPER_STOP_GRACE)
         reason = str(message.get("reason") or "capture-failed") if isinstance(message, dict) else "capture-failed"
         if not line and process.poll() is None:
             reason = "portal-cancelled"
@@ -1415,17 +1480,17 @@ def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[
     socket = str(message.get("socket") or "")
     render_node = str(message.get("render_node") or "")
     if not _SOCKET_RE.fullmatch(socket) or (render_node and not _RENDER_NODE_RE.fullmatch(render_node)):
-        stop_process_group(process.pid, wait=process.wait)
+        stop_process_group(process.pid, wait=process.wait, grace=HELPER_STOP_GRACE)
         raise CaptureError("capture-failed", "unexpected answer")
     return Started(process.pid, socket, render_node, int(message.get("width") or 0), int(message.get("height") or 0)), process
 
 
-def _read_line(process: subprocess.Popen, timeout: float) -> str:
+def _read_line(process: subprocess.Popen, timeout: float, cancelled: Callable[[], bool]) -> str:
     deadline = time.monotonic() + timeout
     stream = process.stdout
     if stream is None:
         return ""
-    while time.monotonic() < deadline:
+    while time.monotonic() < deadline and not cancelled():
         ready, _w, _x = select.select([stream], [], [], 0.25)
         if ready:
             return stream.readline().strip()
@@ -1471,7 +1536,7 @@ def stop_helper(state: Mapping[str, object] | None = None) -> None:
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
-        deadline = time.monotonic() + STOP_GRACE
+        deadline = time.monotonic() + HELPER_STOP_GRACE
         while time.monotonic() < deadline and _is_helper(pid):
             time.sleep(0.1)
         if _is_helper(pid):
@@ -1498,7 +1563,7 @@ def _log_to_app_file() -> None:
         from big_remote_play.utils.logger import Logger
 
         Logger()
-    except Exception:  # a log that cannot be opened must not stop sharing
+    except Exception:  # noqa: BLE001 - a log that cannot be opened must not stop sharing
         logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
 
 

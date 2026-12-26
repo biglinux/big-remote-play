@@ -15,13 +15,13 @@ An OAuth access token is cached only in memory.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
 import threading
 import time
+from dataclasses import dataclass, replace
 from typing import Any
 
-from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, path_segment
+from .http import ApiErrorKind, ApiResult, AuthLookupFailed, JsonHttpClient, Transport, json_list, path_segment
 
 API_BASE = "https://api.tailscale.com/api/v2"
 ADMIN_CONSOLE = "https://login.tailscale.com/admin"
@@ -101,10 +101,14 @@ class TailscaleApi:
             form={"client_id": self._client_id, "client_secret": self._client_secret, "grant_type": "client_credentials"},
             authenticated=False,
         )
+        if result.error is ApiErrorKind.BAD_REQUEST:  # RFC 6749 5.2: a refused client may be a 400
+            raise AuthLookupFailed(replace(result, error=ApiErrorKind.AUTH))
+        if not result.ok:
+            raise AuthLookupFailed(result)
         data = result.data if isinstance(result.data, dict) else {}
         token = str(data.get("access_token") or "")
-        if not result.ok or not token:
-            raise PermissionError("OAuth token exchange failed")
+        if not token:
+            raise AuthLookupFailed(ApiResult.failure(ApiErrorKind.INVALID_RESPONSE, "no access token", result.status))
         expires_in = data.get("expires_in")
         lifetime = float(expires_in) if isinstance(expires_in, (int, float)) else 3600.0
         self._access_token = token
@@ -122,8 +126,7 @@ class TailscaleApi:
         result = self._client.get(self._tailnet_path("/devices"))
         if not result.ok:
             return [], result
-        items = result.data.get("devices", []) if isinstance(result.data, dict) else []
-        return [device for device in (self._device(item) for item in items) if device is not None], result
+        return [device for device in (self._device(item) for item in json_list(result.data, "devices")) if device is not None], result
 
     @staticmethod
     def _device(item: Any) -> ApiDevice | None:

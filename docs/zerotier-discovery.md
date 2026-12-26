@@ -23,7 +23,7 @@ So the app keeps these sources apart:
 2. Addresses this computer talked to on that network (its neighbour table), computers found before and ZeroTier computers from the connection history are asked next.
 3. The network itself is asked, using this computer's real prefix (never an assumed /24). A network larger than 1,024 addresses is asked only in the /24 around this computer, and the page says so.
 
-Each address gets one TCP connection to the GameStream port (47989) and, when it answers, Sunshine's unauthenticated `/serverinfo`, which gives the computer's name and Sunshine identity. No ping sweep, no other port. At most 64 addresses are asked at once, each for up to 1 second, the whole search for at most 45 seconds, and **Cancel** stops it at once.
+Each address gets one TCP connection to the GameStream port (47989) and, when it answers, Sunshine's unauthenticated `/serverinfo`, which gives the computer's name and Sunshine identity. A computer that shares on another port says so in its answer: it is asked on that port first, now and in later searches, then on 47989 when Sunshine does not answer there, and Connect opens it on the port that answered. No ping sweep, no other port. At most 64 addresses are asked at once, each for up to 1 second, the whole search for at most 45 seconds, and **Cancel** stops it at once.
 
 Measured on a real ZeroTier network (a /16, two other members offline): 253 addresses in 6.0 seconds, 26 MB of memory for the search process.
 

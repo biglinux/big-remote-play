@@ -14,12 +14,12 @@ user ID since 0.26; ``/api/v1/routes`` was removed in 0.26 in favour of
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 import re
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, path_segment
+from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, json_list, path_segment
 
 # 0.29 prints ``…/register/hskey-authreq-<24 URL-safe characters>``; older
 # servers used other identifiers, which are accepted as typed.
@@ -102,7 +102,7 @@ class HeadscaleApi:
 
     def users(self) -> tuple[list[HeadscaleUser], ApiResult]:
         result = self._client.get("/api/v1/user")
-        items = result.data.get("users", []) if result.ok and isinstance(result.data, dict) else []
+        items = json_list(result.data, "users") if result.ok else []
         users = [HeadscaleUser(str(item.get("id")), str(item.get("name") or ""), str(item.get("displayName") or "")) for item in items if isinstance(item, dict) and item.get("id") is not None]
         return users, result
 
@@ -116,7 +116,7 @@ class HeadscaleApi:
 
     def nodes(self) -> tuple[list[HeadscaleNode], ApiResult]:
         result = self._client.get("/api/v1/node")
-        items = result.data.get("nodes", []) if result.ok and isinstance(result.data, dict) else []
+        items = json_list(result.data, "nodes") if result.ok else []
         return [node for node in (self._node(item) for item in items) if node is not None], result
 
     @staticmethod
@@ -140,7 +140,7 @@ class HeadscaleApi:
         """A single-use key that expires in ``hours`` (default one hour)."""
         if not str(user_id).isdigit():
             return "", ApiResult.failure(ApiErrorKind.BAD_REQUEST, "invalid user id")
-        expiration = (datetime.now(timezone.utc) + timedelta(hours=max(1, min(int(hours), 24 * 90)))).strftime("%Y-%m-%dT%H:%M:%SZ")
+        expiration = (datetime.now(UTC) + timedelta(hours=max(1, min(int(hours), 24 * 90)))).strftime("%Y-%m-%dT%H:%M:%SZ")
         body = {"user": str(user_id), "reusable": bool(reusable), "ephemeral": bool(ephemeral), "expiration": expiration}
         result = self._client.post("/api/v1/preauthkey", json_body=body)
         created = result.data.get("preAuthKey") if result.ok and isinstance(result.data, dict) else None
@@ -163,9 +163,6 @@ class HeadscaleApi:
 
     def delete_node(self, node_id: str) -> ApiResult:
         return self._client.delete(f"/api/v1/node/{path_segment(node_id)}")
-
-    def expire_node(self, node_id: str) -> ApiResult:
-        return self._client.post(f"/api/v1/node/{path_segment(node_id)}/expire")
 
     def approve_routes(self, node_id: str, routes: list[str]) -> ApiResult:
         return self._client.post(f"/api/v1/node/{path_segment(node_id)}/approve_routes", json_body={"routes": list(routes)})

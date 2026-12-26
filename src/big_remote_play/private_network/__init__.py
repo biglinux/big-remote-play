@@ -3,7 +3,7 @@
 Layers, from the UI down:
 
 * :mod:`.service` — the facade the UI calls from worker threads;
-* :mod:`.tailscale`, :mod:`.zerotier`, :mod:`.headscale` — one provider each,
+* :mod:`.tailscale`, :mod:`.zerotier` — one provider each (Headscale uses Tailscale's),
   reporting a :class:`~.models.ProviderStatus` and only the actions it supports;
 * :mod:`.tailscale_api`, :mod:`.zerotier_api`, :mod:`.headscale_api` — REST
   clients built on :mod:`.http`, which keeps credentials in headers and never

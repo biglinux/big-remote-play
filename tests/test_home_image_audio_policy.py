@@ -3,6 +3,7 @@
 GTK is real; no router, sound-device, service or network mutations are made.
 """
 
+import subprocess
 from unittest.mock import Mock
 
 import gi
@@ -10,14 +11,17 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GLib
+from gi.repository import Adw, GLib, Gtk
 
-from test_ui_task_flows import ui as _ui_fixture, drain
-from big_remote_play.utils.audio import AudioManager, SUNSHINE_STEREO_SINK
-from test_audio import FakePulse, HDMI, USB
-from big_remote_play.utils.network import NetworkDiscovery
+from big_remote_play.private_network.diagnostics import local_network_facts
 from big_remote_play.ui import connection_guides
 from big_remote_play.ui.host_view import _monitor_choice_label
+from big_remote_play.utils.audio import SUNSHINE_STEREO_SINK, AudioManager
+from big_remote_play.utils.network import NetworkDiscovery
+from test_audio import HDMI, USB, FakePulse
+from test_pairing_requests import wait_for
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -264,7 +268,9 @@ def test_default_audio_does_not_infer_consent_from_a_legacy_device_index(ui, mon
 
 def test_the_old_other_computer_only_choice_becomes_client_only(ui, monkeypatch):
     h = ui.host_view
-    h.config.set("host", dict(h.config.get("host", {}), audio_mode=1))
+    older = dict(h.config.get("host", {}), audio_mode=1)
+    older.pop("audio_play_on_host", None)  # the window may have saved its own settings already
+    h.config.set("host", older)
     h.load_settings()
     assert not h.audio_play_here_row.get_active()
     h.config.set("host", {**h.config.get("host", {}), "audio_mode": 3})
@@ -354,7 +360,7 @@ def test_stopping_default_sharing_does_not_claim_audio_ownership(ui, monkeypatch
     h = ui.host_view
     pulse = outputs(h, monkeypatch)
     _cfg, _configured = run_start(h, monkeypatch)
-    monkeypatch.setattr(h.sunshine, "stop", lambda: None)
+    monkeypatch.setattr(h.sunshine, "stop", lambda: True)
     monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
     with monkeypatch.context() as mp:
         mp.setattr(GLib, "idle_add", lambda *a, **kw: 0)
@@ -371,7 +377,7 @@ def test_stopping_after_a_host_muting_client_removes_only_our_bridge(ui, monkeyp
     status = h.audio_session.reconcile()
     assert [(b.source_sink, b.target_sink) for b in status.bridges] == [(SUNSHINE_STEREO_SINK, HDMI)]
     pulse.sunshine_ends_session(HDMI)
-    monkeypatch.setattr(h.sunshine, "stop", lambda: None)
+    monkeypatch.setattr(h.sunshine, "stop", lambda: True)
     monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
     with monkeypatch.context() as mp:
         mp.setattr(GLib, "idle_add", lambda *a, **kw: 0)
@@ -391,13 +397,57 @@ def test_stopping_reconnects_an_effects_program_sunshine_left_unlinked(ui, monke
     # Linked after the last check: only the look right before stopping sees it.
     pulse.effects_program_plays_into(SUNSHINE_STEREO_SINK)
     monkeypatch.setattr(AudioRoutingSession, "RELINK_SETTLE_SECONDS", 0)
-    monkeypatch.setattr(h.sunshine, "stop", lambda: pulse.sunshine_exits(HDMI))
+    monkeypatch.setattr(h.sunshine, "stop", lambda: pulse.sunshine_exits(HDMI) or True)
     monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
     with monkeypatch.context() as mp:
         mp.setattr(GLib, "idle_add", lambda *a, **kw: 0)
         h._run_stop_hosting()
     assert ("jdsp_@PwJamesDspPlugin_JamesDsp:output_FL", f"{HDMI}:playback_FL") in pulse.links.values()
     assert ("jdsp_@PwJamesDspPlugin_JamesDsp:output_FR", f"{HDMI}:playback_FR") in pulse.links.values()
+
+
+def test_a_failed_stop_keeps_the_private_screen_and_the_sound_for_the_next_one(ui, monkeypatch):
+    from big_remote_play.host import sunshine_manager, window_capture
+
+    h = ui.host_view
+    pulse = outputs(h, monkeypatch)
+    run_start(h, monkeypatch)
+    pulse.sunshine_starts_session(host_audio=False)
+    h.audio_session.reconcile()
+    # The helper of the private screen is this state and no process.
+    window_capture.write_state({"state": "running", "socket": "brp-game-test", "pid": 1})
+    monkeypatch.setattr(window_capture, "_is_helper", lambda pid: True)
+    monkeypatch.setattr(window_capture, "stop_helper", window_capture.clear_state)
+    for quiet in ("_refresh_paired_devices", "_check_firewall", "_refresh_internet_access"):
+        monkeypatch.setattr(h, quiet, lambda *_args: None)
+    monkeypatch.setattr(h.perf_monitor, "start_monitoring", lambda: None)
+    opened, listener = [], Mock()
+    monkeypatch.setattr(h, "_open_router_ports", lambda: opened.append(True))
+    h.upnp_row.set_active(True)
+    h.is_hosting, h.stop_pin_listener, h._game_window_session = True, listener, {"name": "Alpha"}
+    h.input_priority.sync = Mock()
+
+    monkeypatch.setattr(h.sunshine, "stop", lambda: False)
+    h.stop_hosting()
+    assert wait_for(lambda: h.sharing_transition is None)
+    assert h.is_hosting and h.audio_session is not None and h._game_window_session is not None
+    assert sunshine_manager.game_window_screen() == (True, "brp-game-test")  # where a restart would put Sunshine
+    assert h.audio_watcher is not None and h._capture_watch_id is not None
+    assert h.input_priority.sync.call_args.kwargs["hosting"]
+    listener.assert_not_called()
+
+    # This time it is gone, and left the output on its own as after a crash.
+    monkeypatch.setattr(h.sunshine, "stop", lambda: True)
+    monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
+    assert pulse.default_sink == SUNSHINE_STEREO_SINK
+    h.stop_hosting()
+    assert wait_for(lambda: h.sharing_transition is None)
+    assert not h.is_hosting and h.audio_session is None and h._game_window_session is None
+    assert pulse.default_sink == HDMI and pulse.bridges() == []
+    assert sunshine_manager.game_window_screen() == (False, None)
+    assert h.audio_watcher is None and h._capture_watch_id is None
+    listener.assert_called_once_with()
+    assert opened == []  # a Game Window share asks the router for nothing
 
 
 def test_audio_details_state_the_microphone_is_not_sent(ui, monkeypatch):
@@ -454,11 +504,18 @@ def test_router_ports_are_opt_in_and_checked_by_the_app_not_sunshine(ui):
     h.upnp_row.set_active(True)
     assert h._build_sunshine_config()["upnp"] == "disabled"
     assert not h.webui_anyone_row.get_active()
-    assert "administration port" in h.webui_anyone_row.get_subtitle()
+    assert "forward its port" in h.webui_anyone_row.get_subtitle()
     assert h._build_sunshine_config()["origin_web_ui_allowed"] == "lan"
 
 
-def test_direct_and_headscale_guides_are_distinct_and_read_only(ui, monkeypatch):
+def test_a_network_that_cannot_be_read_is_said(ui):
+    failing = Mock(side_effect=subprocess.CalledProcessError(1, "ip"))
+    guide = connection_guides.build_internet_check_dialog(facts_loader=lambda: local_network_facts(failing))
+    guide.present(ui)
+    assert wait_for(lambda: "The network interfaces could not be read." in text(guide))
+
+
+def test_the_direct_guide_opens_nothing_by_itself(ui, monkeypatch):
     open_link = Mock()
     monkeypatch.setattr(connection_guides, "open_uri", open_link)
     direct = connection_guides.build_direct_internet_dialog()
@@ -468,16 +525,8 @@ def test_direct_and_headscale_guides_are_distinct_and_read_only(ui, monkeypatch)
     assert "DNS only (gray cloud)" in content
     assert "DigitalPlat" in content and "47990" in content
     assert "CGNAT" in content
-    direct.close()
-    drain()
-    vpn = connection_guides.build_headscale_hosting_dialog()
-    vpn.present(ui)
-    drain()
-    content = text(vpn)
-    assert "This still creates a VPN" in content
-    assert "not directly to the game stream" in content
     open_link.assert_not_called()
-    vpn.close()
+    direct.close()
     drain()
 
 
