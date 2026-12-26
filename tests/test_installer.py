@@ -243,8 +243,9 @@ def test_a_missing_program_is_reported_and_the_state_looked_up_again():
     "words",
     [
         "Error: Authentication failed",  # Pamac 11
-        "Transaction not confirmed. No package changes were made.",  # Pamac 12, prompt closed
-        "Authorization was refused, or there was no terminal to ask for the password in, as in a script or over ssh without -t.",
+        "error: Transaction not confirmed. No package changes were made.",  # Pamac 12
+        "error: The authorization prompt was dismissed. Retry and confirm it.",
+        "error: Authorization was refused, or there was no terminal to ask for the password in, as in a script or over ssh without -t. Retry in a terminal, or as root.",
     ],
 )
 def test_refused_pamac_authorization_is_cancellation(words):
