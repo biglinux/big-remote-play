@@ -119,7 +119,7 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 
 ## Several people cannot play at the same time
 
-Sunshine sends each device its own stream. Releases from 2025 on set no limit; in 0.23, **Maximum Connected Clients** (`channels`) refuses the second Moonlight, so Big Remote Play sets it to 4 when sharing starts and keeps a higher value you chose. What runs out first is the game PC's video encoder or its upload: lower the quality or the resolution on each device. Each player's controller becomes its own virtual controller on the game PC; games made for several players give each one the next player.
+Sunshine sends each device its own stream and, from the 2025 releases on, sets no limit on how many. An older one refuses the second Moonlight: update Sunshine. What runs out first is the game PC's video encoder or its upload: lower the quality or the resolution on each device. Each player's controller becomes its own virtual controller on the game PC; games made for several players give each one the next player.
 
 ## A computer shows “Sign-in expired” or “Sharing not found”
 

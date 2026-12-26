@@ -612,6 +612,13 @@ def test_a_start_keeps_the_choice_of_a_renamed_option(tmp_path, newer, kept):
     assert sunshine_conf.values((tmp_path / "sunshine.conf").read_text())["virtualhid_randomize_mac"] == kept
 
 
+def test_a_start_drops_the_player_limit_sunshine_no_longer_reads(tmp_path):
+    conf = tmp_path / "sunshine.conf"
+    conf.write_text("channels = 4\noutput_name = DP-2\n")
+    assert SunshineHost(tmp_path).configure({"stream_audio": "enabled"})
+    assert sunshine_conf.values(conf.read_text()) == {"output_name": "DP-2", "stream_audio": "enabled", "file_apps": "apps.json"}
+
+
 def test_configure_removes_encoder_for_automatic_selection(tmp_path):
     from big_remote_play.host.sunshine_manager import SunshineHost
 
