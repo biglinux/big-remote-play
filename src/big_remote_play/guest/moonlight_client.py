@@ -67,17 +67,22 @@ def _started_by(pid: int) -> list[int]:
 
 def _stop_outside(process: subprocess.Popen[str], *, kill: bool) -> None:
     """End a Moonlight started from inside our own Flatpak, where only the bridge to it is our child."""
-    try:
-        if FLATPAK_ID in cast(list[str], process.args):
-            subprocess.run(["flatpak", "kill", FLATPAK_ID], capture_output=True, timeout=10, check=False)
-        elif kill:
-            subprocess.run(["pkill", "-KILL", "-u", str(os.getuid()), "-x", "moonlight|moonlight-qt"], capture_output=True, timeout=10, check=False)
-    except (OSError, subprocess.SubprocessError) as error:
-        _log.warning("Moonlight was not asked to close: %s", error)
+    command = cast(list[str], process.args)
+    in_flatpak = FLATPAK_ID in command
+    if kill or in_flatpak:
+        # The bridge passes TERM on, but not KILL, and Moonlight's own sandbox keeps
+        # TERM from it. The arguments tell this Moonlight from another one of the user.
+        # TERM goes to the program alone: its sandbox, and so the bridge, then ends after it.
+        arguments = re.escape(" ".join(command[command.index(FLATPAK_ID) + 1 if in_flatpak else 1 :]))
+        pattern = arguments if kill else f"^([^ ]*/)?moonlight(-qt)? {arguments}$"
+        try:
+            subprocess.run(["pkill", "-KILL" if kill else "-TERM", "-u", str(os.getuid()), "-f", "--", pattern], capture_output=True, timeout=10, check=False)
+        except (OSError, subprocess.SubprocessError) as error:
+            _log.warning("Moonlight was not asked to close: %s", error)
     if kill:
         process.kill()
-    else:
-        process.terminate()  # the bridge passes this signal on, and cannot pass on the other
+    elif not in_flatpak:
+        process.terminate()
 
 
 @dataclass(frozen=True)

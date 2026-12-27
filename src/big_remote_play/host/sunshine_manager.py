@@ -99,9 +99,9 @@ def _own_sunshine_pids() -> list[int]:
     ``pgrep`` also lists exited processes nobody collected (zombies), which
     must not block a new start.
     """
-    if inside_flatpak():
-        return _sunshine_pids_outside()
     try:
+        if inside_flatpak():
+            return _sunshine_pids_outside()
         result = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, text=True, timeout=5, check=False)
     except (OSError, subprocess.SubprocessError):
         return []
@@ -111,30 +111,44 @@ def _own_sunshine_pids() -> list[int]:
 
 
 def _sunshine_pids_outside() -> list[int]:
-    """The same from inside the Flatpak, whose ``/proc`` shows no program of the computer."""
-    try:
-        result = subprocess.run(["ps", "-C", "sunshine", "-o", "pid=,uid=,state="], capture_output=True, text=True, timeout=5, check=False)
-    except (OSError, subprocess.SubprocessError):
-        return []
+    """The same from inside the Flatpak, whose ``/proc`` shows no program of the computer.
+
+    ``OSError`` or ``SubprocessError`` when the computer did not answer.
+    """
+    result = subprocess.run(["ps", "-C", "sunshine", "-o", "pid=,uid=,state="], capture_output=True, text=True, timeout=5, check=False)
+    if result.stderr or result.returncode not in (0, 1):  # 1 is also the answer for none
+        raise subprocess.SubprocessError(f"ps failed: {result.stderr.strip()}")
     rows = [line.split() for line in result.stdout.splitlines()]
     return [int(pid) for pid, uid, state in rows if uid == str(os.getuid()) and state != "Z"]
 
 
-def _end_sunshine_outside() -> bool:
-    """End this user's Sunshine from inside the Flatpak, by its name: its PID means another program here."""
-    for signum, seconds in (("-TERM", STOP_GRACE_SECONDS), ("-KILL", 5.0)):
-        try:
+def _end_sunshine_outside(process: subprocess.Popen | None) -> bool:
+    """End Sunshine from inside the Flatpak and wait for its exit.
+
+    ``process`` is the bridge to the one this program started: it passes TERM on
+    and exits with it. Without a bridge, and to force the end, Sunshine is
+    signaled by its name, since the sandbox knows no PID of the computer.
+    """
+    steps = [("-TERM", STOP_GRACE_SECONDS), ("-KILL", 5.0)]
+    try:
+        if process is not None:
+            process.terminate()
+            try:
+                process.wait(timeout=steps.pop(0)[1])
+                return True
+            except subprocess.TimeoutExpired:
+                pass
+        for signum, seconds in steps:
             subprocess.run(["pkill", signum, "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, timeout=5, check=False)
-        except (OSError, subprocess.SubprocessError) as error:
-            _log.error("Sunshine could not be stopped: %s", error)
-            return False
-        deadline = time.monotonic() + seconds
-        while _sunshine_pids_outside():
-            if time.monotonic() > deadline:
-                break
-            time.sleep(0.2)
-        else:
-            return True
+            deadline = time.monotonic() + seconds
+            while _sunshine_pids_outside() or (process is not None and process.poll() is None):
+                if time.monotonic() > deadline:
+                    break
+                time.sleep(0.2)
+            else:
+                return True
+    except (OSError, subprocess.SubprocessError) as error:
+        _log.error("Sunshine could not be stopped: %s", error)
     return False
 
 
@@ -479,12 +493,12 @@ class SunshineHost:
         """
         _stop_sunshine_unit()
         pids = self._running_pids()
-        if not pids:
+        if not pids and not inside_flatpak():  # there an empty answer can also be no answer
             _log.info("Sunshine is not running")
             return True
         process = self.process
         if inside_flatpak():
-            stopped = _end_sunshine_outside()
+            stopped = _end_sunshine_outside(process)
         elif process is not None:
             stopped = self._stop_child(process)
         else:

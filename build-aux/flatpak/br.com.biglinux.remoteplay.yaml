@@ -19,7 +19,9 @@ finish-args:
   - --socket=pulseaudio
   - --socket=fallback-x11
   - --share=ipc
-  - --device=dri
+  # Not only the graphics card: PipeWire lets a sandboxed program switch and mute
+  # sound outputs only when it has every device.
+  - --device=all
   # Discovery, the Sunshine web API and the VPN providers all need the network.
   - --share=network
   # Auth keys and API tokens stay in the keyring, never in plain settings.
@@ -35,6 +37,20 @@ finish-args:
   # Whether Moonlight or a game launcher is installed as a Flatpak.
   - --filesystem=/var/lib/flatpak/app:ro
   - --filesystem=xdg-data/flatpak/app:ro
+  # The installed games and their covers: Steam, Lutris and Heroic, native and
+  # Flatpak, and Steam libraries on other disks.
+  - --filesystem=xdg-data/Steam:ro
+  - --filesystem=~/.steam:ro
+  - --filesystem=~/.var/app/com.valvesoftware.Steam:ro
+  - --filesystem=xdg-data/lutris:ro
+  - --filesystem=~/.cache/lutris:ro
+  - --filesystem=~/.var/app/net.lutris.Lutris:ro
+  - --filesystem=xdg-config/heroic:ro
+  - --filesystem=~/.var/app/com.heroicgameslauncher.hgl:ro
+  - --filesystem=~/Games:ro
+  - --filesystem=/mnt:ro
+  - --filesystem=/media:ro
+  - --filesystem=/run/media:ro
   # Moonlight's own settings, native and Flatpak, are edited in place.
   - --filesystem=xdg-config/Moonlight Game Streaming Project:create
   - --filesystem=~/.var/app/com.moonlight_stream.Moonlight:create
@@ -92,6 +108,7 @@ modules:
         for tool in tailscale zerotier-cli systemctl pkexec sunshine moonlight-qt \
             moonlight docker docker-compose pacman flatpak ip ping pkill \
             avahi-browse avahi-resolve-address lspci nvidia-smi kscreen-doctor \
-            xrandr pgrep ps ss journalctl upnpc pw-dump pw-link; do
+            xrandr pgrep ps ss journalctl upnpc pw-dump pw-link \
+            steam lutris heroic; do
             ln -sf host-tool "/app/libexec/host-tools/${tool}"
         done

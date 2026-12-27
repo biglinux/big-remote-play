@@ -36,3 +36,11 @@ Launchers hand the game to their running window and exit at once, so the Sunshin
 - The trash button removes a game from Moonlight only; the game stays installed. **Desktop** cannot be removed.
 
 While sharing, changes go through Sunshine's API, so Moonlight sees them right away. When sharing is off, or Sunshine does not accept the saved password, the library file (`apps.json`, or the file set in `file_apps`) is changed directly: atomically, owner-only, keeping the environment, every other app and every other setting. Sunshine reads it the next time sharing starts. A library file that cannot be read as one is never replaced; the page says so.
+
+## In the Flatpak
+
+The bundle reads the launchers' own folders, `~/Games`, `/mnt`, `/media` and `/run/media`. A game or a Steam library anywhere else is not listed until you let the bundle read its folder:
+
+```bash
+flatpak override --user --filesystem=/path/to/SteamLibrary:ro br.com.biglinux.remoteplay
+```
