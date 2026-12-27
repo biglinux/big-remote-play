@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -60,22 +61,48 @@ class HostSunshine:
     """``ps`` and ``pkill`` of a computer where these ``{pid: (uid, state)}`` run."""
 
     def __init__(self, running: dict[int, tuple[int, str]], dies_of: str = "-TERM"):
-        self.running, self.dies_of, self.signals = running, dies_of, []
+        self.running, self.dies_of, self.signals, self.answers = running, dies_of, [], True
 
     def __call__(self, argv, **_kwargs):
         if argv[0] == "ps":
-            return SimpleNamespace(returncode=0, stdout="".join(f"{pid:7} {uid:5} {state}\n" for pid, (uid, state) in self.running.items()))
+            if not self.answers:
+                raise subprocess.TimeoutExpired(argv, 5)
+            rows = "".join(f"{pid:7} {uid:5} {state}\n" for pid, (uid, state) in self.running.items())
+            return SimpleNamespace(returncode=0 if rows else 1, stdout=rows, stderr="")
         if argv[0] == "pkill":
             assert argv[2:] == ["-u", str(os.getuid()), "-x", "sunshine"]
             self.signals.append(argv[1])
             if argv[1] == self.dies_of:
                 self.running = {pid: row for pid, row in self.running.items() if row[0] != os.getuid()}
-        return SimpleNamespace(returncode=0, stdout="")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+
+class Bridge:
+    """The ``flatpak-spawn`` of a Sunshine this program started; ``stubborn`` never exits."""
+
+    pid = 7
+
+    def __init__(self, *, stubborn: bool = False):
+        self.stubborn, self.ended, self.terminated = stubborn, False, 0
+
+    def terminate(self) -> None:
+        self.terminated += 1
+        self.ended = not self.stubborn
+
+    def poll(self) -> int | None:
+        return 0 if self.ended else None
+
+    def wait(self, timeout: float) -> int:
+        if not self.ended:
+            raise subprocess.TimeoutExpired("sunshine", timeout)
+        return 0
 
 
 def _host(monkeypatch, tmp_path, computer: HostSunshine) -> sunshine_manager.SunshineHost:
+    clock = iter(range(0, 1000, 20))
     monkeypatch.setattr(subprocess, "run", computer)
     monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", REAL_OWN_SUNSHINE_PIDS)
+    monkeypatch.setattr(sunshine_manager.time, "monotonic", lambda: next(clock))
     return sunshine_manager.SunshineHost(tmp_path)
 
 
@@ -94,11 +121,37 @@ def test_exited_or_foreign_sunshine_does_not_count(flatpak, monkeypatch, tmp_pat
     assert not _host(monkeypatch, tmp_path, HostSunshine({4321: row})).is_running()
 
 
+def test_own_sunshine_ends_through_its_bridge(flatpak, monkeypatch, tmp_path) -> None:
+    computer = HostSunshine({4321: (os.getuid(), "S")})
+    host = _host(monkeypatch, tmp_path, computer)
+    host.process = bridge = Bridge()
+
+    assert host.stop()
+    assert bridge.terminated == 1
+    assert computer.signals == [], "a Sunshine started elsewhere was signaled by name"
+
+
+def test_live_bridge_is_not_a_stopped_sunshine(flatpak, monkeypatch, tmp_path) -> None:
+    """On the computer the program can have another name, which ``ps`` and ``pkill`` do not find."""
+    host = _host(monkeypatch, tmp_path, HostSunshine({}))
+    host.process = Bridge(stubborn=True)
+
+    assert not host.stop()
+    assert host.is_running()
+
+
+def test_unanswered_check_is_not_a_stopped_sunshine(flatpak, monkeypatch, tmp_path) -> None:
+    computer = HostSunshine({4321: (os.getuid(), "S")})
+    host = _host(monkeypatch, tmp_path, computer)
+    monkeypatch.setattr(host, "_running_pids", lambda: [4321])
+    computer.answers = False
+
+    assert not host.stop()
+
+
 def test_sunshine_that_stays_is_not_started_again(flatpak, monkeypatch, tmp_path) -> None:
     computer = HostSunshine({4321: (os.getuid(), "S")}, dies_of="")
     host = _host(monkeypatch, tmp_path, computer)
-    clock = iter(range(0, 1000, 20))
-    monkeypatch.setattr(sunshine_manager.time, "monotonic", lambda: next(clock))
     monkeypatch.setattr(host, "start", lambda: pytest.fail("started beside the one that did not stop"))
 
     assert not host.stop()
@@ -106,22 +159,26 @@ def test_sunshine_that_stays_is_not_started_again(flatpak, monkeypatch, tmp_path
     assert computer.signals == ["-TERM", "-KILL"] * 2
 
 
+STREAM = ["stream", "192.0.2.1", "Desktop", "--fps", "60"]
+IN_FLATPAK = ["/app/libexec/host-tools/flatpak", "run", moonlight_client.FLATPAK_ID, *STREAM]
+
+
 @pytest.mark.parametrize(
-    "command,kill,asked,signal",
-    [
-        (["/app/libexec/host-tools/flatpak", "run", moonlight_client.FLATPAK_ID], False, ["flatpak", "kill", moonlight_client.FLATPAK_ID], "terminate"),
-        (["moonlight-qt", "stream"], False, None, "terminate"),
-        (["moonlight-qt", "stream"], True, ["pkill", "-KILL", "-u", str(os.getuid()), "-x", "moonlight|moonlight-qt"], "kill"),
-    ],
+    "command,kill,signal,bridge",
+    [(IN_FLATPAK, False, "-TERM", []), (IN_FLATPAK, True, "-KILL", ["kill"]), (["moonlight-qt", *STREAM], False, "", ["terminate"]), (["moonlight-qt", *STREAM], True, "-KILL", ["kill"])],
 )
-def test_moonlight_outside_is_closed(flatpak, command, kill, asked, signal) -> None:
+def test_only_this_moonlight_is_closed(flatpak, command, kill, signal, bridge) -> None:
     sent: list[str] = []
     process = SimpleNamespace(args=command, terminate=lambda: sent.append("terminate"), kill=lambda: sent.append("kill"))
 
     moonlight_client.MoonlightClient()._stop(process, kill=kill)
 
-    assert flatpak.calls == ([asked] if asked else [])
-    assert sent == [signal]
+    assert sent == bridge
+    assert [call[1] for call in flatpak.calls] == ([signal] if signal else [])
+    for call in flatpak.calls:
+        assert re.search(call[-1], "/app/bin/moonlight stream 192.0.2.1 Desktop --fps 60")
+        assert not re.search(call[-1], "/app/bin/moonlight stream 192.0.2.77 Desktop --fps 60")
+        assert not re.search(call[-1], " ".join(call)), "pkill's own bridge matches"
 
 
 def test_native_installation_asks_nothing_of_a_bridge(monkeypatch, tmp_path) -> None:

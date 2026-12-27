@@ -130,7 +130,6 @@ class MoonlightConfigManager:
         self.__dict__ = self._shared_state
         if hasattr(self, "cp"):
             return
-        self.config_file: Path = _settings_path()
         self.cp = self._parser()
         self._load_error = False
         self.load()
@@ -170,7 +169,7 @@ class MoonlightConfigManager:
     def load(self) -> None:
         with self._lock:
             self._load_error = False
-            self.config_file = _settings_path()  # Moonlight may have been installed since
+            self.config_file: Path = _settings_path()  # Moonlight may have been installed since
             parser = self._parser()
             try:
                 if self.config_file.exists():
