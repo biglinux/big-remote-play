@@ -25,11 +25,11 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import subprocess
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
+from big_remote_play.utils.flatpak_host import host_which
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.script_protocol import parse_script_line
 
@@ -81,8 +81,8 @@ def purpose(component_id: str) -> str:
 
 
 def find_executable(names: Iterable[str], *, which: Callable[[str], str | None] | None = None) -> str | None:
-    """The first of ``names`` on PATH, looked up now (never cached)."""
-    lookup = which or shutil.which
+    """The first of ``names`` on this computer, looked up now (never cached)."""
+    lookup = which or host_which
     for name in names:
         found = lookup(name)
         if found:
@@ -114,7 +114,7 @@ def detect(component_id: str, *, which: Callable[[str], str | None] | None = Non
     if component_id == "moonlight":
         from big_remote_play.guest.moonlight_client import FLATPAK_ID, moonlight_command
 
-        if moonlight_command(which or shutil.which) is not None:
+        if moonlight_command(which or host_which) is not None:
             return ComponentState(component_id, True, FLATPAK_ID)
     if component.flatpak_keyword and flatpak is not None:
         app_id = flatpak(component.flatpak_keyword)
@@ -193,7 +193,7 @@ def install_plan(
     ids = tuple(dict.fromkeys(component_ids))
     if not ids or any(component_id not in COMPONENTS for component_id in ids):
         raise ValueError("unsupported component")
-    which = which or shutil.which
+    which = which or host_which
     units = tuple(dict.fromkeys(COMPONENTS[component_id].unit for component_id in ids if COMPONENTS[component_id].unit))
     if which("pamac"):
         resolver = resolve or resolve_package

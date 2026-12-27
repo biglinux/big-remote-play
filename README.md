@@ -304,7 +304,22 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 
 ## What's new
 
-### Version 26.12.26
+### Version 26.12.27
+
+The Flatpak now works with the programs installed on your computer. Nothing changes in the BigLinux and Manjaro package.
+
+- **Installed means installed**: Sunshine, Moonlight, Tailscale and ZeroTier are shown as installed only when the computer really has them.
+- **Sunshine is seen and stopped**: after you close and reopen the app, it still shows that Sunshine is running and can stop it.
+- **Your games reach the other device**: the app finds the games installed with Steam, Lutris and Heroic, and the ones you add go to the library Sunshine shows. It also edits the settings Moonlight really uses. Before, both went to a separate folder: add again the games you had added in the Flatpak. Games in an unusual folder need [one more permission](docs/game-library-detection.md#in-the-flatpak).
+- **Moonlight closes when you disconnect**: also when it is installed as a Flatpak, and only the one the app opened.
+- **Sound without `pactl`**: sharing sound no longer needs that program on the computer.
+- **A supported base**: the bundle uses the GNOME 50 runtime, because GNOME 49 no longer receives fixes.
+
+Thanks to [chmodmasx](https://github.com/chmodmasx), who reported these problems and sent the first corrections.
+
+### Earlier versions
+
+#### Version 26.12.26
 
 What the app says about sharing, devices and networks is now what really happened.
 
@@ -319,8 +334,6 @@ What the app says about sharing, devices and networks is now what really happene
 - **Flatpak reaches the computer's own programs**: graphics card, screens, sound and router checks now run on the computer instead of failing inside the sandbox.
 - **Advanced options that work with the current Sunshine**: the switch that randomizes the DualSense controller's MAC address and the slowest Intel QuickSync preset had no effect, and some number fields accepted values Sunshine ignores. What you had chosen for the switch and the preset takes effect the next time you start sharing.
 - **A closed password window is a cancellation**: with Pamac 12, closing it while installing a component says the installation was cancelled, not that it failed.
-
-### Earlier versions
 
 #### Version 26.12.25
 

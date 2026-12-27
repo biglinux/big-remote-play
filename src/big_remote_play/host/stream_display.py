@@ -25,7 +25,6 @@ import json
 import logging
 import os
 import re
-import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -266,7 +265,10 @@ def plasma_session(env: Mapping[str, str] | None = None) -> bool:
     return "kde" in desktops or env.get("KDE_FULL_SESSION", "").lower() == "true"
 
 
-def default_tool(env: Mapping[str, str] | None = None, which: Callable[[str], str | None] = shutil.which) -> str:
+def default_tool(env: Mapping[str, str] | None = None, which: Callable[[str], str | None] | None = None) -> str:
+    from big_remote_play.utils.flatpak_host import host_which  # Sunshine runs this file by its path
+
+    which = which or host_which
     return (which("kscreen-doctor") or "") if plasma_session(env) else ""
 
 

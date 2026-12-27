@@ -211,9 +211,9 @@ def _reported(address: str) -> str:
 
 def router_external_address(runner: Callable[..., subprocess.CompletedProcess] = subprocess.run, *, which: Callable[[str], str | None] | None = None) -> str:
     """The internet address the router reports through UPnP, ``""`` when it cannot tell."""
-    import shutil
+    from big_remote_play.utils.flatpak_host import host_which
 
-    command = (which or shutil.which)("upnpc")
+    command = (which or host_which)("upnpc")
     if not command:
         return ""
     try:

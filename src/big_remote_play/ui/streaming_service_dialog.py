@@ -24,6 +24,7 @@ from big_remote_play import paths
 from big_remote_play.guest.moonlight_client import moonlight_command
 from big_remote_play.host.sunshine_manager import SunshineHost, sunshine_executable
 from big_remote_play.integration_contracts import SUNSHINE_SERVICE_UNITS
+from big_remote_play.utils.flatpak_host import inside_flatpak
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.secure_io import secure_write_text
@@ -52,7 +53,7 @@ def _user_systemctl(*arguments: str) -> bool:
 def read_state(service_id: str, system: SystemCheck) -> ServiceState:
     if service_id == "moonlight":
         return ServiceState(system.is_moonlight_running())
-    if Path("/.flatpak-info").exists():
+    if inside_flatpak():
         return ServiceState(system.is_sunshine_running())  # systemd reads no file this sandbox can write
     unit = next((name for name in SUNSHINE_SERVICE_UNITS if _user_systemctl("cat", name)), "")
     # A unit enabled without our settings would not start the Sunshine that Share shows.

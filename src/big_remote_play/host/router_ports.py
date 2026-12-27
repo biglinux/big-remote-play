@@ -27,7 +27,6 @@ import ipaddress
 import json
 import os
 import re
-import shutil
 import subprocess
 import urllib.parse
 import urllib.request
@@ -35,6 +34,7 @@ from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports
+from big_remote_play.utils.flatpak_host import host_which
 
 DESCRIPTION = "Big Remote Play"
 LEASE_SECONDS = 7200  # renewed while sharing; gone by itself when nobody renews it
@@ -265,7 +265,7 @@ def locate(*, runner: Runner | None = None, fetch: Fetcher | None = None, which:
     """The router and this computer's address towards it."""
     runner = runner or _run
     fetch = fetch or _fetch
-    which = which or shutil.which
+    which = which or host_which
     if not which("upnpc"):
         return RouterState(problem="no_upnpc"), ""
     gateway, local = default_route(runner)
@@ -308,7 +308,7 @@ def open_ports(
     """
     runner = runner or _run
     fetch = fetch or _fetch
-    which = which or shutil.which
+    which = which or host_which
     state, local = locate(runner=runner, fetch=fetch, which=which)
     if not state.found or not local:
         return Outcome(state)
@@ -352,7 +352,7 @@ def close_ports(
     """
     runner = runner or _run
     fetch = fetch or _fetch
-    which = which or shutil.which
+    which = which or host_which
     wanted = {(int(port), proto) for port, proto in ports}
     state, local = locate(runner=runner, fetch=fetch, which=which)
     if not state.found or not local:

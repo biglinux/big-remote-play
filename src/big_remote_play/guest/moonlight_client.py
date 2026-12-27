@@ -4,7 +4,6 @@ import logging
 import os
 import re
 import secrets
-import shutil
 import signal
 import subprocess
 import threading
@@ -16,6 +15,7 @@ from typing import Any, TextIO, cast
 
 from big_remote_play.guest.moonlight_audio import MoonlightAudioReport
 from big_remote_play.host.game_windows import process_parents
+from big_remote_play.utils.flatpak_host import host_which, inside_flatpak
 from big_remote_play.utils.moonlight_config import paired_host_certificate
 
 _log = logging.getLogger("big-remoteplay")
@@ -34,7 +34,7 @@ _NET_LATENCY = re.compile(r"net latency: (\d+) ms")
 FLATPAK_ID = "com.moonlight_stream.Moonlight"
 
 
-def moonlight_command(which: Callable[[str], str | None] = shutil.which, home: Path | None = None) -> str | list[str] | None:
+def moonlight_command(which: Callable[[str], str | None] = host_which, home: Path | None = None) -> str | list[str] | None:
     """How to run Moonlight: its program, or the Flatpak when only that is installed.
 
     Its settings are read from the Flatpak's folder too (see moonlight_config),
@@ -63,6 +63,26 @@ def _started_by(pid: int) -> list[int]:
     while found := {child for child, parent in parents.items() if parent in below} - below:
         below |= found
     return sorted(below - {pid})
+
+
+def _stop_outside(process: subprocess.Popen[str], *, kill: bool) -> None:
+    """End a Moonlight started from inside our own Flatpak, where only the bridge to it is our child."""
+    command = cast(list[str], process.args)
+    in_flatpak = FLATPAK_ID in command
+    if kill or in_flatpak:
+        # The bridge passes TERM on, but not KILL, and Moonlight's own sandbox keeps
+        # TERM from it. The arguments tell this Moonlight from another one of the user.
+        # Only the program is signaled: its sandbox, and so the bridge, then ends after it.
+        arguments = re.escape(" ".join(command[command.index(FLATPAK_ID) + 1 if in_flatpak else 1 :]))
+        pattern = f"^([^ ]*/)?moonlight(-qt)? {arguments}$"
+        try:
+            subprocess.run(["pkill", "-KILL" if kill else "-TERM", "-u", str(os.getuid()), "-f", "--", pattern], capture_output=True, timeout=10, check=False)
+        except (OSError, subprocess.SubprocessError) as error:
+            _log.warning("Moonlight was not asked to close: %s", error)
+    if kill:
+        process.kill()
+    elif not in_flatpak:
+        process.terminate()
 
 
 @dataclass(frozen=True)
@@ -95,6 +115,9 @@ class MoonlightClient:
         ``flatpak run --die-with-parent`` is no way out: it follows the thread
         that started it, so the stream would end with the connecting worker.
         """
+        if inside_flatpak():
+            _stop_outside(process, kill=kill)
+            return
         inside = _started_by(process.pid) if FLATPAK_ID in cast(list[str], process.args) else []
         for pid in inside:
             try:

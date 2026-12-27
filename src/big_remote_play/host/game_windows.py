@@ -26,6 +26,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from big_remote_play.utils.flatpak_host import inside_flatpak
+
 _log = logging.getLogger("big-remoteplay")
 
 APP_ID = "br.com.biglinux.remoteplay"
@@ -774,7 +776,7 @@ def capture_support(
 ) -> CaptureSupport:
     """Whether Game Window can work in this session, and what is missing."""
     backend = session_backend(env)
-    if sandboxed if sandboxed is not None else Path("/.flatpak-info").exists():
+    if sandboxed if sandboxed is not None else inside_flatpak():
         return CaptureSupport(backend, "sandboxed")
     if not backend:
         return CaptureSupport("", "unsupported-session")

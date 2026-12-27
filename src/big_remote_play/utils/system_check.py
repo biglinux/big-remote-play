@@ -4,9 +4,9 @@ System component verification
 
 import os
 import re
-import shutil
 import subprocess
 
+from big_remote_play.utils.flatpak_host import host_which
 from big_remote_play.utils.i18n import _
 
 
@@ -21,7 +21,7 @@ class SystemCheck:
 
         Lets us recognise (and later run via `flatpak run`) a VPN tool the user
         already installed as a Flatpak, without hardcoding a guessed app id."""
-        if shutil.which("flatpak") is None:
+        if host_which("flatpak") is None:
             return None
         try:
             r = subprocess.run(
@@ -43,7 +43,7 @@ class SystemCheck:
 
     def tailscale_cmd(self) -> list[str]:
         """Argv prefix to invoke the tailscale CLI (native or Flatpak)."""
-        if shutil.which("tailscale") is not None:
+        if host_which("tailscale") is not None:
             return ["tailscale"]
         fid = self.flatpak_app_id("tailscale")
         if fid is not None:
@@ -65,7 +65,7 @@ class SystemCheck:
 
     def zerotier_cmd(self) -> list[str]:
         """Argv prefix to invoke the ZeroTier CLI (native or Flatpak)."""
-        if shutil.which("zerotier-cli") is not None:
+        if host_which("zerotier-cli") is not None:
             return ["zerotier-cli"]
         fid = self.flatpak_app_id("zerotier")
         if fid is not None:
@@ -74,11 +74,11 @@ class SystemCheck:
 
     def has_zerotier(self) -> bool:
         """Checks if ZeroTier is installed (native or Flatpak)"""
-        return shutil.which("zerotier-cli") is not None or self.flatpak_app_id("zerotier") is not None
+        return host_which("zerotier-cli") is not None or self.flatpak_app_id("zerotier") is not None
 
     def has_tailscale(self) -> bool:
         """Checks if Tailscale is installed (native or Flatpak)"""
-        return shutil.which("tailscale") is not None or self.flatpak_app_id("tailscale") is not None
+        return host_which("tailscale") is not None or self.flatpak_app_id("tailscale") is not None
 
     def is_sunshine_running(self) -> bool:
         """Checks if Sunshine process is running"""
