@@ -9,13 +9,13 @@
 ### <prefix>/share, and the direct launcher deriving both from its own location.
 id: br.com.biglinux.remoteplay
 runtime: org.gnome.Platform
-runtime-version: '49'
+runtime-version: '50'
 sdk: org.gnome.Sdk
 command: big-remote-play
 
 finish-args:
   - --socket=wayland
-  # Runtime PulseAudio clients talk to the host sound server (including PipeWire).
+  # The runtime's pactl, paplay and parecord reach the host's sound server, PipeWire included.
   - --socket=pulseaudio
   - --socket=fallback-x11
   - --share=ipc
@@ -30,6 +30,11 @@ finish-args:
   # what the logged-in user can do outside it. A stricter policy would leave the
   # program unable to perform the task it exists for.
   - --talk-name=org.freedesktop.Flatpak
+  # Sunshine keeps its library of games, certificate and state here.
+  - --filesystem=xdg-config/sunshine:create
+  # Whether Moonlight or a game launcher is installed as a Flatpak.
+  - --filesystem=/var/lib/flatpak/app:ro
+  - --filesystem=xdg-data/flatpak/app:ro
   # Moonlight's own settings, native and Flatpak, are edited in place.
   - --filesystem=xdg-config/Moonlight Game Streaming Project:create
   - --filesystem=~/.var/app/com.moonlight_stream.Moonlight:create

@@ -23,8 +23,7 @@ for argument do
 	shift
 done
 
-# Audio graph parsing expects stable, untranslated output.
-case "$tool" in
-    pw-link|pw-dump) exec flatpak-spawn --host --env=LC_ALL=C "$tool" "$@" ;;
-esac
-exec flatpak-spawn --host "$tool" "$@"
+# The program gets the host's environment. These two are set for one call: output
+# to parse in English, and a Sunshine without the vkBasalt layer.
+exec flatpak-spawn --host ${LC_ALL:+"--env=LC_ALL=$LC_ALL"} \
+	${ENABLE_VKBASALT:+"--env=ENABLE_VKBASALT=$ENABLE_VKBASALT"} "$tool" "$@"

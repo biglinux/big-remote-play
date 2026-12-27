@@ -20,6 +20,7 @@ from big_remote_play import paths
 from big_remote_play.host.controllers import tail
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, SUNSHINE_SERVICE_UNITS, sunshine_web_ui_port
 from big_remote_play.utils import sunshine_conf
+from big_remote_play.utils.flatpak_host import host_config_home, inside_flatpak
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secure_io import secure_write_text
 
@@ -98,6 +99,8 @@ def _own_sunshine_pids() -> list[int]:
     ``pgrep`` also lists exited processes nobody collected (zombies), which
     must not block a new start.
     """
+    if inside_flatpak():
+        return _sunshine_pids_outside()
     try:
         result = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, text=True, timeout=5, check=False)
     except (OSError, subprocess.SubprocessError):
@@ -105,6 +108,34 @@ def _own_sunshine_pids() -> list[int]:
     if result.returncode != 0:
         return []
     return [int(pid) for pid in (result.stdout or "").split() if pid.isdigit() and _is_live_sunshine(int(pid))]
+
+
+def _sunshine_pids_outside() -> list[int]:
+    """The same from inside the Flatpak, whose ``/proc`` shows no program of the computer."""
+    try:
+        result = subprocess.run(["ps", "-C", "sunshine", "-o", "pid=,uid=,state="], capture_output=True, text=True, timeout=5, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    rows = [line.split() for line in result.stdout.splitlines()]
+    return [int(pid) for pid, uid, state in rows if uid == str(os.getuid()) and state != "Z"]
+
+
+def _end_sunshine_outside() -> bool:
+    """End this user's Sunshine from inside the Flatpak, by its name: its PID means another program here."""
+    for signum, seconds in (("-TERM", STOP_GRACE_SECONDS), ("-KILL", 5.0)):
+        try:
+            subprocess.run(["pkill", signum, "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError) as error:
+            _log.error("Sunshine could not be stopped: %s", error)
+            return False
+        deadline = time.monotonic() + seconds
+        while _sunshine_pids_outside():
+            if time.monotonic() > deadline:
+                break
+            time.sleep(0.2)
+        else:
+            return True
+    return False
 
 
 def _stop_sunshine_unit() -> None:
@@ -271,8 +302,7 @@ class SunshineHost:
         ``file_apps = apps.json`` the apps offered to devices come from
         ``~/.config/sunshine/apps.json``.
         """
-        root = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-        return Path(root) / "sunshine"
+        return host_config_home() / "sunshine"
 
     def data_file(self, option: str) -> Path:
         """The file Sunshine uses for one of :data:`DATA_FILES` or ``credentials_file``."""
@@ -432,7 +462,8 @@ class SunshineHost:
                 self.pid = None
                 return False, error_detail if error_detail else _("Exit code {code}").format(code=exit_code)
 
-            (self.config_dir / "sunshine.pid").write_text(str(process.pid), encoding="utf-8")
+            if not inside_flatpak():  # there it is the PID of the bridge to the computer
+                (self.config_dir / "sunshine.pid").write_text(str(process.pid), encoding="utf-8")
             _log.info("Sunshine started (PID: %s)", process.pid)
             return True, None
 
@@ -452,7 +483,9 @@ class SunshineHost:
             _log.info("Sunshine is not running")
             return True
         process = self.process
-        if process is not None:
+        if inside_flatpak():
+            stopped = _end_sunshine_outside()
+        elif process is not None:
             stopped = self._stop_child(process)
         else:
             ended = [end_sunshine_process(pid) for pid in pids]

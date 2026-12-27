@@ -125,7 +125,7 @@ Do not replace this design with a glob over `/usr/lib/python3.*/site-packages` o
 `build-aux/flatpak/br.com.biglinux.remoteplay.yaml` builds the same layout under `/app` on the GNOME runtime:
 
 ```bash
-flatpak install --user flathub org.gnome.Platform//49 org.gnome.Sdk//49
+flatpak install --user flathub org.gnome.Platform//50 org.gnome.Sdk//50
 flatpak-builder --user --install --force-clean build-aux/flatpak/.build \
     build-aux/flatpak/br.com.biglinux.remoteplay.yaml
 flatpak run br.com.biglinux.remoteplay
