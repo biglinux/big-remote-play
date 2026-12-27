@@ -182,9 +182,10 @@ def test_only_this_moonlight_is_closed(flatpak, command, kill, signal, bridge) -
         assert re.search(call[-1], "/app/bin/moonlight stream 192.0.2.1 Desktop --fps 60")
         assert not re.search(call[-1], "/app/bin/moonlight stream 192.0.2.77 Desktop --fps 60")
         assert not re.search(call[-1], " ".join(call)), "pkill's own bridge matches"
-        if not kill:  # one of these ending first would tell that Moonlight has ended
-            assert not re.search(call[-1], "bwrap --args 41 -- moonlight stream 192.0.2.1 Desktop --fps 60")
-            assert not re.search(call[-1], f"flatpak run {moonlight_client.FLATPAK_ID} stream 192.0.2.1 Desktop --fps 60")
+        assert not re.search(call[-1], "/app/bin/moonlight stream 192.0.2.1 Desktop --fps 60 --hdr")
+        # One of these ending first would tell that Moonlight has ended.
+        assert not re.search(call[-1], "bwrap --args 41 -- moonlight stream 192.0.2.1 Desktop --fps 60")
+        assert not re.search(call[-1], f"flatpak run {moonlight_client.FLATPAK_ID} stream 192.0.2.1 Desktop --fps 60")
 
 
 def test_native_installation_asks_nothing_of_a_bridge(monkeypatch, tmp_path) -> None:

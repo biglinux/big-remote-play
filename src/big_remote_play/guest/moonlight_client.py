@@ -72,9 +72,9 @@ def _stop_outside(process: subprocess.Popen[str], *, kill: bool) -> None:
     if kill or in_flatpak:
         # The bridge passes TERM on, but not KILL, and Moonlight's own sandbox keeps
         # TERM from it. The arguments tell this Moonlight from another one of the user.
-        # TERM goes to the program alone: its sandbox, and so the bridge, then ends after it.
+        # Only the program is signaled: its sandbox, and so the bridge, then ends after it.
         arguments = re.escape(" ".join(command[command.index(FLATPAK_ID) + 1 if in_flatpak else 1 :]))
-        pattern = arguments if kill else f"^([^ ]*/)?moonlight(-qt)? {arguments}$"
+        pattern = f"^([^ ]*/)?moonlight(-qt)? {arguments}$"
         try:
             subprocess.run(["pkill", "-KILL" if kill else "-TERM", "-u", str(os.getuid()), "-f", "--", pattern], capture_output=True, timeout=10, check=False)
         except (OSError, subprocess.SubprocessError) as error:
