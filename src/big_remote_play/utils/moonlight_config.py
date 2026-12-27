@@ -7,11 +7,11 @@ Case, percent escapes and unknown sections (including paired hosts) are opaque.
 import configparser
 import io
 import logging
-import os
 import threading
 from pathlib import Path
 from typing import Any, ClassVar
 
+from .flatpak_host import host_config_home
 from .secure_io import secure_write_text
 
 _log = logging.getLogger("big-remoteplay")
@@ -49,9 +49,8 @@ _LEGACY_KEYS = {
 
 def moonlight_config_paths() -> list[Path]:
     """Where Moonlight Qt keeps its settings: native first, then Flatpak."""
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     return [
-        config_home / "Moonlight Game Streaming Project" / "Moonlight.conf",
+        host_config_home() / "Moonlight Game Streaming Project" / "Moonlight.conf",
         Path.home() / ".var/app/com.moonlight_stream.Moonlight/config/Moonlight Game Streaming Project/Moonlight.conf",
     ]
 

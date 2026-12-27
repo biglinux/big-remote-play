@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from big_remote_play.host.cursor_check import latest_run
+from big_remote_play.utils.flatpak_host import inside_flatpak
 from big_remote_play.utils.sunshine_conf import is_on, values
 
 INPUT_DEVICES = Path("/proc/bus/input/devices")
@@ -128,7 +129,7 @@ def unusable_devices(paths=VIRTUAL_INPUT_DEVICES, access: Callable[[str, int], b
 
     Inside Flatpak the host's device nodes are not visible, so nothing can be
     said about them from here (Sunshine itself runs outside the sandbox)."""
-    if sandboxed if sandboxed is not None else os.path.exists("/.flatpak-info"):
+    if sandboxed if sandboxed is not None else inside_flatpak():
         return []
     return [str(path) for path in paths if not access(str(path), os.R_OK | os.W_OK)]
 

@@ -316,7 +316,7 @@ What the app says about sharing, devices and networks is now what really happene
 - **Private networks answer clearly**: a failed join or sign-in is never shown as connected, a new key or token replaces the saved one only after it works, and the Headscale setup refuses a server behind Cloudflare's proxy, where Tailscale cannot connect.
 - **Backups follow your links**: when `config.json`, `sunshine.conf`, `apps.json`, `Moonlight.conf` or Moonlight's folder is a link, its settings are saved and restored in their real place ([details](docs/backup-restore.md)).
 - **Easier with the keyboard, large text and narrow windows**: the focus stays where you were after an action, and buttons, help topics and messages are shown whole.
-- **Flatpak reaches the computer's own programs**: graphics card, screens, sound and router checks now run on the computer instead of failing inside the sandbox.
+- **Flatpak reaches the computer's own programs**: graphics card, screens, sound and router checks now run on the computer instead of failing inside the sandbox. It also tells which programs are really installed, still sees and stops Sunshine after you reopen the app, and adds your games to the library Sunshine shows. The bundle moved to the GNOME 50 runtime.
 - **Advanced options that work with the current Sunshine**: the switch that randomizes the DualSense controller's MAC address and the slowest Intel QuickSync preset had no effect, and some number fields accepted values Sunshine ignores. What you had chosen for the switch and the preset takes effect the next time you start sharing.
 - **A closed password window is a cancellation**: with Pamac 12, closing it while installing a component says the installation was cancelled, not that it failed.
 

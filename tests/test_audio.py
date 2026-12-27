@@ -629,9 +629,12 @@ def test_the_session_of_another_running_window_is_left_to_it(pulse, manager, tmp
 
 
 def test_this_program_is_recognized_by_its_command_line():
-    other = subprocess.Popen([sys.executable, "-c", "input()", "another program"], stdin=subprocess.PIPE)
-    window = subprocess.Popen([sys.executable, "-c", "input()", "/usr/bin/big-remote-play"], stdin=subprocess.PIPE)
+    started = "print(flush=True); input()"  # the kernel shows no command line until the program runs
+    other = subprocess.Popen([sys.executable, "-c", started, "another program"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    window = subprocess.Popen([sys.executable, "-c", started, "/usr/bin/big-remote-play"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
+        for process in (other, window):
+            assert process.stdout.readline() == b"\n"
         assert not audio._is_this_app(other.pid)
         assert audio._is_this_app(window.pid)
     finally:

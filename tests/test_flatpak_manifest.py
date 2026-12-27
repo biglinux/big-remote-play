@@ -56,14 +56,14 @@ def test_relocation_and_the_host_bridge_are_declared() -> None:
 
 
 # In the GNOME runtime itself, or used where the sandbox refuses the feature first.
-IN_THE_SANDBOX = {"curl", "ip", "setsid", "xdg-open", "kwin_wayland", "dbus-run-session"}
+IN_THE_SANDBOX = {"curl", "ip", "setsid", "xdg-open", "kwin_wayland", "dbus-run-session", "flatpak-spawn", "pactl", "paplay", "parecord"}
 # A wrapper makes a program look installed. The code has another way when these are missing.
 OPTIONAL = {"pamac", "steam", "big-keyboard"}
 RUNS_A_PROGRAM = re.compile(r"(run|Popen|check_call|check_output|call|runner|_run|_ss)$")
 
 
 def _programs_run() -> set[str]:
-    """Names given to shutil.which, and the first word of each argument list a call starts."""
+    """Names looked up on PATH, and the first word of each argument list a call starts."""
     names: set[str] = set()
     for path in (ROOT / "src").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -73,7 +73,7 @@ def _programs_run() -> set[str]:
             first = node.args[0]
             if RUNS_A_PROGRAM.search(function) and isinstance(first, ast.List) and first.elts:
                 first = first.elts[0]
-            elif function not in {"which", "_which"}:
+            elif function not in {"which", "_which", "host_which"}:
                 continue
             if isinstance(first, ast.Constant) and isinstance(first.value, str) and not first.value.startswith("-"):
                 names.add(first.value)
@@ -99,3 +99,26 @@ def test_the_bundle_names_its_version_and_date(tmp_path: Path, version: str, dat
 
     installed = (tmp_path / f"share/metainfo/{APP_ID}.metainfo.xml").read_text(encoding="utf-8")
     assert f'version="{version}" date="{date}"' in installed and "1970-01-01" not in installed
+
+
+def test_audio_uses_runtime_clients_and_host_pipewire_graph() -> None:
+    assert "--socket=pulseaudio" in _manifest()
+    assert not ({"pactl", "paplay", "parecord"} & _wrapped_tools())
+    assert {"pw-link", "pw-dump"} <= _wrapped_tools()
+
+
+def test_sunshine_library_is_reachable() -> None:
+    assert "--filesystem=xdg-config/sunshine:create" in _manifest()
+
+
+@pytest.mark.parametrize("variables,passed", [({}, []), ({"LC_ALL": "C", "ENABLE_VKBASALT": "0"}, ["--env=LC_ALL=C", "--env=ENABLE_VKBASALT=0"])])
+def test_bridge_keeps_arguments_and_what_a_call_sets(tmp_path, variables: dict[str, str], passed: list[str]) -> None:
+    """``flatpak-spawn`` gives the program the host's environment, not the one of the call."""
+    for name, script in (("sed", "echo /host/files"), ("flatpak-spawn", 'printf "%s\\n" "$@"')):
+        (tmp_path / name).write_text(f"#!/bin/sh\n{script}\n")
+        (tmp_path / name).chmod(0o755)
+    (tmp_path / "pw-link").symlink_to(HOST_TOOL)
+
+    result = subprocess.run([tmp_path / "pw-link", "-l", "a b", "/app/share/x"], env={"PATH": f"{tmp_path}:/usr/bin", **variables}, capture_output=True, text=True, check=True, timeout=5)
+
+    assert result.stdout.splitlines() == ["--host", *passed, "pw-link", "-l", "a b", "/host/files/share/x"]
