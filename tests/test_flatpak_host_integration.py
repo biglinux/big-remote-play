@@ -143,10 +143,13 @@ def test_live_bridge_is_not_a_stopped_sunshine(flatpak, monkeypatch, tmp_path) -
 def test_unanswered_check_is_not_a_stopped_sunshine(flatpak, monkeypatch, tmp_path) -> None:
     computer = HostSunshine({4321: (os.getuid(), "S")})
     host = _host(monkeypatch, tmp_path, computer)
-    monkeypatch.setattr(host, "_running_pids", lambda: [4321])
     computer.answers = False
 
     assert not host.stop()
+
+
+def test_stop_with_nothing_running(flatpak, monkeypatch, tmp_path) -> None:
+    assert _host(monkeypatch, tmp_path, HostSunshine({})).stop()
 
 
 def test_sunshine_that_stays_is_not_started_again(flatpak, monkeypatch, tmp_path) -> None:
@@ -179,6 +182,9 @@ def test_only_this_moonlight_is_closed(flatpak, command, kill, signal, bridge) -
         assert re.search(call[-1], "/app/bin/moonlight stream 192.0.2.1 Desktop --fps 60")
         assert not re.search(call[-1], "/app/bin/moonlight stream 192.0.2.77 Desktop --fps 60")
         assert not re.search(call[-1], " ".join(call)), "pkill's own bridge matches"
+        if not kill:  # one of these ending first would tell that Moonlight has ended
+            assert not re.search(call[-1], "bwrap --args 41 -- moonlight stream 192.0.2.1 Desktop --fps 60")
+            assert not re.search(call[-1], f"flatpak run {moonlight_client.FLATPAK_ID} stream 192.0.2.1 Desktop --fps 60")
 
 
 def test_native_installation_asks_nothing_of_a_bridge(monkeypatch, tmp_path) -> None:

@@ -493,7 +493,7 @@ class SunshineHost:
         """
         _stop_sunshine_unit()
         pids = self._running_pids()
-        if not pids:
+        if not pids and not inside_flatpak():  # there an empty answer can also be no answer
             _log.info("Sunshine is not running")
             return True
         process = self.process

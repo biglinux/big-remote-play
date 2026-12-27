@@ -310,9 +310,9 @@ The Flatpak now works with the programs installed on your computer. Nothing chan
 
 - **Installed means installed**: Sunshine, Moonlight, Tailscale and ZeroTier are shown as installed only when the computer really has them.
 - **Sunshine is seen and stopped**: after you close and reopen the app, it still shows that Sunshine is running and can stop it.
-- **Your games reach the other device**: the app finds the games installed with Steam, Lutris and Heroic, and the ones you add go to the library Sunshine shows. It also edits the settings Moonlight really uses. Before, both went to a separate folder: add again the games you had added in the Flatpak.
+- **Your games reach the other device**: the app finds the games installed with Steam, Lutris and Heroic, and the ones you add go to the library Sunshine shows. It also edits the settings Moonlight really uses. Before, both went to a separate folder: add again the games you had added in the Flatpak. Games in an unusual folder need [one more permission](docs/game-library-detection.md#in-the-flatpak).
 - **Moonlight closes when you disconnect**: also when it is installed as a Flatpak, and only the one the app opened.
-- **Sound without extra programs**: sharing sound no longer needs `pactl` on the computer.
+- **Sound without `pactl`**: sharing sound no longer needs that program on the computer.
 - **A supported base**: the bundle uses the GNOME 50 runtime, because GNOME 49 no longer receives fixes.
 
 Thanks to [chmodmasx](https://github.com/chmodmasx), who reported these problems and sent the first corrections.
