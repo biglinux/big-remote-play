@@ -23,4 +23,7 @@ for argument do
 	shift
 done
 
-exec flatpak-spawn --host "$tool" "$@"
+# The program gets the host's environment. These two are set for one call: output
+# to parse in English, and a Sunshine without the vkBasalt layer.
+exec flatpak-spawn --host ${LC_ALL:+"--env=LC_ALL=$LC_ALL"} \
+	${ENABLE_VKBASALT:+"--env=ENABLE_VKBASALT=$ENABLE_VKBASALT"} "$tool" "$@"

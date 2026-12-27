@@ -16,11 +16,12 @@ from __future__ import annotations
 import json
 import logging
 import re
-import shutil
 import sqlite3
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from big_remote_play.utils.flatpak_host import host_which
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -125,7 +126,7 @@ def _safe_word(text: str) -> bool:
 class GameDetector:
     """Detects installed games; every method is safe to call from a worker."""
 
-    def __init__(self, home: Path | None = None, which=shutil.which):
+    def __init__(self, home: Path | None = None, which=host_which):
         self.home = home or Path.home()
         self._which = which
 

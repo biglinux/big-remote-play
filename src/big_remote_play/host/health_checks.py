@@ -8,11 +8,11 @@ when one exists, a safe action the interface offers (never run by itself).
 
 from __future__ import annotations
 
-import shutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from big_remote_play.utils.flatpak_host import host_which
 from big_remote_play.utils.i18n import _, pgettext
 
 OK = "ok"
@@ -84,7 +84,7 @@ class Facts:
     encoders: tuple[str, ...] = field(default_factory=tuple)
 
 
-def moonlight_installed(which: Callable[[str], str | None] = shutil.which, home: Path | None = None) -> bool:
+def moonlight_installed(which: Callable[[str], str | None] = host_which, home: Path | None = None) -> bool:
     """Installed in a way Big Remote Play can start (a Flatpak needs flatpak itself)."""
     from big_remote_play.guest.moonlight_client import moonlight_command
 
