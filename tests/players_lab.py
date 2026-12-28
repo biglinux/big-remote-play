@@ -117,7 +117,7 @@ class Device(Window):
 
     def start(self) -> Device:
         self.players.start()
-        until(lambda: self.players.overview.state == "on")
+        until(lambda: self.players.overview.state == "on", 30)  # so does creating it
         self.id = self.players.overview.my_id
         self.players._wanted_port = self.players.overview.port  # a device comes back where it was
         return self
