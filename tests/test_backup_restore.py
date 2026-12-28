@@ -47,6 +47,8 @@ def test_round_trip_uses_namespaces_replaces_scope_and_skips_transient_data(tmp_
     (backup.config_dir / "audio-session.json").write_text("runtime")
     (backup.config_dir / "logs").mkdir()
     (backup.config_dir / "logs" / "app.log").write_text("private log")
+    (backup.config_dir / "players").mkdir()
+    (backup.config_dir / "players" / "players.db").write_text("conversations NEVER_EXPORT")
     (backup.sunshine_dir / "sunshine.conf").write_text("port = 50000\nsunshine_password = NEVER_EXPORT\n")
     (backup.sunshine_dir / "sunshine.log").write_text("runtime log")
     (backup.sunshine_dir / "ignored-link").symlink_to(backup.config_dir / "config.json")
@@ -60,7 +62,7 @@ def test_round_trip_uses_namespaces_replaces_scope_and_skips_transient_data(tmp_
         names = handle.getnames()
         assert names.count("sunshine/sunshine.conf") == 1
         assert "application/config.json" in names and "moonlight/Moonlight.conf" in names
-        assert not any("logs" in name or "audio-session" in name or "sunshine.log" in name or "ignored-link" in name for name in names)
+        assert not any("logs" in name or "players" in name or "audio-session" in name or "sunshine.log" in name or "ignored-link" in name for name in names)
         assert "application/zerotier/api_token.txt" not in names
         archived_bytes = b"".join(handle.extractfile(member).read() for member in handle.getmembers() if member.isfile())
         assert b"NEVER_EXPORT" not in archived_bytes
@@ -75,6 +77,7 @@ def test_round_trip_uses_namespaces_replaces_scope_and_skips_transient_data(tmp_
     assert not (backup.config_dir / "obsolete.json").exists()
     assert not (backup.sunshine_dir / "obsolete.conf").exists()
     assert (backup.config_dir / "audio-session.json").read_text() == "runtime"
+    assert (backup.config_dir / "players" / "players.db").exists()
     assert "uniqueId=KEEP" in backup.moonlight_file.read_text()
 
 

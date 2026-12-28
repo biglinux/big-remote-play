@@ -53,7 +53,7 @@ def test_the_keyboard_passes_the_sidebar_without_closing_a_page(ui):
 def test_the_mark_stays_on_the_page_on_screen_while_the_focus_moves(ui):
     ui.navigate_to("vpn_selector")
     row(ui, "vpn_selector").grab_focus()
-    for focused in ("guest", "host"):
+    for focused in ("players", "guest", "host"):
         ui.nav_list.emit("move-cursor", Gtk.MovementStep.DISPLAY_LINES, -1, False, False)
         drain()
         assert row(ui, focused).is_focus()
