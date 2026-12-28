@@ -187,11 +187,8 @@ class CallHost:
         self._remove(hosted, member, "missed" if reason == "missed" else "")
 
     def _stage(self, hosted: _Hosted, member: _Member, on: bool) -> None:
-        if on and hosted.presenter not in ("", member.id):
-            self._send(member.id, {"t": "call.taken", "call": hosted.id})
-            return
         if on:
-            hosted.presenter = member.id
+            hosted.presenter = member.id  # whoever showed a screen before stops on seeing the roster
         elif hosted.presenter == member.id:
             hosted.presenter = ""
         self._settle(hosted)
@@ -441,9 +438,6 @@ class CallClient:
             return  # late news of a call that is over here
         if kind == "call.end":
             self._finish(message["reason"])
-        elif kind == "call.taken":
-            self._media.stop_screen()
-            self._show(presenting=False, viewers=())
         elif kind == "call.roster" and self.view.state in ("calling", "active"):
             self._roster(message)
         elif kind == "call.signal" and self.view.state == "active":

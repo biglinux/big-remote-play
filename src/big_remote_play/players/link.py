@@ -252,7 +252,9 @@ class Link:
                     return
                 if reason in ("version", "removed"):
                     break
-            if self.problems.get(device) != reason:
+            # What the other side said stands until it says something else.
+            said = self.problems.get(device) in ("version", "removed") and reason == "no-route"
+            if not said and device not in self._connections and self.problems.get(device) != reason:
                 self.problems[device] = reason
                 self._listener.player_unreachable(device)
             woken = await self._pause(device, DIAL_DELAYS[min(attempt, len(DIAL_DELAYS) - 1)] * random.uniform(0.8, 1.2))

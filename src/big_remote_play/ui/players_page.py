@@ -424,7 +424,14 @@ class PlayersPage(Adw.Bin, session.Window):
                 self.players.set_muted(True)
             if view.video and before.state == "calling":
                 self.toggle_camera()  # who called with the camera chose it; who answers turns on their own
-        if view.state == "idle" and before.state != "idle" and call_ended(view.ended):
+        if before.state == "idle":
+            self._told.set_revealed(False)  # about the call before
+        elif view.state == "idle" and before.state == "ringing" and view.ended == "missed":
+            # TRANSLATORS: {name} is the person who called, or a group.
+            missed = _("Missed call from {name}").format(name=before.with_name)
+            self._tell(missed)
+            self._attention(missed)
+        elif view.state == "idle" and call_ended(view.ended):
             self._tell(call_ended(view.ended))
         if not view.presenting and before.presenting:
             self._let_go_of_screen()
@@ -539,9 +546,9 @@ class PlayersPage(Adw.Bin, session.Window):
             can_call = view.online and not view.player.blocked and "voice" in view.abilities
         else:
             assert group is not None
-            self._subtitle.set_label(ngettext("{count} person", "{count} people", len(group.members)).format(count=len(group.members)))
+            self._subtitle.set_label(ngettext("{count} person", "{count} people", len(group.members)).format(count=len(group.members)) if group.members else "")
             closed = {
-                "invited": _("You were invited to this group."),
+                "invited": _("{name} invited you to this group.").format(name=conversation_name(overview, group.owner)),
                 "joining": _("Waiting for the person who keeps the group."),
                 "ended": _("You are no longer in this group. Its messages stay here until you clear them."),
             }.get(group.state, "")

@@ -346,13 +346,12 @@ def test_one_person_presents_at_a_time(in_call):
     until(lambda: bia.call.presenter == ana.id)
     bia.players.open_screen(list)
     bia.players.present(None)
-    until(lambda: not bia.media.screen)
-    assert ana.call.presenter == ana.id
-    ana.players.stop_presenting()
-    until(lambda: bia.call.presenter == "")
-    bia.players.open_screen(list)
-    bia.players.present(None)
-    until(lambda: ana.call.presenter == bia.id)
+    until(lambda: ana.call.presenter == bia.id and bia.call.presenting)
+    assert not ana.media.screen and not ana.call.presenting
+    ana.players.stop_presenting()  # late: it ends only what this person shows
+    ana.players.watch(True)
+    until(lambda: bia.call.viewers == (ana.id,))
+    assert bia.call.presenting and bia.media.screen
 
 
 def test_a_capture_that_ends_by_itself_stops_presenting(in_call):

@@ -70,6 +70,8 @@ class Identity:
         context.minimum_version = ssl.TLSVersion.TLSv1_2
         self._present(context)
         context.verify_mode = ssl.CERT_OPTIONAL
+        # Every device has the same subject, and without this OpenSSL compares a certificate only to the first of them.
+        context.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
         anchors = "".join(ssl.DER_cert_to_PEM_cert(certificate) for certificate in trusted)
         if anchors:
             context.load_verify_locations(cadata=anchors)

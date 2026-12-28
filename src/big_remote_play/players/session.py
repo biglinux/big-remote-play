@@ -857,6 +857,7 @@ class Players:
                 self._to_window(done, "", error.reason)
             else:
                 self._befriend(request, wait=0)  # the inviter accepted this device already
+                self._refresh_now()  # the window knows the player before it opens the conversation
                 self._to_window(done, request.id, "")
 
         def begin() -> None:

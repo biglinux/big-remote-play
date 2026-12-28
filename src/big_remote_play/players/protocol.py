@@ -124,7 +124,6 @@ MESSAGES: Mapping[str, tuple[Mapping[str, Callable[[Any], bool]], Mapping[str, C
     "call.rejoin": (_CALL, {}),
     "call.self": ({**_CALL, "muted": _flag, "camera": _flag}, {}),
     "call.stage": ({**_CALL, "on": _flag}, {}),
-    "call.taken": (_CALL, {}),
     "call.roster": ({**_CALL, "rev": _number, "members": _list(_member, MAX_MEMBERS)}, {"presenter": _device_id}),
     "call.signal": ({**_CALL, "peer": _device_id, "kind": _word, "gen": _number, "body": _object}, {}),
     "call.end": ({**_CALL, "reason": _word}, {}),

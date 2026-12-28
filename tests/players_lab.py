@@ -125,7 +125,7 @@ class Device(Window):
     def stop(self) -> None:
         thread = self.players.stop()
         if thread is not None:
-            thread.join(5)
+            thread.join(30)  # closing the history waits for a busy disk
             assert not thread.is_alive()
 
     def messages(self, conversation: str) -> list:
