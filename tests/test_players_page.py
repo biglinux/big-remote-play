@@ -1,0 +1,222 @@
+"""The Players page of a real session, with friends' devices on the loopback address."""
+
+from __future__ import annotations
+
+from functools import partial
+
+import gi
+import pytest
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, Gtk
+
+from big_remote_play.players.identity import Identity
+from big_remote_play.players.session import Players
+from big_remote_play.ui import players_present
+from big_remote_play.ui.players_page import PlayersPage
+from big_remote_play.utils.config import Config
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
+from players_lab import Device, FakeMedia
+from test_sunshine_settings_page import wait_for, widgets
+
+
+class Bench:
+    """The page in a window, and the friends who talk to it."""
+
+    def __init__(self, folder) -> None:
+        self.folder = folder
+        self.friends: list[Device] = []
+        self.notices: dict[str, object] = {}
+        keyring = SecretStore(InMemorySecretBackend())
+        make = partial(Players, make_media=self._media, load_identity=lambda where: Identity.load(where, keyring), addresses=lambda: ("127.0.0.1",), missing=list, port=0)
+        self.page = PlayersPage(Config(), open_page=lambda: None, sending_microphone=lambda: False, folder=folder / "me", make_players=make)
+        self.page._notify = self.notices.__setitem__
+        self.page._withdraw = lambda key: self.notices.pop(key, None)
+        self.window = Adw.Window(content=self.page, default_width=1100, default_height=720)
+        self.window.present()
+
+    def _media(self, players: Players) -> FakeMedia:
+        self.media = FakeMedia(players)
+        return self.media
+
+    def button(self, name: str) -> Gtk.Button | None:
+        """The button a person would find by this name, if it can be pressed now."""
+        roots = [self.window, *widgets(self.window, Adw.Dialog)]
+        for root in roots:
+            for button in widgets(root, Gtk.Button):
+                texts = {button.get_label(), button.get_tooltip_text(), *(label.get_label() for label in widgets(button, Gtk.Label))}
+                if name in texts and button.get_mapped() and button.get_sensitive():
+                    return button
+        return None
+
+    def press(self, name: str) -> None:
+        wait_for(lambda: self.button(name))
+        self.button(name).emit("clicked")
+
+    def turn_on(self) -> None:
+        self.press("Turn on")
+        wait_for(lambda: self.page.my_id)
+
+    def friend(self, name: str) -> Device:
+        friend = Device(self.folder / name, name).start()
+        self.friends.append(friend)
+        done: list = []
+        made: list = []
+        self.page.players.invite(made.append)
+        wait_for(lambda: made)
+        friend.players.accept_invite(made[0].to_uri(), lambda *_: None, lambda *result: done.append(result))
+        wait_for(lambda: friend.id in self.page._requests)
+        self.page.players.answer_pair(friend.id, True)
+        wait_for(lambda: done and (player := self.page._overview.player(friend.id)) and player.online and friend.players.overview.player(self.page.my_id).online)
+        return friend
+
+    def call(self, *friends: Device) -> None:
+        """A call this computer started, with everybody in it."""
+        self.page.players.call(friends[0].id)
+        for index, friend in enumerate(friends):
+            if index:
+                self.page.players.add_to_call(friend.id)
+            wait_for(lambda friend=friend: friend.call.state == "ringing")
+            friend.players.accept_call()
+            wait_for(lambda count=index + 1: sum(member.joined and member.id != self.page.my_id for member in self.page._call.members) == count)
+
+
+@pytest.fixture
+def bench(tmp_path, monkeypatch):
+    if Gdk.Display.get_default() is None:
+        pytest.skip("Requires a GTK display (run under xvfb-run)")
+    Adw.init()
+    Gtk.Settings.get_default().set_property("gtk-enable-animations", False)
+    monkeypatch.setattr("big_remote_play.paths.CONFIG_DIR", tmp_path / "config")
+    bench = Bench(tmp_path)
+    yield bench
+    bench.page.cleanup()
+    for friend in bench.friends:
+        friend.stop()
+    bench.window.destroy()
+
+
+def test_nothing_listens_before_the_person_turns_it_on(bench):
+    bench.page.start_if_enabled()
+    assert not bench.page.players.running
+    bench.turn_on()
+    assert bench.page.players.running and bench.page.settings()["enabled"]
+
+
+def test_a_message_is_shown_as_it_was_written_and_answered(bench):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    text = "<b>hi</b> &amp; https://example.test 🎮"
+    ana.players.write(bench.page.my_id, text)
+    wait_for(lambda: bench.page.unread == 1)
+    bench.page.open_conversation(ana.id)
+    shown = lambda: next((label for label in widgets(bench.page, Gtk.Label) if label.get_label() == text and label.get_selectable()), None)
+    wait_for(shown)
+    assert not shown().get_use_markup()
+    assert not any(isinstance(link, Gtk.LinkButton) for link in widgets(bench.page, Gtk.Button))
+
+    field = next(view for view in widgets(bench.page, Gtk.TextView) if view.get_mapped())
+    field.get_buffer().set_text("on my way")
+    bench.press("Send")
+    wait_for(lambda: ana.arrived)
+    assert ana.arrived[-1].text == "on my way"
+
+
+def test_a_game_is_not_interrupted_and_a_notice_hides_the_text(bench, monkeypatch):
+    said: list[str] = []
+    monkeypatch.setattr(Gio.Notification, "set_body", lambda _notice, text: said.append(text))
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    bench.page._attention = lambda _words: None
+    bench.notices.clear()
+    bench.window.set_visible(False)
+    bench.page.set_playing(True)
+    ana.players.write(bench.page.my_id, "secret one")
+    wait_for(lambda: bench.page.unread == 1)
+    assert not bench.notices
+    bench.page.set_playing(False)
+    ana.players.write(bench.page.my_id, "secret two")
+    wait_for(lambda: bench.notices)
+    assert said and "secret" not in str(said)
+
+
+def test_only_who_started_a_call_of_three_removes_someone(bench):
+    bench.turn_on()
+    ana, bia = bench.friend("Ana"), bench.friend("Bia")
+    bench.call(ana)
+    assert bench.button("Remove Ana from the call") is None
+    bench.press("Leave call")
+    wait_for(lambda: bench.page._call.state == ana.call.state == "idle")
+    bench.call(ana, bia)
+    bench.press("Remove Ana from the call")
+    wait_for(lambda: ana.call.state == "idle")
+    assert ana.call.ended == "removed"
+    wait_for(lambda: bench.button("Remove Bia from the call") is None)
+    assert bia.call.state == bench.page._call.state == "active"
+
+
+class Picture:
+    """A window that can be shown, standing in for a real one."""
+
+    possible = True
+
+    def __init__(self, _xid: int, *, ended) -> None:
+        self.ended, self.closed = ended, False
+        Picture.last = self
+
+    def make(self) -> list:
+        return []
+
+    def close(self) -> None:
+        self.closed = True
+
+
+@pytest.fixture
+def showing(bench, monkeypatch):
+    """A call of three in which this person chose a window and looks at it first."""
+    monkeypatch.setattr(players_present, "on_x11", lambda: True)
+    monkeypatch.setattr(players_present.PresentDialog, "_x11_windows", staticmethod(lambda: [(7, "Family photos")]))
+    monkeypatch.setattr(players_present.capture, "X11WindowPicture", Picture)
+    bench.turn_on()
+    bench.ana, bench.bia = bench.friend("Ana"), bench.friend("Bia")
+    bench.call(bench.ana, bench.bia)
+    bench.press("Show my screen")
+    row = next(row for row in widgets(bench.window, Adw.ActionRow) if row.get_title() == "Family photos")
+    row.activate()
+    wait_for(lambda: bench.media.screen)
+    return bench
+
+
+def test_nobody_sees_a_window_before_start_showing(showing):
+    assert not showing.page._call.presenting
+    assert not showing.ana.call.presenter
+    showing.page._present.dialog.force_close()
+    wait_for(lambda: not showing.media.screen)
+    assert Picture.last.closed
+
+
+def test_who_may_watch_changes_while_showing(showing):
+    page, ana, bia = showing.page, showing.ana, showing.bia
+    page._present._go.set_sensitive(True)
+    showing.press("Start showing")
+    wait_for(lambda: ana.call.presenter == bia.call.presenter == page.my_id)
+    ana.players.watch(True)
+    bia.players.watch(True)
+    wait_for(lambda: showing.media.viewers == {ana.id, bia.id})
+    check = next(check for check in widgets(page.panel, Gtk.CheckButton) if check.get_label() == "Ana" and check.get_mapped())
+    assert check.get_active()
+    check.set_active(False)
+    wait_for(lambda: showing.media.viewers == {bia.id})
+    assert page._call.presenting
+
+
+def test_a_closed_window_ends_what_is_shown_and_says_so(showing):
+    page = showing.page
+    page._present._go.set_sensitive(True)
+    showing.press("Start showing")
+    wait_for(lambda: showing.ana.call.presenter == page.my_id)
+    Picture.last.ended()
+    wait_for(lambda: not showing.ana.call.presenter)
+    assert not showing.media.screen and page._call.state == "active"
+    assert page._told.get_revealed()

@@ -75,6 +75,7 @@ class PlayersPage(Adw.Bin, session.Window):
         self._notified: set[str] = set()
         self._listeners: list[Callable[[], object]] = []
         self.presented_name = ""
+        self.presented_to: frozenset[str] | None = None  # None: everyone in the call, also who joins later
         self.waiting_for_preview: Callable[[Any], object] | None = None
         self.players = make_players(folder or paths.CONFIG_DIR / "players", self, self._on_this_thread, profile=self._profile)
         self.call_bar = CallBar(self, open_page)
@@ -707,6 +708,11 @@ class PlayersPage(Adw.Bin, session.Window):
     def picture_ended(self) -> None:
         self.stop_presenting()
         self._tell(source_problem("screen", ""))
+
+    def present_to(self, chosen: list[str], *, of: int) -> None:
+        """Show the screen to ``chosen``; to everyone when nobody of the ``of`` people was left out."""
+        self.presented_to = None if len(chosen) == of else frozenset(chosen)
+        self.players.present(self.presented_to)
 
     def _let_go_of_screen(self) -> None:
         present, self._present = self._present, None

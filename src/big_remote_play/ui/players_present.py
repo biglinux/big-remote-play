@@ -182,7 +182,7 @@ class PresentDialog:
         self._started = True
         chosen = [device for device, check in checks.items() if check.get_active()]
         self._page.presented_name = self._name
-        self._page.players.present(None if len(chosen) == len(checks) else chosen)
+        self._page.present_to(chosen, of=len(checks))
         self.dialog.close()
 
     # Ending

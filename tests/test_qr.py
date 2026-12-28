@@ -37,6 +37,7 @@ SAMPLES = [
     "Big Remote Play · ação 日本語",
     "x" * 100,
     "https://example.test/" + "a1B2-_" * 32,  # version 10
+    "brpplayers://invite/" + "eyJ2Ijox" * 60,  # version 17
 ]
 
 
@@ -61,7 +62,7 @@ def test_a_real_decoder_reads_the_text_back(tmp_path, text):
 
 def test_text_beyond_the_supported_size_is_refused():
     with pytest.raises(qr.QrTooLong):
-        qr.encode("x" * 214)
+        qr.encode("x" * 561)
 
 
 def test_credentials_are_never_turned_into_a_qr_code():

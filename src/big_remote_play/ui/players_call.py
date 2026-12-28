@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import gi
@@ -48,7 +49,7 @@ class _Person(Gtk.Box):
 
     __gtype_name__ = "BrpCallPerson"
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, remove: Callable[[], object]) -> None:
         super().__init__(spacing=8)
         self.add_css_class("brp-call-person")
         self.append(Adw.Avatar(size=28, text=name, show_initials=True))
@@ -60,8 +61,16 @@ class _Person(Gtk.Box):
         words.append(title)
         words.append(self._state)
         self.append(words)
+        self._remove = Gtk.Button(icon_name="window-close-symbolic", valign=Gtk.Align.CENTER, visible=False)
+        for style in ("flat", "circular"):
+            self._remove.add_css_class(style)
+        # TRANSLATORS: {name} is someone in the call.
+        name_icon_button(self._remove, _("Remove {name} from the call").format(name=name))
+        self._remove.connect("clicked", lambda _button: remove())
+        self.append(self._remove)
 
-    def show_state(self, text: str, speaking: bool) -> None:
+    def show_state(self, text: str, speaking: bool, removable: bool) -> None:
+        self._remove.set_visible(removable)
         if self._state.get_label() != text:
             self._state.set_label(text)
         if speaking:
@@ -179,6 +188,12 @@ class CallPanel(Gtk.Box):
         self._mine.add_css_class("brp-note")
         self._mine_words = Gtk.Label(xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.STATUS)
         self._mine.append(self._mine_words)
+        self._audience = Adw.WrapBox(child_spacing=16, line_spacing=4)
+        self._audience_heading = Gtk.Label(label=_("Who may watch"), xalign=0)
+        self._audience_heading.add_css_class("caption-heading")
+        self._mine.append(self._audience_heading)
+        self._mine.append(self._audience)
+        self._may_watch: dict[str, Gtk.CheckButton] = {}
         self.append(self._mine)
 
         self._twice = note(_("Share also sends this computer's microphone with the game, so your friend can hear you twice. Turn off Microphone in Share while you talk here."))
@@ -247,6 +262,8 @@ class CallPanel(Gtk.Box):
     def show_call(self, view: CallView, title: str, *, sending_microphone: bool) -> None:
         before, self._view = self._view, view
         self.set_visible(view.state != "idle")
+        if not view.presenting:
+            self._may_watch = {}
         if view.state == "idle":
             self._talking = False
             self._close_window()
@@ -288,7 +305,7 @@ class CallPanel(Gtk.Box):
         for device, member in members.items():
             person = self._people.get(device)
             if person is None:
-                person = self._people[device] = _Person(_("You") if device == me else member.name)
+                person = self._people[device] = _Person(_("You") if device == me else member.name, partial(self._players.remove_from_call, device))
                 self._crowd.append(person)
             speaking = ("" if device == me else device) in self._speaking and not member.muted
             if not member.joined:
@@ -302,7 +319,8 @@ class CallPanel(Gtk.Box):
             else:
                 # TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
                 text = _("Speaking") if speaking else _("Microphone on")
-            person.show_state(text, speaking)
+            # With one other person, Leave call says it better.
+            person.show_state(text, speaking, removable=self._view.host == me != device and len(members.keys() - {me}) > 1)
 
     def _name(self, device: str) -> str:
         return next((member.name for member in self._view.members if member.id == device), "")
@@ -346,6 +364,23 @@ class CallPanel(Gtk.Box):
         self._mine_words.set_label(text)
         if set(view.viewers) - set(before.viewers):
             self._mine_words.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+        self._show_audience()
+
+    def _show_audience(self) -> None:
+        others = {member.id: member.name for member in self._view.members if member.joined and member.id != self._page.my_id}
+        for widget in (self._audience_heading, self._audience):
+            widget.set_visible(len(others) > 1)
+        if others.keys() == self._may_watch.keys():
+            return
+        self._audience.remove_all()
+        chosen = self._page.presented_to
+        self._may_watch = {device: Gtk.CheckButton(label=name, active=chosen is None or device in chosen) for device, name in others.items()}
+        for check in self._may_watch.values():
+            check.connect("toggled", weakly(self._choose_audience))
+            self._audience.append(check)
+
+    def _choose_audience(self) -> None:
+        self._page.present_to([device for device, check in self._may_watch.items() if check.get_active()], of=len(self._may_watch))
 
     # Pictures
 
