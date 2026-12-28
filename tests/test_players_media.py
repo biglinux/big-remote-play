@@ -12,7 +12,7 @@ if requirements.missing_packages(requirements.NEEDED):
     pytest.skip("this computer has no GStreamer WebRTC", allow_module_level=True)
 
 from big_remote_play.players import media
-from big_remote_play.players.media import CAMERA, SCREEN, Gst, MediaEngine, Quality, Speech, candidate_host
+from big_remote_play.players.media import CAMERA, SCREEN, VOICE, Gst, MediaEngine, Quality, Speech, candidate_host
 
 ADDRESSES = session.local_addresses()
 
@@ -54,6 +54,7 @@ class Room(media.Reports):
 
     def __init__(self):
         self.work = queue.Queue()
+        self.answer_waits = 0.0
         self.sides = {name: _Side(self, name) for name in ("a", "b")}
 
     def run(self, true, seconds=10.0):
@@ -77,8 +78,8 @@ class _Side(media.Reports):
             lambda seconds, function: threading.Timer(seconds, room.work.put, ((function, ()),)).start(),
             local_addresses=lambda: list(ADDRESSES),
             picture_sink=lambda: Gst.ElementFactory.make("fakesink"),
-            voice_source=lambda: media._make("audiotestsrc", is_live=True, wave=5, volume=0.8),
-            voice_sink=lambda: media._make("fakesink", sync=True),
+            voice_source=lambda: media.make_element("audiotestsrc", is_live=True, wave=5, volume=0.8),
+            voice_sink=lambda: media.make_element("fakesink", sync=True),
         )
         self.engine.clean_microphone = False  # noise is what the test speaks
 
@@ -87,7 +88,8 @@ class _Side(media.Reports):
         return self.room.sides["b" if self.name == "a" else "a"]
 
     def signal(self, peer, kind, gen, body):
-        self.room.work.put((self.other.engine.signal, (self.name, kind, gen, body)))
+        work = (self.other.engine.signal, (self.name, kind, gen, body))
+        threading.Timer(self.room.answer_waits if kind == "answer" else 0.0, self.room.work.put, (work,)).start()
 
     def link(self, peer, gen, state):
         self.links.append(state)
@@ -107,7 +109,7 @@ def rendered(sink):
 
 
 def pattern():
-    return [media._make("videotestsrc", is_live=True, pattern=18), media._make("capsfilter", caps=Gst.Caps.from_string("video/x-raw,width=640,height=360,framerate=30/1"))]
+    return [media.make_element("videotestsrc", is_live=True, pattern=18), media.make_element("capsfilter", caps=Gst.Caps.from_string("video/x-raw,width=640,height=360,framerate=30/1"))]
 
 
 @pytest.fixture
@@ -140,6 +142,24 @@ def test_voices_are_heard_and_a_closed_microphone_is_silent(room):
     assert not any(a.engine.sending().values()), "muting closes the device"
 
 
+def test_a_voice_does_not_wait_for_a_slow_connection(room):
+    """What waited would be heard late, and everything after it as late."""
+    room.answer_waits = 1.5
+    a = room.sides["a"]
+    a.engine.begin()
+    a.engine.set_microphone(True)
+    room.run(lambda: "" in a.speakers)
+    b = room.sides["b"]
+    b.engine.begin()
+    a.engine.add_peer("b", offer=True, gen=1)
+    b.engine.add_peer("a", offer=False, gen=1)
+    ended = time.monotonic() + 1.0
+    room.run(lambda: time.monotonic() > ended)
+    assert not a.links
+    assert a.engine._peers["b"].inputs[VOICE].get_property("current-level-buffers") == 0
+    room.run(lambda: "a" in b.speakers)
+
+
 def test_a_screen_leaves_only_for_its_viewers(room):
     a, b = connect(room)
     a.engine.open_screen(pattern)
@@ -158,7 +178,7 @@ def test_a_screen_leaves_only_for_its_viewers(room):
 
 def test_a_capture_that_closes_is_reported(room):
     a, _b = connect(room)
-    a.engine.open_screen(lambda: [media._make("videotestsrc", is_live=True, num_buffers=3)])
+    a.engine.open_screen(lambda: [media.make_element("videotestsrc", is_live=True, num_buffers=3)])
     room.run(lambda: a.ended)
     assert a.ended == [(SCREEN, "closed")]
     assert not a.engine.sending()[SCREEN]

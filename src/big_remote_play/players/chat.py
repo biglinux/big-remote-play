@@ -81,10 +81,11 @@ class Chat:
         if not text or (group is None and (player is None or player.blocked)) or (group is not None and group.state != "joined"):
             return None
         recipients = self._recipients(conversation)
-        full = any(self._store.queue_full(device) for device in recipients)
-        state = store.FAILED if full else store.WAITING if recipients else store.DELIVERED
+        state = store.WAITING if recipients else store.DELIVERED
+        if any(self._store.queue_full(device) for device in recipients):
+            state, recipients = store.FAILED, []
         now = self._clock()
-        message = self._store.add_message(ChatMessage(0, conversation, secrets.token_hex(16), "", "", text, now, now, reply_to, state), [] if full else recipients)
+        message = self._store.add_message(ChatMessage(0, conversation, secrets.token_hex(16), "", "", text, now, now, reply_to, state), recipients)
         if message is None:
             return None
         for device in recipients:

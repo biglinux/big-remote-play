@@ -160,6 +160,7 @@ class _Peer:
     mixer_pad: Gst.Pad | None = None
     remote_set: bool = False
     early_candidates: list[tuple[int, str]] = field(default_factory=list)
+    connected: bool = False
     gone: bool = False
 
 
@@ -406,6 +407,7 @@ class MediaEngine:
 
     def _on_connection(self, webrtc: Gst.Element, _property: object, known: _Peer) -> None:
         state = webrtc.get_property("connection-state").value_nick
+        known.connected = known.connected or state == "connected"
         if state in ("connected", "failed"):
             self._later(known, self._reports.link, known.id, known.gen, state)
         elif state == "disconnected":
@@ -657,7 +659,8 @@ class MediaEngine:
             source.next_sequence = (int.from_bytes(header, "big") + 1) % 65536
         with self._lock:
             everyone = "*" in source.receivers
-            inputs = [peer.inputs[source.kind] for peer in self._peers.values() if everyone or peer.id in source.receivers]
+            # What is given before the connection stands waits there, and everything after it stays that late.
+            inputs = [peer.inputs[source.kind] for peer in self._peers.values() if peer.connected and (everyone or peer.id in source.receivers)]
         for each in inputs:
             if packets is not None:
                 each.emit("push-buffer-list", packets)
