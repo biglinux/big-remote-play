@@ -440,13 +440,13 @@ class CallPanel(Gtk.Box):
             self._window = None
 
 
-class CallBar(Gtk.Box):
+class CallBar(Adw.WrapBox):
     """The call on every other page: who it is with, the microphone, and the way back."""
 
     __gtype_name__ = "BrpCallBar"
 
     def __init__(self, page: PlayersPage, open_call: Callable[[], object]) -> None:
-        super().__init__(spacing=8, visible=False)
+        super().__init__(child_spacing=8, line_spacing=6, justify=Adw.JustifyMode.FILL, visible=False)
         self.add_css_class("brp-call-bar")
         self._words = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
         self._mute = Gtk.Button()
@@ -459,9 +459,11 @@ class CallBar(Gtk.Box):
         name_icon_button(leave, _("Leave call"))
         leave.add_css_class("destructive-action")
         leave.connect("clicked", weakly(page.leave_call))
-        for widget in (self._words, self._mute, self._stop, back, leave):
-            widget.set_valign(Gtk.Align.CENTER)
-            self.append(widget)
+        buttons = Gtk.Box(spacing=8)
+        for button in (self._mute, self._stop, back, leave):
+            buttons.append(button)
+        self.append(self._words)
+        self.append(buttons)
         self._leave = leave
 
     def show_call(self, view: CallView, title: str, *, on_page: bool) -> None:

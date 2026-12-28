@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 22:43+0000\n"
+"POT-Creation-Date: 2026-12-28 23:33+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Russian\n"
@@ -129,6 +129,7 @@ msgid "3. Sign in"
 msgstr "3. Войдите"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "30 days"
 msgstr "30 дней"
 
@@ -165,6 +166,7 @@ msgid "720p · 60 FPS · 8 Mbps"
 msgstr "720p · 60 FPS · 8 Mbps"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "90 days"
 msgstr "90 дней"
 
@@ -380,6 +382,14 @@ msgstr "Токен API"
 #: src/big_remote_play/ui/main_window.py
 msgid "About"
 msgstr "О программе"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept"
+msgstr "Принять"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept this player?"
+msgstr "Принять этого игрока?"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Accepts touch"
@@ -901,6 +911,14 @@ msgstr ""
 msgid "Animation"
 msgstr "Анимация"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Announces this computer to the local network, without your name, so that "
+"your players find it when its address changes."
+msgstr ""
+"Объявляет этот компьютер в локальной сети без вашего имени, чтобы ваши "
+"игроки нашли его при смене адреса."
+
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
 msgstr "Другое изменение сервера ещё выполняется."
@@ -921,6 +939,10 @@ msgstr ""
 "computer is currently in a game». Завершите трансляцию на других "
 "устройствах, выполните сопряжение нового, а затем снова подключите их. "
 "Сопряжение нужно выполнить только один раз."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Another device of someone here"
+msgstr "Другое устройство кого-то из присутствующих"
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -965,6 +987,11 @@ msgstr "Другой сервер"
 #: src/big_remote_play/ui/main_window.py
 msgid "Another way to connect distant PCs."
 msgstr "Ещё один способ соединить удалённые компьютеры."
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Answer"
+msgstr "Ответить на звонок"
 
 #: src/big_remote_play/ui/main_window.py
 msgid ""
@@ -1309,7 +1336,7 @@ msgid "BW (target)"
 msgstr "Полоса (цель)"
 
 #: src/big_remote_play/ui/headscale_wizard.py
-#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
 msgid "Back"
 msgstr "Назад"
 
@@ -1334,6 +1361,10 @@ msgstr "На главную"
 #: src/big_remote_play/ui/provider_page.py
 msgid "Back to Share"
 msgstr "Назад к «Поделиться»"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Back to the conversations"
+msgstr "Назад к беседам"
 
 #: src/big_remote_play/ui/main_window.py
 msgid "Back to the previous page"
@@ -1571,7 +1602,11 @@ msgstr "Big WM Virtual Keyboard найден"
 msgid "Bind Address"
 msgstr "Адрес привязки"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Block"
+msgstr "Заблокировать"
+
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_words.py
 msgid "Blocked"
 msgstr "Заблокировано"
 
@@ -1610,6 +1645,14 @@ msgstr "На обоих компьютерах должен быть выбра�
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "Оба устройства подключены к одной сети Wi-Fi или к одному роутеру."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Both people see the same six digits before anything is accepted, and you "
+"confirm on this computer."
+msgstr ""
+"Оба видят одни и те же шесть цифр, прежде чем что-либо принимается, а вы "
+"подтверждаете на этом компьютере."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Browse files on this computer"
@@ -1671,9 +1714,45 @@ msgstr "Caddy не запустился."
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr "Caddy автоматически получает сертификат HTTPS от Let's Encrypt."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Call"
+msgstr "Позвонить"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Call someone else in"
+msgstr "Позвать кого-то ещё"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Call with camera"
+msgstr "Позвонить с камерой"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Calling…"
+msgstr "Вызов…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Calls"
+msgstr "Звонки"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "Звонки, не попадающие в трансляцию"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"Calls need programs that are not installed: {packages}. Messages work "
+"without them."
+msgstr ""
+"Для звонков нужны программы, которые не установлены: {packages}. Сообщения "
+"работают и без них."
+
+#. TRANSLATORS: accessible name of the picture of a camera.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Camera of {name}"
+msgstr "Камера: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 227
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 434
@@ -1701,6 +1780,9 @@ msgstr "Может подключаться без нового PIN-кода"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
@@ -1710,6 +1792,10 @@ msgstr "Отмена"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Cancel the request"
 msgstr "Отменить запрос"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Cancel this invitation"
+msgstr "Отменить это приглашение"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 211
 #: src/big_remote_play/ui/host_view.py
@@ -1751,6 +1837,10 @@ msgstr ""
 msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr ""
 "Изменение настроек роутера, скорее всего, не поможет. Надёжный путь — VPS."
+
+#: src/big_remote_play/ui/components.py src/big_remote_play/ui/main_window.py
+msgid "Chat, calls and screens with your friends"
+msgstr "Чат, звонки и экраны с друзьями"
 
 #: src/big_remote_play/host/health_checks.py
 msgctxt "check state"
@@ -1975,6 +2065,10 @@ msgstr "Чтобы повторить попытку, выберите «Нас�
 msgid "Choose a computer"
 msgstr "Выберите компьютер"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Choose a conversation"
+msgstr "Выберите беседу"
+
 #: src/big_remote_play/ui/preferences.py
 msgid "Choose a file created by “Create a backup”."
 msgstr "Выберите файл, созданный через «Создать резервную копию»."
@@ -1983,9 +2077,17 @@ msgstr "Выберите файл, созданный через «Создат�
 msgid "Choose a password for sharing"
 msgstr "Выберите пароль для трансляции"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a screen…"
+msgstr "Выбрать экран…"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Choose a source, then start sharing."
 msgstr "Выберите источник и начните трансляцию."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a window…"
+msgstr "Выбрать окно…"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Choose another option"
@@ -2089,6 +2191,10 @@ msgstr "Очистить журналы"
 msgid "Clear history"
 msgstr "Очистить историю"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Clear messages…"
+msgstr "Очистить сообщения…"
+
 #: src/big_remote_play/ui/connection_history.py
 #: src/big_remote_play/ui/history_dialog.py
 msgid "Clear the connection history?"
@@ -2110,6 +2216,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1232
 #: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/touch_controls.py usr/bin/big-remote-play
 msgid "Close"
 msgstr "Закрыть"
@@ -2491,7 +2598,8 @@ msgstr "Подключение к сети…"
 msgid "Connecting to {name}…"
 msgstr "Подключение к {name}…"
 
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/task_activity.py
@@ -2537,6 +2645,11 @@ msgstr "История соединений"
 #: src/big_remote_play/ui/host_view.py
 msgid "Connection information"
 msgstr "Информация о подключении"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_words.py
+msgid "Connection lost. Trying again…"
+msgstr "Связь потеряна. Повторная попытка…"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Connection methods"
@@ -2610,6 +2723,7 @@ msgstr "Связь с сервисом…"
 
 #: src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Continue"
 msgstr "Продолжить"
 
@@ -2675,7 +2789,12 @@ msgstr ""
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Управляет сочетаниями клавиш, такими как Alt+Tab и клавиша Super."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Conversations"
+msgstr "Беседы"
+
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Copied"
 msgstr "Скопировано"
 
@@ -2719,6 +2838,10 @@ msgstr "Копировать код"
 #: src/big_remote_play/ui/host_view.py
 msgid "Copy connection information"
 msgstr "Скопировать данные для подключения"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Copy invitation"
+msgstr "Копировать приглашение"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
@@ -2910,6 +3033,10 @@ msgstr "Создать одноразовый ключ"
 msgid "Create a one-time sign-in key that expires in one hour."
 msgstr "Создайте одноразовый ключ для входа, действующий один час."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Create group"
+msgstr "Создать группу"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Create invitation"
 msgstr "Создать приглашение"
@@ -3060,12 +3187,18 @@ msgstr ""
 "старой системе сначала добавьте собственный репозиторий Caddy "
 "(caddyserver.com)."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Decline"
+msgstr "Отклонить"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
 msgstr "Микрофон по умолчанию"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1263
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete"
 msgstr "Удалить"
@@ -3082,9 +3215,18 @@ msgstr "Удалить всё"
 msgid "Delete entry?"
 msgstr "Удалить запись?"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Delete these messages?"
+msgstr "Удалить эти сообщения?"
+
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete this saved network"
 msgstr "Удалить эту сохранённую сеть"
+
+#. TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Delivered"
+msgstr "Доставлено"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Desktop"
@@ -3118,6 +3260,7 @@ msgid "Detailed Logs"
 msgstr "Подробные журналы"
 
 #: src/big_remote_play/ui/connection_cards.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Details"
 msgstr "Подробнее"
 
@@ -3128,6 +3271,10 @@ msgstr "Подробности и проверка звука — в разде�
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Detected automatically"
 msgstr "Определено автоматически"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Device"
+msgstr "Устройство"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Device approved"
@@ -3303,6 +3450,14 @@ msgstr ""
 "Показывает поверх трансляции сведения о задержке, частоте кадров и "
 "декодировании."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Do not disturb during the game"
+msgstr "Не беспокоить во время игры"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Do not reply"
+msgstr "Не отвечать"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Do you already have a domain?"
 msgstr "У вас уже есть домен?"
@@ -3379,6 +3534,10 @@ msgstr ""
 "Каждый палец касается экрана этого компьютера там, где рабочий стол "
 "поддерживает касания."
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Earlier message"
+msgstr "Более раннее сообщение"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "Проще и безопаснее. Пример: headscale.example.com"
@@ -3425,6 +3584,10 @@ msgstr "Эл. почта"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Email (optional)"
 msgstr "Эл. почта (необязательно)"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Emoji"
+msgstr "Эмодзи"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 302
@@ -3514,6 +3677,10 @@ msgstr "Завершить трансляцию для всех?"
 #: src/big_remote_play/ui/host_view.py
 msgid "Ending the stream and restoring this computer's settings…"
 msgstr "Завершение трансляции и восстановление настроек этого компьютера…"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Enlarge"
+msgstr "Увеличить"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Enter Sunshine password"
@@ -3706,6 +3873,11 @@ msgstr "Всё остальное продолжит работать и без 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid "Everything is ready"
 msgstr "Всё готово"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Everything on it is seen, also messages and passwords that appear."
+msgstr ""
+"Видно всё, что на нём есть, в том числе появляющиеся сообщения и пароли."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Example: headscale.example.com"
@@ -3912,6 +4084,10 @@ msgstr ""
 msgid "Form filled for {name}"
 msgstr "Форма заполнена для {name}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Found by your players on this network"
+msgstr "Ваши игроки находят вас в этой сети"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 90
@@ -3954,7 +4130,7 @@ msgstr "Весь рабочий стол"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 125
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
 msgid "Fullscreen"
 msgstr "Полноэкранный режим"
 
@@ -4105,6 +4281,10 @@ msgstr "Видеокарта / Кодировщик"
 #, python-brace-format
 msgid "Graphics card: {value}"
 msgstr "Видеокарта: {value}"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Group"
+msgstr "Группа"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guest control resumes after"
@@ -4351,6 +4531,10 @@ msgstr "Удерживайте палец полсекунды, затем ве�
 #: src/big_remote_play/ui/controls_help.py
 msgid "Hold one finger, then tap with a second"
 msgstr "Удерживайте один палец и коснитесь вторым"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Hold to talk"
+msgstr "Удерживайте, чтобы говорить"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 54
 #: src/big_remote_play/ui/main_window.py
@@ -4720,6 +4904,10 @@ msgstr ""
 "В ZeroTier Central откройте сеть и разрешите каждый компьютер в разделе "
 "Members. До этого он ждёт одобрения."
 
+#: src/big_remote_play/ui/main_window.py
+msgid "In a call"
+msgstr "Идёт звонок"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
@@ -4950,6 +5138,7 @@ msgid "Invalid port"
 msgstr "Неверный порт"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Invitation"
 msgstr "Приглашение"
 
@@ -4960,6 +5149,19 @@ msgstr "Приглашение создано"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Invitation link"
 msgstr "Ссылка-приглашение"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Invitation to a group"
+msgstr "Приглашение в группу"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Invite someone"
+msgstr "Пригласить"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Is calling you"
+msgstr "Звонит вам"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5176,6 +5378,10 @@ msgstr "Присоединиться к сети"
 msgid "Join or create a network first"
 msgstr "Сначала подключитесь к сети или создайте её"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Join the group"
+msgstr "Вступить в группу"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Join this network"
 msgstr "Подключиться к этой сети"
@@ -5213,6 +5419,10 @@ msgstr "Обрабатывать ввод контроллера в фоново
 msgid "Keep history"
 msgstr "Хранить историю"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keep messages"
+msgstr "Хранение сообщений"
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
@@ -5248,6 +5458,10 @@ msgstr "Не отключать этот экран во время трансл
 #: src/big_remote_play/ui/host_view.py
 msgid "Keep this screen's resolution"
 msgstr "Сохранить разрешение этого экрана"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keeps the group on this device"
+msgstr "Держит группу на этом устройстве"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Keeps your screen choice and video bitrate ceiling."
@@ -5362,6 +5576,15 @@ msgstr "Запуск {game}…"
 msgid "Least privilege"
 msgstr "Минимальные права"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave"
+msgstr "Выйти"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Leave call"
+msgstr "Покинуть звонок"
+
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave network"
@@ -5375,6 +5598,10 @@ msgstr "Оставьте поле текущего пароля пустым, ч
 msgid "Leave the game. It keeps running on the game PC."
 msgstr "Выйти из игры. Она продолжит работать на игровом компьютере."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave the group"
+msgstr "Покинуть группу"
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave this ZeroTier network"
 msgstr "Покинуть эту сеть ZeroTier"
@@ -5386,6 +5613,11 @@ msgstr "Покинуть эту сеть ZeroTier?"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Leave this network?"
 msgstr "Покинуть эту сеть?"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid "Leave {name}?"
+msgstr "Покинуть {name}?"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leaving"
@@ -5490,6 +5722,7 @@ msgstr "Загрузка сопряжённых устройств…"
 # line: 712
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Loading…"
 msgstr "Загрузка…"
 
@@ -5521,6 +5754,10 @@ msgstr "Путь к файлу журнала"
 #: src/big_remote_play/ui/host_view.py
 msgid "Look again for open games"
 msgstr "Снова найти открытые игры"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Look first"
+msgstr "Сначала посмотрите"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -5659,9 +5896,36 @@ msgstr "Измерений: {count}"
 msgid "Measuring…"
 msgstr "Измерение…"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Members"
+msgstr "Участники"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Message"
+msgstr "Сообщение"
+
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Messages"
+msgstr "Сообщения"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Messages arrive in silence while a game is shared or played here. Calls "
+"still show a notification."
+msgstr ""
+"Пока здесь транслируется или идёт игра, сообщения приходят без звука. Звонки "
+"по-прежнему показывают уведомление."
+
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Microphone"
 msgstr "Микрофон"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Microphone on"
+msgstr "Микрофон включён"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Microphone sent to Sunshine"
@@ -5684,6 +5948,12 @@ msgid ""
 msgstr ""
 "Минимальная частота обновления захвата. При нуле Sunshine выбирает её сам. "
 "Это не частота кадров трансляции."
+
+#. TRANSLATORS: {name} is the person who called, or a group.
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "Missed call from {name}"
+msgstr "Пропущенный звонок: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 287
@@ -5854,6 +6124,7 @@ msgstr "Другие действия"
 msgid "More exposed than a private VPN"
 msgstr "Более открыто, чем частная VPN"
 
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "More options"
 msgstr "Другие параметры"
@@ -5901,11 +6172,20 @@ msgstr "Мышь, клавиатура, сенсорный экран и кон�
 msgid "Move the pointer"
 msgstr "Перемещать указатель"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute"
+msgstr "Выключить микрофон"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute notifications"
+msgstr "Отключить уведомления"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "Mute when Moonlight is not the active window"
 msgstr "Отключать звук, когда Moonlight не является активным окном"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_call.py
 msgid "Muted"
 msgstr "Без звука"
 
@@ -5938,6 +6218,10 @@ msgstr "Имя"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Name found"
 msgstr "Имя найдено"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Name of the group"
+msgstr "Название группы"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Name on the network"
@@ -5976,6 +6260,10 @@ msgstr ""
 #: src/big_remote_play/ui/main_window.py
 msgid "Needs a quick installation"
 msgstr "Нужна быстрая установка"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Needs an update of Big Remote Play"
+msgstr "Требуется обновление Big Remote Play"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
@@ -6096,6 +6384,15 @@ msgstr ""
 "всех, а затем снова начните сопряжение на новом устройстве. Уже сопряжённые "
 "устройства смогут сразу подключиться снова."
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "New group"
+msgstr "Новая группа"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "New message"
+msgstr "Новое сообщение"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "New passwords do not match."
 msgstr "Новые пароли не совпадают."
@@ -6106,6 +6403,7 @@ msgstr "Далее"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "No"
 msgstr "Нет"
 
@@ -6146,6 +6444,10 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "No call app is playing into the shared sound"
 msgstr "Ни одно приложение для звонков не звучит в транслируемом звуке"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "No camera was found on this computer."
+msgstr "На этом компьютере не найдена камера."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "No client is receiving sound right now"
@@ -6291,6 +6593,10 @@ msgstr "Без ограничения"
 msgid "No logs available (Sunshine not running or no credentials)."
 msgstr "Журналы недоступны (Sunshine не запущен или нет учётных данных)."
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "No messages yet"
+msgstr "Сообщений пока нет"
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "No network code?"
 msgstr "Нет кода сети?"
@@ -6401,6 +6707,24 @@ msgstr ""
 msgid "No video bitrate ceiling"
 msgstr "Без ограничения битрейта видео"
 
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"No window can be shown by itself now: this desktop only offers whole "
+"screens, and no open window of this kind was found."
+msgstr ""
+"Сейчас нельзя показать отдельное окно: эта среда предлагает только целые "
+"экраны, и подходящее открытое окно не найдено."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Nobody answered the call."
+msgstr "На звонок никто не ответил."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Nobody is here yet. Invite someone, or use the invitation you received."
+msgstr ""
+"Здесь пока никого нет. Пригласите кого-нибудь или используйте полученное "
+"приглашение."
+
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Nobody is playing now. The line starts when a device plays."
 msgstr ""
@@ -6456,6 +6780,10 @@ msgstr "Не настроено"
 msgid "Not connected"
 msgstr "Не подключено"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Not connected now"
+msgstr "Сейчас не подключено"
+
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
@@ -6491,6 +6819,10 @@ msgstr "Не сейчас"
 msgid "Not public, ignored: {addresses}"
 msgstr "Непубличные, пропущены: {addresses}"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Not reachable from this network"
+msgstr "Недоступен из этой сети"
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "Пока не готово"
@@ -6521,6 +6853,10 @@ msgstr ""
 #: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "Давно не в сети"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Not sent"
+msgstr "Не отправлено"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -6644,6 +6980,10 @@ msgstr "Ничего не изменено. Подождите минуту и �
 msgid "Nothing was enabled. See the technical details."
 msgstr "Ничего не включено. Смотрите технические подробности."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Notifications"
+msgstr "Уведомления"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 270
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -6695,6 +7035,7 @@ msgstr "Выключено: пальцы работают как мышь"
 # line: 1560
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Offline"
 msgstr "Не в сети"
@@ -6886,6 +7227,14 @@ msgstr "Один геймпад за раз"
 msgid "One entry per screen"
 msgstr "Отдельная запись для каждого экрана"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "One of the two devices needs an update of Big Remote Play."
+msgstr "На одном из двух устройств нужно обновить Big Remote Play."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "One window"
+msgstr "Одно окно"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
 msgid "One-time key"
@@ -6896,6 +7245,7 @@ msgstr "Одноразовый ключ"
 # line: 1560
 # line: 1603
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Online"
 msgstr "В сети"
@@ -6923,9 +7273,18 @@ msgstr ""
 msgid "Only in fullscreen"
 msgstr "Только в полноэкранном режиме"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Only listen"
+msgstr "Только слушать"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Only needed when reporting a problem."
 msgstr "Нужно только при сообщении о проблеме."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Only on this computer."
+msgstr "Только на этом компьютере."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid ""
@@ -7065,6 +7424,10 @@ msgstr "Открыть ZeroTier Central"
 msgid "Open ZeroTier to search this network for computers that share games."
 msgstr ""
 "Откройте ZeroTier, чтобы найти в этой сети компьютеры, транслирующие игры."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Open call"
+msgstr "Открыть звонок"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Open console"
@@ -7241,6 +7604,10 @@ msgstr ""
 "Иначе не доверяйте ему: вместо вашего Sunshine может отвечать другая "
 "программа или другой человек, который пользуется этим компьютером."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Otherwise notifications only say who wrote."
+msgstr "Иначе уведомления сообщают только, кто написал."
+
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
 "Over a private network the streaming ports must be allowed on the VPN "
@@ -7394,6 +7761,10 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Сначала вставьте учётные данные."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Paste the invitation you received."
+msgstr "Вставьте полученное приглашение."
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Вставьте полностью ссылку для входа, показанную на другом компьютере."
@@ -7510,6 +7881,20 @@ msgstr "Играйте вместе, где бы вы ни были"
 #: src/big_remote_play/ui/guest_view.py
 msgid "Playback on this computer"
 msgstr "Воспроизведение на этом компьютере"
+
+#. TRANSLATORS: sidebar entry and page: the people this person plays, writes and talks with.
+#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Players"
+msgstr "Игроки"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players could not start"
+msgstr "Не удалось запустить раздел «Игроки»"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players settings"
+msgstr "Настройки игроков"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Playing a short tone…"
@@ -7747,6 +8132,10 @@ msgstr ""
 "Отправить эти настройки в Sunshine и перезапустить его (без ручной "
 "остановки)."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Push to talk"
+msgstr "Говорить по нажатию"
+
 #: src/big_remote_play/ui/network_common.py
 msgid "QR code"
 msgstr "QR-код"
@@ -7755,6 +8144,10 @@ msgstr "QR-код"
 #, python-brace-format
 msgid "QR code for {name}"
 msgstr "QR-код для {name}"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "QR code of the invitation"
+msgstr "QR-код приглашения"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "QR code of the server address for the Tailscale app"
@@ -7988,6 +8381,8 @@ msgid "Refresh logs"
 msgstr "Обновить журналы"
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Reject"
 msgstr "Отклонить"
 
@@ -8028,7 +8423,9 @@ msgid "Remote mouse, keyboard and controllers cannot work"
 msgstr "Удалённые мышь, клавиатура и контроллеры не могут работать"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Remove"
 msgstr "Удалить"
@@ -8105,11 +8502,18 @@ msgstr "Удалить эту сеть из истории?"
 msgid "Remove {name} from Moonlight"
 msgstr "Удалить «{name}» из Moonlight"
 
+#. TRANSLATORS: {name} is someone in the call.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Remove {name} from the call"
+msgstr "Удалить из звонка: {name}"
+
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format
 msgid "Remove {name} from the network"
 msgstr "Удалить {name} из сети"
 
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Remove {name}?"
@@ -8119,6 +8523,10 @@ msgstr "Удалить {name}?"
 #, python-brace-format
 msgid "Remove “{name}”? It will need to pair again with a new PIN."
 msgstr "Удалить «{name}»? Потребуется повторное сопряжение с новым PIN-кодом."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Removed you from their players"
+msgstr "Вас убрали из списка игроков"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
@@ -8155,6 +8563,16 @@ msgstr "Заменить текущие настройки сохранённы�
 #: src/big_remote_play/ui/preferences.py
 msgid "Replace the current settings?"
 msgstr "Заменить текущие настройки?"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Reply"
+msgstr "Ответить"
+
+#. TRANSLATORS: above the text being written: {text} is the message that is answered.
+#: src/big_remote_play/ui/players_conversation.py
+#, python-brace-format
+msgid "Reply to: {text}"
+msgstr "Ответ на: {text}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Request cancelled"
@@ -8337,6 +8755,10 @@ msgstr "Отозвать доступ?"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Right click"
 msgstr "Щелчок правой кнопкой"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Ringing…"
+msgstr "Звонит…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Route not measured"
@@ -8533,6 +8955,11 @@ msgstr "Защищённое соединение (HTTPS)"
 msgid "Security and access"
 msgstr "Безопасность и доступ"
 
+#. TRANSLATORS: six digits that are the same on both devices when nobody is in between.
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Security digits"
+msgstr "Цифры безопасности"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "See details"
 msgstr "Посмотреть сведения"
@@ -8585,7 +9012,12 @@ msgstr "Выберите дисплей для захвата"
 msgid "Select, on controllers without that button"
 msgstr "Select — на контроллерах без этой кнопки"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Send"
+msgstr "Отправить"
+
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Send invitation"
 msgstr "Отправить приглашение"
 
@@ -8610,6 +9042,15 @@ msgid ""
 msgstr ""
 "Отправьте ему эти команды; первая нужна только один раз. Эта страница "
 "продолжит сама, как только команды будут выполнены."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Send this invitation to one person, or let their phone scan it. It works "
+"once, for 15 minutes, while Big Remote Play is open here."
+msgstr ""
+"Отправьте это приглашение одному человеку или дайте отсканировать его "
+"телефоном. Оно действует один раз, 15 минут, пока Big Remote Play открыт "
+"здесь."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -8645,6 +9086,11 @@ msgstr "Передаёт вашу игру на другой компьютер.
 #: src/big_remote_play/utils/dependencies.py
 msgid "Sends your game to the other computer."
 msgstr "Передаёт вашу игру на другой компьютер."
+
+#. TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Sent"
+msgstr "Отправлено"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -8838,6 +9284,15 @@ msgstr "Поделиться"
 msgid "Share a game and approve devices with their PIN"
 msgstr "Делитесь игрой и одобряйте устройства по их PIN-коду"
 
+#: src/big_remote_play/ui/players_call.py
+msgid ""
+"Share also sends this computer's microphone with the game, so your friend "
+"can hear you twice. Turn off Microphone in Share while you talk here."
+msgstr ""
+"«Поделиться» вместе с игрой передаёт и микрофон этого компьютера, поэтому "
+"друг может слышать вас дважды. Выключите «Микрофон» в разделе «Поделиться», "
+"пока разговариваете здесь."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Share from this PC"
 msgstr "Трансляция с этого ПК"
@@ -8982,12 +9437,21 @@ msgstr "Показать номер на каждом подключённом �
 msgid "Show all open windows"
 msgstr "Показать все открытые окна"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Show earlier messages"
+msgstr "Показать более ранние сообщения"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 271
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Show icon in system tray and display desktop notifications"
 msgstr ""
 "Показать значок в системном трее и отображать уведомления на рабочем столе"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Show my screen"
+msgstr "Показать мой экран"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show or hide the connection statistics"
@@ -9017,6 +9481,10 @@ msgstr "Показывать статистику производительно
 #: src/big_remote_play/ui/host_view.py
 msgid "Show the mouse pointer"
 msgstr "Показывать указатель мыши"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Show the text of messages"
+msgstr "Показывать текст сообщений"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show this computer's mouse pointer"
@@ -9223,6 +9691,11 @@ msgstr ""
 "Звук с игрового компьютера теряется по пути. Поможет проводное или менее "
 "загруженное подключение."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Sound of the call"
+msgstr "Звук звонка"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Source"
 msgstr "Источник"
@@ -9232,6 +9705,11 @@ msgstr "Источник"
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Spatial AQ"
 msgstr "Пространственный AQ"
+
+#. TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
+#: src/big_remote_play/ui/players_call.py
+msgid "Speaking"
+msgstr "Говорит"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Stable"
@@ -9306,6 +9784,10 @@ msgstr "Начните трансляцию, чтобы увидеть сопр�
 msgid "Start sharing, then press Check again."
 msgstr "Начните трансляцию, затем нажмите «Проверить снова»."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Start showing"
+msgstr "Начать показ"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Start the shared game on this computer now"
 msgstr "Запустить транслируемую игру на этом компьютере сейчас"
@@ -9344,12 +9826,17 @@ msgstr ""
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing starts.
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/input_priority.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 #: src/big_remote_play/ui/task_activity.py
 msgid "Starting…"
 msgstr "Запуск…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "State"
+msgstr "Состояние"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 225
@@ -9445,6 +9932,11 @@ msgstr "Статичное изображение"
 msgid "Stop"
 msgstr "Остановить"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Stop presenting"
+msgstr "Прекратить показ"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing"
 msgstr "Остановить трансляцию"
@@ -9460,6 +9952,10 @@ msgstr "Сначала остановите трансляцию окна игр
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
 msgstr "Не запускать вместе с сеансом"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Stop watching"
+msgstr "Прекратить просмотр"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -10094,6 +10590,10 @@ msgstr "Системный звук недоступен: устройство �
 msgid "System audio unavailable: there is no output to test."
 msgstr "Системный звук недоступен: нет выхода для проверки."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "System choice"
+msgstr "Выбор системы"
+
 #: src/big_remote_play/host/health_checks.py
 msgid "System keyring"
 msgstr "Системная связка ключей"
@@ -10174,6 +10674,14 @@ msgid ""
 msgstr ""
 "Tailscale, ZeroTier или Headscale обычно работают за любым маршрутизатором, "
 "включая CGNAT, без открытия портов и без доступа к Sunshine из интернета."
+
+#: src/big_remote_play/ui/components.py
+msgid "Talk with the other person"
+msgstr "Поговорить с собеседником"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Talk with the people you play with"
+msgstr "Общайтесь с теми, с кем играете"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Tap with one finger"
@@ -10423,6 +10931,27 @@ msgstr ""
 msgid "The base port must be between 6 and 65514."
 msgstr "Базовый порт должен быть в диапазоне от 6 до 65514."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is full."
+msgstr "В звонке нет свободных мест."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is over."
+msgstr "Звонок завершён."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was answered on another device."
+msgstr "На звонок ответили на другом устройстве."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was declined."
+msgstr "Звонок отклонён."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The camera could not be used. Another program may have it open."
+msgstr ""
+"Не удалось использовать камеру. Возможно, она открыта в другой программе."
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 224
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -10480,6 +11009,10 @@ msgstr "Не удалось прочитать историю соединени
 msgid "The connection is slow"
 msgstr "Соединение медленное"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The connection of the call was lost."
+msgstr "Связь звонка потеряна."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The connection request from {name} expired."
@@ -10500,6 +11033,13 @@ msgstr "Не удалось определить тип соединения."
 #: src/big_remote_play/ui/controls_help.py
 msgid "The controller's guide (home) button"
 msgstr "Кнопка Guide (Home) контроллера"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The conversations could not be read or saved. Check the free disk space."
+msgstr ""
+"Не удалось прочитать или сохранить беседы. Проверьте свободное место на "
+"диске."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The credential could not be saved."
@@ -10850,6 +11390,18 @@ msgstr ""
 msgid "The main configuration file for Sunshine."
 msgstr "Основной файл конфигурации для Sunshine."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"The microphone is open only while you hold the button of the call, or the "
+"space bar on it."
+msgstr ""
+"Микрофон открыт, только пока вы удерживаете кнопку звонка или клавишу "
+"пробела на ней."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The microphone stopped working. Check it and turn it on again."
+msgstr "Микрофон перестал работать. Проверьте его и включите снова."
+
 #: src/big_remote_play/ui/support_center.py
 msgid "The mouse pointer is missing"
 msgstr "Указатель мыши пропал"
@@ -10970,6 +11522,19 @@ msgstr ""
 "создать его здесь. Перезагрузите этот компьютер один раз после установки или "
 "обновления Sunshine, затем подключитесь снова."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The other device could not be reached. Both must be on the same network or "
+"private network, with Big Remote Play open."
+msgstr ""
+"Не удалось связаться с другим устройством. Оба должны быть в одной сети или "
+"частной сети, с открытым Big Remote Play."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other device is answering another request. Try again in a moment."
+msgstr ""
+"Другое устройство отвечает на другой запрос. Повторите попытку чуть позже."
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "The other device is in another house, city or network."
 msgstr "Другое устройство находится в другом доме, городе или сети."
@@ -10999,6 +11564,18 @@ msgstr ""
 "Другая установка не завершилась. Что произошло, видно в технических "
 "подробностях; здесь можно попробовать снова."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person cannot be reached now."
+msgstr "Сейчас с этим человеком нельзя связаться."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person did not accept."
+msgstr "Другой человек не принял приглашение."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person is in another call."
+msgstr "Другой человек сейчас в другом звонке."
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "The other person picks this computer under Connect. If it is not listed, "
@@ -11006,6 +11583,10 @@ msgid ""
 msgstr ""
 "Другой человек выбирает этот компьютер в разделе «Подключиться». Если его "
 "нет в списке, отправьте ему данные для подключения."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "The others see only this window. This is the safest choice."
+msgstr "Остальные видят только это окно. Это самый безопасный выбор."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid ""
@@ -11525,6 +12106,7 @@ msgstr ""
 "панели. Запрашиваются только один раз."
 
 #: src/big_remote_play/ui/game_library_dialog.py
+#: src/big_remote_play/ui/players_present.py
 msgid "The whole screen"
 msgstr "Весь экран"
 
@@ -11541,6 +12123,11 @@ msgstr ""
 #, python-brace-format
 msgid "The {platform} games could not be read"
 msgstr "Не удалось прочитать игры {platform}"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Their devices ring together, and the first to answer takes the call."
+msgstr ""
+"Устройства этого человека звонят вместе, и звонок получает первое ответившее."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11575,6 +12162,11 @@ msgstr ""
 "Эти проверки выполняются на данном компьютере и не изменяют игровой "
 "компьютер."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"These choices are only for the call. The sound of the game does not change."
+msgstr "Эти настройки действуют только для звонка. Звук игры не меняется."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "These choices control how sound is played during this connection."
 msgstr ""
@@ -11597,6 +12189,24 @@ msgid ""
 msgstr ""
 "Эти настройки либо отправляют запрос игровому компьютеру, либо проверяют "
 "соединение. Игровой компьютер может игнорировать неподдерживаемые запросы."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "They are deleted from this computer. The other devices keep theirs."
+msgstr ""
+"Они удаляются с этого компьютера. На других устройствах сообщения останутся."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"They can no longer write, call or see your screen. The messages with them "
+"are deleted from this computer. A new invitation is needed to talk again."
+msgstr ""
+"Этот человек больше не сможет писать, звонить и видеть ваш экран. Сообщения "
+"с ним удаляются с этого компьютера. Чтобы общаться снова, понадобится новое "
+"приглашение."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "They hear you"
+msgstr "Вас слышат"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "This PC did not appear in the list?"
@@ -11704,6 +12314,10 @@ msgstr "Не удалось проверить этот компьютер."
 msgid "This computer could not join."
 msgstr "Этому компьютеру не удалось присоединиться."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This computer could not start the sound of the call."
+msgstr "Этот компьютер не смог включить звук звонка."
+
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "This computer has no system keyring running (KWallet or GNOME Keyring), so "
@@ -11767,6 +12381,22 @@ msgstr "Этот компьютер не подключён к этой сети
 #: src/big_remote_play/ui/network_devices.py
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Этого компьютера ещё нет в списке устройств Tailscale."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"This computer is not on a network that others can reach. Connect it to a "
+"network or open Connect your devices."
+msgstr ""
+"Этот компьютер не в той сети, где его могут найти другие. Подключите его к "
+"сети или откройте «Подключите свои устройства»."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer is not on a network that others can reach. Messages are sent "
+"when it is."
+msgstr ""
+"Этот компьютер не в той сети, где его могут найти другие. Сообщения будут "
+"отправлены, когда он в ней окажется."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This computer is not on the network"
@@ -11869,6 +12499,10 @@ msgstr ""
 "а другие варианты, кроме 'vbr_latency', зависят от принудительного "
 "соблюдения HRD для ограничения переполнения битрейта."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "This could not be captured. Choose another window or screen."
+msgstr "Не удалось захватить изображение. Выберите другое окно или экран."
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential could not be saved."
 msgstr "Не удалось сохранить эти учётные данные."
@@ -11897,6 +12531,14 @@ msgid ""
 msgstr ""
 "Этот рабочий стол не умеет транслировать отдельное окно. Обновите KDE Plasma "
 "или выберите «Весь рабочий стол»."
+
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"This desktop does not let programs show windows or screens. Install its xdg-"
+"desktop-portal."
+msgstr ""
+"Эта среда не позволяет программам показывать окна и экраны. Установите её "
+"xdg-desktop-portal."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 291
@@ -11969,6 +12611,27 @@ msgstr ""
 "Изображение и захват» отключите автоматические настройки, выберите «Software "
 "(CPU)» в качестве видеокарты и перезапустите трансляцию."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation expired. Ask for a new one."
+msgstr "Срок действия приглашения истёк. Попросите новое."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation needs a newer version of Big Remote Play."
+msgstr "Для этого приглашения нужна более новая версия Big Remote Play."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was cancelled. Ask for a new one."
+msgstr "Это приглашение отменено. Попросите новое."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was made on this computer. Send it to the other person."
+msgstr ""
+"Это приглашение создано на этом компьютере. Отправьте его другому человеку."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was used already. Ask for a new one."
+msgstr "Это приглашение уже использовано. Попросите новое."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "This is a request. It only works when the game PC supports it."
 msgstr ""
@@ -11989,6 +12652,10 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "This is not a code from the other device."
 msgstr "Это не код с другого устройства."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This is not a complete invitation. Copy all of it and try again."
+msgstr "Приглашение неполное. Скопируйте его целиком и повторите попытку."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This is not a domain."
@@ -12025,6 +12692,10 @@ msgstr "Это компьютер, на котором будет запущен
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This key adds one computer; it is not an API key."
 msgstr "Этот ключ добавляет один компьютер; это не ключ API."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "This message is too long"
+msgstr "Это сообщение слишком длинное"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This name does not lead to a server yet."
@@ -12085,6 +12756,10 @@ msgid ""
 msgstr ""
 "Это только находит компьютер, но не выполняет сопряжение. Если сеть "
 "блокирует обнаружение, используйте адрес."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "This player is blocked. Nothing can be sent or received."
+msgstr "Этот игрок заблокирован. Ничего нельзя отправить или получить."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -12272,6 +12947,8 @@ msgstr "Доверенные источники веб-интерфейса"
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12324,6 +13001,18 @@ msgstr ""
 "Параметры настройки, которые применяются после предустановки. По умолчанию — "
 "zerolatency."
 
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera off"
+msgstr "Выключить камеру"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera on"
+msgstr "Включить камеру"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Turn notifications on"
+msgstr "Включить уведомления"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn off"
 msgstr "Выключить"
@@ -12332,6 +13021,11 @@ msgstr "Выключить"
 msgid "Turn off ZeroTier?"
 msgstr "Выключить ZeroTier?"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Turn off players"
+msgstr "Выключить раздел «Игроки»"
+
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn on"
 msgstr "Включить"
@@ -12447,6 +13141,10 @@ msgstr "Недоступно"
 msgid "Unavailable: {device}"
 msgstr "Недоступно: {device}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Unblock"
+msgstr "Разблокировать"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 215
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 226
@@ -12495,6 +13193,11 @@ msgstr ""
 "Разблокируйте системную связку ключей, если она попросит, затем нажмите "
 "«Сохранить»."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Unmute"
+msgstr "Включить микрофон"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Unnamed device"
 msgstr "Устройство без имени"
@@ -12507,6 +13210,10 @@ msgstr "Нестабильно"
 #: src/big_remote_play/ui/host_view.py
 msgid "Unstable network mode"
 msgstr "Режим нестабильной сети"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Until I delete them"
+msgstr "Пока я их не удалю"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid ""
@@ -12600,6 +13307,11 @@ msgstr ""
 "DigitalPlat предлагают бесплатные публичные доменные имена с учётом "
 "доступности, правил продления и условий. Это необязательно: доступный "
 "публичный IP-адрес работает и без домена."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Use an invitation"
+msgstr "Использовать приглашение"
 
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
@@ -12861,6 +13573,14 @@ msgstr "Виртуальный геймпад"
 msgid "Voice calls"
 msgstr "Голосовые звонки"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Voices play on"
+msgstr "Вывод голосов"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Volume of the voices"
+msgstr "Громкость голосов"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Vulkan (experimental)"
 msgstr "Vulkan (экспериментально)"
@@ -12917,13 +13637,26 @@ msgstr "Ожидание авторизации"
 msgid "Waiting for data…"
 msgstr "Ожидание данных…"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting for others"
+msgstr "Ожидание остальных"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Waiting for the game to open again…"
 msgstr "Ожидание повторного открытия игры…"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Waiting for the person who keeps the group."
+msgstr "Ожидание человека, который держит группу."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Waiting for the server owner"
 msgstr "Ожидание владельца сервера"
+
+#. TRANSLATORS: state of a chat message: the other device is offline, it will be sent later.
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting to be sent"
+msgstr "Ожидает отправки"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Warn when connection quality drops"
@@ -12938,6 +13671,10 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "Washed out on devices without HDR"
 msgstr "Блёклые цвета на устройствах без HDR"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Watch"
+msgstr "Смотреть"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "We are still waiting for DNS"
@@ -13013,6 +13750,10 @@ msgid ""
 msgstr ""
 "Каким геймпадом становится на этом компьютере собственный геймпад другого "
 "устройства. Применяется при следующем запуске общего доступа."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "What the others would see"
+msgstr "Что увидят остальные"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "What the server recorded, for troubleshooting"
@@ -13136,9 +13877,21 @@ msgstr ""
 "Появится ли указатель в изображении, зависит от способа захвата экрана, "
 "который использует Sunshine, а он известен только во время трансляции."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Which camera?"
+msgstr "Какая камера?"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Which computer shows this code?"
 msgstr "Какой компьютер показывает этот код?"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"While Big Remote Play is open, it then waits for your players on your own "
+"networks. No server and no account are used."
+msgstr ""
+"Пока Big Remote Play открыт, он ждёт ваших игроков в ваших собственных "
+"сетях. Сервер и учётная запись не используются."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -13164,6 +13917,15 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "Who is the other computer for?"
 msgstr "Для кого другой компьютер?"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Who may watch"
+msgstr "Кто может смотреть"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Who to invite"
+msgstr "Кого пригласить"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13270,6 +14032,24 @@ msgstr ""
 "Работает с официальным Moonlight: включите в его настройках показ экранных "
 "кнопок. Кнопки рисуются на телефоне, и несколько работают одновременно."
 
+#: build-aux/i18n/br.com.biglinux.remoteplay.metainfo.xml.in
+msgid ""
+"Write, call and show a window or screen to the people you invited, also "
+"without a game"
+msgstr ""
+"Пишите, звоните и показывайте окно или экран приглашённым людям, даже без "
+"игры"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Write, call and show each other a window or a screen, also without a game. "
+"Only people you invite can reach you, and nobody controls your computer from "
+"here."
+msgstr ""
+"Пишите, звоните и показывайте друг другу окно или экран, даже без игры. С "
+"вами могут связаться только приглашённые вами люди, и никто не управляет "
+"отсюда вашим компьютером."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "X11 screen capture"
 msgstr "Захват экрана X11"
@@ -13308,6 +14088,33 @@ msgstr "Вчера"
 msgid "Yesterday at {time}"
 msgstr "Вчера в {time}"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You"
+msgstr "Вы"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "You are no longer in this group"
+msgstr "Вы больше не в этой группе"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"You are no longer in this group. Its messages stay here until you clear them."
+msgstr ""
+"Вы больше не в этой группе. Её сообщения останутся здесь, пока вы их не "
+"очистите."
+
+#. TRANSLATORS: {what} is the window or screen this person shows, {names} who is watching it.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "You are showing: {what}. Watching now: {names}."
+msgstr "Вы показываете: {what}. Сейчас смотрят: {names}."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You can come back only with a new invitation."
+msgstr "Вернуться можно только по новому приглашению."
+
 #: src/big_remote_play/ui/input_priority.py
 msgid "You can control the mouse and keyboard again"
 msgstr "Вы снова можете управлять мышью и клавиатурой"
@@ -13318,6 +14125,10 @@ msgid ""
 msgstr ""
 "Можно использовать домен, который у вас уже есть, или зарегистрировать новый "
 "у регистратора доменов."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You keep this group: leaving ends it for everyone."
+msgstr "Вы держите эту группу: если вы уйдёте, она закончится для всех."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13330,6 +14141,10 @@ msgstr ""
 "на настройку маршрутизатора и межсетевого экрана. Домен не обходит CGNAT или "
 "двойной NAT. Если входящие соединения заблокированы, обратитесь к интернет-"
 "провайдеру или используйте VPN."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "You were removed from the call."
+msgstr "Вас удалили из звонка."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "You're controlling this PC"
@@ -13408,6 +14223,11 @@ msgstr "Ваш интернет-провайдер блокирует входя
 msgid "Your internet provider may block incoming connections."
 msgstr "Ваш интернет-провайдер может блокировать входящие соединения."
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Your name for other players"
+msgstr "Ваше имя для других игроков"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your other device is connected"
 msgstr "Ваше другое устройство подключено"
@@ -13445,6 +14265,18 @@ msgstr "Здесь появятся ваши недавние сеансы."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your router needs one more step"
 msgstr "Для роутера нужен ещё один шаг"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Your screen is being shown."
+msgstr "Ваш экран показывается."
+
+#: src/big_remote_play/ui/players_present.py
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"Your screen is no longer shown: the window was closed or the permission "
+"ended."
+msgstr ""
+"Ваш экран больше не показывается: окно закрыто или разрешение отозвано."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Your secure connection is turned off"
@@ -13546,6 +14378,10 @@ msgstr "journalctl -u headscale"
 msgctxt "screen"
 msgid "main"
 msgstr "основной"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "nobody"
+msgstr "никто"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
@@ -13679,6 +14515,15 @@ msgstr[0] "На этом компьютере найдена {count} игра."
 msgstr[1] "На этом компьютере найдено {count} игры."
 msgstr[2] "На этом компьютере найдено {count} игр."
 
+#. TRANSLATORS: how many people take part in the call, including this person.
+#: src/big_remote_play/ui/players_words.py
+#, python-brace-format
+msgid "{count} in the call"
+msgid_plural "{count} in the call"
+msgstr[0] "{count} в звонке"
+msgstr[1] "{count} в звонке"
+msgstr[2] "{count} в звонке"
+
 #. TRANSLATORS: tooltip and accessible text of the exclamation next to Share in the sidebar; {count} is how many checks need attention.
 #: src/big_remote_play/ui/main_window.py
 #, python-brace-format
@@ -13714,6 +14559,14 @@ msgstr[0] "Ещё {count} сопряжённое устройство"
 msgstr[1] "Ещё {count} сопряжённых устройства"
 msgstr[2] "Ещё {count} сопряжённых устройств"
 
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} new message"
+msgid_plural "{count} new messages"
+msgstr[0] "{count} новое сообщение"
+msgstr[1] "{count} новых сообщения"
+msgstr[2] "{count} новых сообщений"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{count} online"
@@ -13721,6 +14574,14 @@ msgid_plural "{count} online"
 msgstr[0] "{count} в сети"
 msgstr[1] "{count} в сети"
 msgstr[2] "{count} в сети"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} человек"
+msgstr[1] "{count} человека"
+msgstr[2] "{count} человек"
 
 #: src/big_remote_play/ui/input_priority.py
 #, python-brace-format
@@ -13802,6 +14663,16 @@ msgstr "{name} (не подключён)"
 msgid "{name} (this computer)"
 msgstr "{name} (этот компьютер)"
 
+#. TRANSLATORS: {name} is the person's name and {device} their device, as they typed them.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} ({device}) uses your invitation. Accept only if their screen shows "
+"the same digits."
+msgstr ""
+"{name} ({device}) использует ваше приглашение. Принимайте, только если на "
+"том экране те же цифры."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "{name} can now play on this computer."
@@ -13830,6 +14701,16 @@ msgstr "Не удалось включить {name}."
 #, python-brace-format
 msgid "{name} could not be stopped."
 msgstr "Не удалось выключить {name}."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} invited you to this group."
+msgstr "{name} приглашает вас в эту группу."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} is calling"
+msgstr "{name} звонит"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -13865,6 +14746,18 @@ msgstr "{name} выключен"
 msgid "{name} is on"
 msgstr "{name} включён"
 
+#. TRANSLATORS: only one person of a call shows a screen at a time.
+#: src/big_remote_play/ui/players_present.py
+#, python-brace-format
+msgid "{name} is showing a screen now. Yours takes its place."
+msgstr "{name} сейчас показывает экран. Ваш займёт его место."
+
+#. TRANSLATORS: {name} is the person of the call who shows a window or a whole screen.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "{name} is showing their screen"
+msgstr "{name} показывает экран"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{name} is using the Tailscale app now"
@@ -13874,6 +14767,15 @@ msgstr "{name} сейчас использует приложение Tailscale"
 #, python-brace-format
 msgid "{name} is waiting. Type the PIN it shows."
 msgstr "Устройство {name} ожидает. Введите показанный на нём PIN-код."
+
+#. TRANSLATORS: {name} is the person who made the invitation.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} must accept now. Check together that both screens show these digits:"
+msgstr ""
+"Теперь приглашение принимает {name}. Вместе проверьте, что на обоих экранах "
+"эти цифры:"
 
 #. TRANSLATORS: one line of the text copied for the other person; {provider} is Tailscale, ZeroTier or Headscale.
 #: src/big_remote_play/ui/host_view.py
@@ -13903,6 +14805,7 @@ msgid "{name} stopped waiting."
 msgstr "{name} больше не ждёт."
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_page.py
 #, python-brace-format
 msgid "{name} wants to connect"
 msgstr "{name} хочет подключиться"

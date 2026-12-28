@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 22:43+0000\n"
+"POT-Creation-Date: 2026-12-28 23:33+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Greek\n"
@@ -128,6 +128,7 @@ msgid "3. Sign in"
 msgstr "3. Συνδεθείτε"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "30 days"
 msgstr "30 ημέρες"
 
@@ -164,6 +165,7 @@ msgid "720p · 60 FPS · 8 Mbps"
 msgstr "720p · 60 FPS · 8 Mbps"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "90 days"
 msgstr "90 ημέρες"
 
@@ -381,6 +383,14 @@ msgstr "Διακριτικό API"
 #: src/big_remote_play/ui/main_window.py
 msgid "About"
 msgstr "Σχετικά"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept"
+msgstr "Αποδοχή"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept this player?"
+msgstr "Αποδοχή αυτού του παίκτη;"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Accepts touch"
@@ -914,6 +924,14 @@ msgstr ""
 msgid "Animation"
 msgstr "Κινούμενα σχέδια"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Announces this computer to the local network, without your name, so that "
+"your players find it when its address changes."
+msgstr ""
+"Ανακοινώνει αυτόν τον υπολογιστή στο τοπικό δίκτυο, χωρίς το όνομά σας, ώστε "
+"να τον βρίσκουν οι παίκτες σας όταν αλλάζει η διεύθυνσή του."
+
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
 msgstr "Μια άλλη αλλαγή στον διακομιστή είναι ακόμη σε εξέλιξη."
@@ -933,6 +951,10 @@ msgstr ""
 "παίζει κανείς: η νέα συσκευή εμφανίζει «The computer is currently in a "
 "game». Τερματίστε τη μετάδοση στις άλλες συσκευές, κάντε σύζευξη της νέας "
 "και μετά συνδέστε τις ξανά. Η σύζευξη χρειάζεται μόνο μία φορά."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Another device of someone here"
+msgstr "Άλλη συσκευή κάποιου από εδώ"
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -979,6 +1001,11 @@ msgstr "Άλλος διακομιστής"
 #: src/big_remote_play/ui/main_window.py
 msgid "Another way to connect distant PCs."
 msgstr "Ένας άλλος τρόπος σύνδεσης απομακρυσμένων υπολογιστών."
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Answer"
+msgstr "Απάντηση κλήσης"
 
 #: src/big_remote_play/ui/main_window.py
 msgid ""
@@ -1327,7 +1354,7 @@ msgid "BW (target)"
 msgstr "Εύρος ζώνης (στόχος)"
 
 #: src/big_remote_play/ui/headscale_wizard.py
-#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
 msgid "Back"
 msgstr "Πίσω"
 
@@ -1352,6 +1379,10 @@ msgstr "Επιστροφή στην αρχική σελίδα"
 #: src/big_remote_play/ui/provider_page.py
 msgid "Back to Share"
 msgstr "Πίσω στην Κοινή χρήση"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Back to the conversations"
+msgstr "Πίσω στις συνομιλίες"
 
 #: src/big_remote_play/ui/main_window.py
 msgid "Back to the previous page"
@@ -1599,7 +1630,11 @@ msgstr "Βρέθηκε το Big WM Virtual Keyboard"
 msgid "Bind Address"
 msgstr "Διεύθυνση ακρόασης"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Block"
+msgstr "Αποκλεισμός"
+
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_words.py
 msgid "Blocked"
 msgstr "Αποκλεισμένη"
 
@@ -1640,6 +1675,14 @@ msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr ""
 "Και οι δύο συσκευές είναι συνδεδεμένες στο ίδιο Wi-Fi ή στον ίδιο "
 "δρομολογητή."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Both people see the same six digits before anything is accepted, and you "
+"confirm on this computer."
+msgstr ""
+"Και οι δύο βλέπουν τα ίδια έξι ψηφία πριν γίνει δεκτό οτιδήποτε, και εσείς "
+"επιβεβαιώνετε σε αυτόν τον υπολογιστή."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Browse files on this computer"
@@ -1703,9 +1746,45 @@ msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr ""
 "Το Caddy λαμβάνει αυτόματα το πιστοποιητικό HTTPS από το Let's Encrypt."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Call"
+msgstr "Κλήση"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Call someone else in"
+msgstr "Κλήση και άλλου ατόμου"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Call with camera"
+msgstr "Κλήση με κάμερα"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Calling…"
+msgstr "Κλήση…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Calls"
+msgstr "Κλήσεις"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "Κλήσεις εκτός μετάδοσης"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"Calls need programs that are not installed: {packages}. Messages work "
+"without them."
+msgstr ""
+"Οι κλήσεις χρειάζονται προγράμματα που δεν είναι εγκατεστημένα: {packages}. "
+"Τα μηνύματα λειτουργούν και χωρίς αυτά."
+
+#. TRANSLATORS: accessible name of the picture of a camera.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Camera of {name}"
+msgstr "Κάμερα: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 219
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 425
@@ -1731,6 +1810,9 @@ msgstr "Μπορεί να συνδεθεί χωρίς νέο PIN"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
@@ -1740,6 +1822,10 @@ msgstr "Ακύρωση"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Cancel the request"
 msgstr "Ακύρωση αιτήματος"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Cancel this invitation"
+msgstr "Ακύρωση αυτής της πρόσκλησης"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 206
 #: src/big_remote_play/ui/host_view.py
@@ -1782,6 +1868,10 @@ msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr ""
 "Η αλλαγή ρυθμίσεων στον δρομολογητή μάλλον δεν θα βοηθήσει. Ο αξιόπιστος "
 "τρόπος είναι ένα VPS."
+
+#: src/big_remote_play/ui/components.py src/big_remote_play/ui/main_window.py
+msgid "Chat, calls and screens with your friends"
+msgstr "Συνομιλία, κλήσεις και οθόνες με τους φίλους σας"
 
 #: src/big_remote_play/host/health_checks.py
 msgctxt "check state"
@@ -2007,6 +2097,10 @@ msgstr "Επιλέξτε «Ρύθμιση του διακομιστή» για �
 msgid "Choose a computer"
 msgstr "Επιλέξτε υπολογιστή"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Choose a conversation"
+msgstr "Επιλέξτε συνομιλία"
+
 #: src/big_remote_play/ui/preferences.py
 msgid "Choose a file created by “Create a backup”."
 msgstr ""
@@ -2016,9 +2110,17 @@ msgstr ""
 msgid "Choose a password for sharing"
 msgstr "Επιλέξτε κωδικό για την κοινή χρήση"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a screen…"
+msgstr "Επιλογή οθόνης…"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Choose a source, then start sharing."
 msgstr "Επιλέξτε πηγή και ξεκινήστε την κοινή χρήση."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a window…"
+msgstr "Επιλογή παραθύρου…"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Choose another option"
@@ -2120,6 +2222,10 @@ msgstr "Εκκαθάριση των αρχείων καταγραφής"
 msgid "Clear history"
 msgstr "Εκκαθάριση ιστορικού"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Clear messages…"
+msgstr "Εκκαθάριση μηνυμάτων…"
+
 #: src/big_remote_play/ui/connection_history.py
 #: src/big_remote_play/ui/history_dialog.py
 msgid "Clear the connection history?"
@@ -2142,6 +2248,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1225
 #: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/touch_controls.py usr/bin/big-remote-play
 msgid "Close"
 msgstr "Κλείσιμο"
@@ -2524,7 +2631,8 @@ msgstr "Σύνδεση στο δίκτυο…"
 msgid "Connecting to {name}…"
 msgstr "Σύνδεση με {name}…"
 
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/task_activity.py
@@ -2572,6 +2680,11 @@ msgstr "Ιστορικό σύνδεσης"
 #: src/big_remote_play/ui/host_view.py
 msgid "Connection information"
 msgstr "Πληροφορίες σύνδεσης"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_words.py
+msgid "Connection lost. Trying again…"
+msgstr "Η σύνδεση χάθηκε. Νέα προσπάθεια…"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Connection methods"
@@ -2644,6 +2757,7 @@ msgstr "Επικοινωνία με την υπηρεσία…"
 
 #: src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Continue"
 msgstr "Συνέχεια"
 
@@ -2708,7 +2822,12 @@ msgstr ""
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Ελέγχει συντομεύσεις όπως Alt+Tab και το πλήκτρο Super."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Conversations"
+msgstr "Συνομιλίες"
+
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Copied"
 msgstr "Αντιγράφηκε"
 
@@ -2746,6 +2865,10 @@ msgstr "Αντιγραφή κωδικού"
 #: src/big_remote_play/ui/host_view.py
 msgid "Copy connection information"
 msgstr "Αντιγραφή πληροφοριών σύνδεσης"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Copy invitation"
+msgstr "Αντιγραφή πρόσκλησης"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 356
 #: src/big_remote_play/ui/host_view.py
@@ -2941,6 +3064,10 @@ msgstr "Δημιουργία κλειδιού μίας χρήσης"
 msgid "Create a one-time sign-in key that expires in one hour."
 msgstr "Δημιουργία κλειδιού σύνδεσης μίας χρήσης που λήγει σε μία ώρα."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Create group"
+msgstr "Δημιουργία ομάδας"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Create invitation"
 msgstr "Δημιουργία πρόσκλησης"
@@ -3093,12 +3220,18 @@ msgstr ""
 "Σε παλαιότερο σύστημα, προσθέστε πρώτα το αποθετήριο του ίδιου του Caddy "
 "(caddyserver.com)."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Decline"
+msgstr "Απόρριψη"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
 msgstr "Προεπιλεγμένο μικρόφωνο"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 815
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete"
 msgstr "Διαγραφή"
@@ -3115,9 +3248,18 @@ msgstr "Διαγραφή όλων"
 msgid "Delete entry?"
 msgstr "Διαγραφή καταχώρισης;"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Delete these messages?"
+msgstr "Διαγραφή αυτών των μηνυμάτων;"
+
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete this saved network"
 msgstr "Διαγραφή αυτού του αποθηκευμένου δικτύου"
+
+#. TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Delivered"
+msgstr "Παραδόθηκε"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Desktop"
@@ -3152,6 +3294,7 @@ msgid "Detailed Logs"
 msgstr "Αναλυτικά αρχεία καταγραφής"
 
 #: src/big_remote_play/ui/connection_cards.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Details"
 msgstr "Λεπτομέρειες"
 
@@ -3162,6 +3305,10 @@ msgstr "Λεπτομέρειες και δοκιμή ήχου υπάρχουν �
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Detected automatically"
 msgstr "Εντοπίστηκε αυτόματα"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Device"
+msgstr "Συσκευή"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Device approved"
@@ -3338,6 +3485,14 @@ msgstr ""
 "Εμφανίζει πληροφορίες καθυστέρησης, ρυθμού καρέ και αποκωδικοποίησης πάνω "
 "από τη μετάδοση."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Do not disturb during the game"
+msgstr "Μην ενοχλείτε κατά το παιχνίδι"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Do not reply"
+msgstr "Χωρίς απάντηση"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Do you already have a domain?"
 msgstr "Έχετε ήδη τομέα;"
@@ -3416,6 +3571,10 @@ msgstr ""
 "Κάθε δάχτυλο αγγίζει την οθόνη αυτού του υπολογιστή, όπου η επιφάνεια "
 "εργασίας δέχεται αφή."
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Earlier message"
+msgstr "Προηγούμενο μήνυμα"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "Πιο εύκολο και πιο ασφαλές. Παράδειγμα: headscale.example.com"
@@ -3462,6 +3621,10 @@ msgstr "Διεύθυνση email"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Email (optional)"
 msgstr "Διεύθυνση email (προαιρετικό)"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Emoji"
+msgstr "Εικονίδια emoji"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 300
@@ -3552,6 +3715,10 @@ msgstr "Τερματισμός της μετάδοσης για όλους;"
 #: src/big_remote_play/ui/host_view.py
 msgid "Ending the stream and restoring this computer's settings…"
 msgstr "Τερματισμός της ροής και επαναφορά των ρυθμίσεων αυτού του υπολογιστή…"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Enlarge"
+msgstr "Μεγέθυνση"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Enter Sunshine password"
@@ -3746,6 +3913,12 @@ msgstr "Όλα τα άλλα συνεχίζουν να λειτουργούν χ
 #: src/big_remote_play/ui/dependency_installer.py
 msgid "Everything is ready"
 msgstr "Όλα είναι έτοιμα"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Everything on it is seen, also messages and passwords that appear."
+msgstr ""
+"Φαίνεται ό,τι υπάρχει σε αυτήν, ακόμη και μηνύματα και κωδικοί που "
+"εμφανίζονται."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Example: headscale.example.com"
@@ -3953,6 +4126,10 @@ msgstr ""
 msgid "Form filled for {name}"
 msgstr "Η φόρμα συμπληρώθηκε για {name}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Found by your players on this network"
+msgstr "Σας βρίσκουν οι παίκτες σας σε αυτό το δίκτυο"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 90
@@ -3995,7 +4172,7 @@ msgstr "Ολόκληρη η επιφάνεια εργασίας"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 117
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
 msgid "Fullscreen"
 msgstr "Πλήρης οθόνη"
 
@@ -4147,6 +4324,10 @@ msgstr "Κάρτα Γραφικών / Κωδικοποιητής"
 #, python-brace-format
 msgid "Graphics card: {value}"
 msgstr "Κάρτα γραφικών: {value}"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Group"
+msgstr "Ομάδα"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guest control resumes after"
@@ -4393,6 +4574,10 @@ msgstr "Κρατήστε ένα δάχτυλο για μισό δευτερόλ�
 #: src/big_remote_play/ui/controls_help.py
 msgid "Hold one finger, then tap with a second"
 msgstr "Κρατήστε ένα δάχτυλο και πατήστε με ένα δεύτερο"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Hold to talk"
+msgstr "Κρατήστε πατημένο για ομιλία"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 16
 #: src/big_remote_play/ui/main_window.py
@@ -4766,6 +4951,10 @@ msgstr ""
 "Στο ZeroTier Central, ανοίξτε το δίκτυο και επιτρέψτε κάθε υπολογιστή στα "
 "Members. Μέχρι τότε περιμένει έγκριση."
 
+#: src/big_remote_play/ui/main_window.py
+msgid "In a call"
+msgstr "Σε κλήση"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
@@ -4999,6 +5188,7 @@ msgid "Invalid port"
 msgstr "Μη έγκυρη θύρα"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Invitation"
 msgstr "Πρόσκληση"
 
@@ -5009,6 +5199,19 @@ msgstr "Η πρόσκληση δημιουργήθηκε"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Invitation link"
 msgstr "Σύνδεσμος πρόσκλησης"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Invitation to a group"
+msgstr "Πρόσκληση σε ομάδα"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Invite someone"
+msgstr "Πρόσκληση ατόμου"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Is calling you"
+msgstr "Σας καλεί"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5228,6 +5431,10 @@ msgstr "Σύνδεση στο δίκτυο"
 msgid "Join or create a network first"
 msgstr "Μπείτε σε ένα δίκτυο ή δημιουργήστε ένα πρώτα"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Join the group"
+msgstr "Συμμετοχή στην ομάδα"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Join this network"
 msgstr "Σύνδεση σε αυτό το δίκτυο"
@@ -5265,6 +5472,10 @@ msgstr "Διατήρηση της εισόδου του χειριστηρίου
 msgid "Keep history"
 msgstr "Διατήρηση ιστορικού"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keep messages"
+msgstr "Διατήρηση μηνυμάτων"
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
@@ -5301,6 +5512,10 @@ msgstr "Διατήρηση αυτής της οθόνης ενεργής κατ�
 #: src/big_remote_play/ui/host_view.py
 msgid "Keep this screen's resolution"
 msgstr "Διατήρηση της ανάλυσης αυτής της οθόνης"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keeps the group on this device"
+msgstr "Διατηρεί την ομάδα σε αυτή τη συσκευή"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Keeps your screen choice and video bitrate ceiling."
@@ -5413,6 +5628,15 @@ msgstr "Εκκίνηση {game}…"
 msgid "Least privilege"
 msgstr "Ελάχιστα δικαιώματα"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave"
+msgstr "Αποχώρηση"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Leave call"
+msgstr "Αποχώρηση από την κλήση"
+
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave network"
@@ -5429,6 +5653,10 @@ msgid "Leave the game. It keeps running on the game PC."
 msgstr ""
 "Έξοδος από το παιχνίδι. Συνεχίζει να εκτελείται στον υπολογιστή παιχνιδιών."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave the group"
+msgstr "Αποχώρηση από την ομάδα"
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave this ZeroTier network"
 msgstr "Αποχώρηση από αυτό το δίκτυο ZeroTier"
@@ -5440,6 +5668,11 @@ msgstr "Αποχώρηση από αυτό το δίκτυο ZeroTier;"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Leave this network?"
 msgstr "Αποχώρηση από αυτό το δίκτυο;"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid "Leave {name}?"
+msgstr "Αποχώρηση από: {name};"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leaving"
@@ -5546,6 +5779,7 @@ msgstr "Φόρτωση συζευγμένων συσκευών…"
 # line: 712
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Loading…"
 msgstr "Φόρτωση…"
 
@@ -5577,6 +5811,10 @@ msgstr "Διαδρομή Αρχείου Καταγραφής"
 #: src/big_remote_play/ui/host_view.py
 msgid "Look again for open games"
 msgstr "Νέα αναζήτηση ανοιχτών παιχνιδιών"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Look first"
+msgstr "Δείτε πρώτα"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -5718,9 +5956,36 @@ msgstr "Μετρήσεις: {count}"
 msgid "Measuring…"
 msgstr "Μέτρηση…"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Members"
+msgstr "Μέλη"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Message"
+msgstr "Μήνυμα"
+
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Messages"
+msgstr "Μηνύματα"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Messages arrive in silence while a game is shared or played here. Calls "
+"still show a notification."
+msgstr ""
+"Τα μηνύματα φτάνουν αθόρυβα όσο κοινοποιείται ή παίζεται παιχνίδι εδώ. Οι "
+"κλήσεις εμφανίζουν πάντα ειδοποίηση."
+
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Microphone"
 msgstr "Μικρόφωνο"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Microphone on"
+msgstr "Μικρόφωνο ενεργό"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Microphone sent to Sunshine"
@@ -5743,6 +6008,12 @@ msgid ""
 msgstr ""
 "Ελάχιστη συχνότητα ανανέωσης λήψης. Το μηδέν αφήνει το Sunshine να επιλέξει. "
 "Δεν ορίζει τον ρυθμό καρέ της μετάδοσης."
+
+#. TRANSLATORS: {name} is the person who called, or a group.
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "Missed call from {name}"
+msgstr "Αναπάντητη κλήση: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 285
@@ -5913,6 +6184,7 @@ msgstr "Περισσότερες ενέργειες"
 msgid "More exposed than a private VPN"
 msgstr "Μεγαλύτερη έκθεση από ένα ιδιωτικό VPN"
 
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "More options"
 msgstr "Περισσότερες επιλογές"
@@ -5961,11 +6233,20 @@ msgstr "Ποντίκι, πληκτρολόγιο, οθόνη αφής και χ�
 msgid "Move the pointer"
 msgstr "Μετακίνηση του δείκτη"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute"
+msgstr "Σίγαση"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute notifications"
+msgstr "Σίγαση ειδοποιήσεων"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "Mute when Moonlight is not the active window"
 msgstr "Σίγαση όταν το Moonlight δεν είναι το ενεργό παράθυρο"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_call.py
 msgid "Muted"
 msgstr "Σε σίγαση"
 
@@ -5998,6 +6279,10 @@ msgstr "Όνομα"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Name found"
 msgstr "Το όνομα βρέθηκε"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Name of the group"
+msgstr "Όνομα της ομάδας"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Name on the network"
@@ -6037,6 +6322,10 @@ msgstr ""
 #: src/big_remote_play/ui/main_window.py
 msgid "Needs a quick installation"
 msgstr "Χρειάζεται μια γρήγορη εγκατάσταση"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Needs an update of Big Remote Play"
+msgstr "Χρειάζεται ενημέρωση του Big Remote Play"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
@@ -6156,6 +6445,15 @@ msgstr ""
 "μετάδοση για όλους και μετά ξεκινήστε ξανά τη σύζευξη στη νέα συσκευή. Οι "
 "συσκευές που έχουν ήδη συζευχθεί μπορούν να συνδεθούν ξανά αμέσως μετά."
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "New group"
+msgstr "Νέα ομάδα"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "New message"
+msgstr "Νέο μήνυμα"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "New passwords do not match."
 msgstr "Οι νέοι κωδικοί πρόσβασης δεν ταιριάζουν."
@@ -6166,6 +6464,7 @@ msgstr "Επόμενο"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "No"
 msgstr "Όχι"
 
@@ -6207,6 +6506,10 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "No call app is playing into the shared sound"
 msgstr "Καμία εφαρμογή κλήσεων δεν αναπαράγει στον κοινόχρηστο ήχο"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "No camera was found on this computer."
+msgstr "Δεν βρέθηκε κάμερα σε αυτόν τον υπολογιστή."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "No client is receiving sound right now"
@@ -6357,6 +6660,10 @@ msgstr ""
 "Δεν υπάρχουν διαθέσιμα αρχεία καταγραφής (το Sunshine δεν εκτελείται ή "
 "λείπουν διαπιστευτήρια)."
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "No messages yet"
+msgstr "Δεν υπάρχουν μηνύματα ακόμη"
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "No network code?"
 msgstr "Δεν έχετε κωδικό δικτύου;"
@@ -6467,6 +6774,25 @@ msgstr ""
 msgid "No video bitrate ceiling"
 msgstr "Χωρίς ανώτατο όριο ρυθμού μετάδοσης βίντεο"
 
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"No window can be shown by itself now: this desktop only offers whole "
+"screens, and no open window of this kind was found."
+msgstr ""
+"Δεν μπορεί να προβληθεί μεμονωμένο παράθυρο τώρα: αυτή η επιφάνεια εργασίας "
+"προσφέρει μόνο ολόκληρες οθόνες και δεν βρέθηκε ανοιχτό παράθυρο αυτού του "
+"είδους."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Nobody answered the call."
+msgstr "Κανείς δεν απάντησε στην κλήση."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Nobody is here yet. Invite someone, or use the invitation you received."
+msgstr ""
+"Δεν υπάρχει ακόμη κανείς εδώ. Προσκαλέστε κάποιον ή χρησιμοποιήστε την "
+"πρόσκληση που λάβατε."
+
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Nobody is playing now. The line starts when a device plays."
 msgstr "Κανείς δεν παίζει τώρα. Η γραμμή ξεκινά όταν παίζει μια συσκευή."
@@ -6520,6 +6846,10 @@ msgstr "Δεν έχει ρυθμιστεί"
 msgid "Not connected"
 msgstr "Αποσυνδεδεμένο"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Not connected now"
+msgstr "Μη συνδεδεμένο τώρα"
+
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
@@ -6555,6 +6885,10 @@ msgstr "Όχι τώρα"
 msgid "Not public, ignored: {addresses}"
 msgstr "Μη δημόσιες, αγνοήθηκαν: {addresses}"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Not reachable from this network"
+msgstr "Μη προσβάσιμος από αυτό το δίκτυο"
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "Δεν είναι ακόμη έτοιμο"
@@ -6585,6 +6919,10 @@ msgstr ""
 #: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "Δεν έχει εμφανιστεί πρόσφατα"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Not sent"
+msgstr "Δεν στάλθηκε"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -6713,6 +7051,10 @@ msgstr "Δεν άλλαξε τίποτα. Περιμένετε ένα λεπτό
 msgid "Nothing was enabled. See the technical details."
 msgstr "Δεν ενεργοποιήθηκε τίποτα. Δείτε τις τεχνικές λεπτομέρειες."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Notifications"
+msgstr "Ειδοποιήσεις"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 268
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -6765,6 +7107,7 @@ msgstr "Ανενεργό: τα δάχτυλα λειτουργούν ως πον
 # line: 1529
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Offline"
 msgstr "Εκτός σύνδεσης"
@@ -6960,6 +7303,14 @@ msgstr "Ένα χειριστήριο κάθε φορά"
 msgid "One entry per screen"
 msgstr "Μία καταχώριση ανά οθόνη"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "One of the two devices needs an update of Big Remote Play."
+msgstr "Μία από τις δύο συσκευές χρειάζεται ενημέρωση του Big Remote Play."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "One window"
+msgstr "Ένα παράθυρο"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
 msgid "One-time key"
@@ -6970,6 +7321,7 @@ msgstr "Κλειδί μίας χρήσης"
 # line: 1529
 # line: 1572
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Online"
 msgstr "Σε σύνδεση"
@@ -6997,9 +7349,18 @@ msgstr ""
 msgid "Only in fullscreen"
 msgstr "Μόνο σε πλήρη οθόνη"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Only listen"
+msgstr "Μόνο ακρόαση"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Only needed when reporting a problem."
 msgstr "Χρειάζεται μόνο όταν αναφέρετε πρόβλημα."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Only on this computer."
+msgstr "Μόνο σε αυτόν τον υπολογιστή."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid ""
@@ -7141,6 +7502,10 @@ msgid "Open ZeroTier to search this network for computers that share games."
 msgstr ""
 "Ανοίξτε το ZeroTier για να αναζητήσετε σε αυτό το δίκτυο υπολογιστές που "
 "μοιράζονται παιχνίδια."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Open call"
+msgstr "Άνοιγμα κλήσης"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Open console"
@@ -7321,6 +7686,10 @@ msgstr ""
 "απαντά κάποιο άλλο πρόγραμμα ή κάποιο άλλο άτομο που χρησιμοποιεί αυτόν τον "
 "υπολογιστή."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Otherwise notifications only say who wrote."
+msgstr "Διαφορετικά οι ειδοποιήσεις λένε μόνο ποιος έγραψε."
+
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
 "Over a private network the streaming ports must be allowed on the VPN "
@@ -7477,6 +7846,10 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Επικολλήστε πρώτα το διαπιστευτήριο."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Paste the invitation you received."
+msgstr "Επικολλήστε την πρόσκληση που λάβατε."
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr ""
@@ -7601,6 +7974,20 @@ msgstr "Παίξτε μαζί, από οπουδήποτε"
 #: src/big_remote_play/ui/guest_view.py
 msgid "Playback on this computer"
 msgstr "Αναπαραγωγή σε αυτόν τον υπολογιστή"
+
+#. TRANSLATORS: sidebar entry and page: the people this person plays, writes and talks with.
+#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Players"
+msgstr "Παίκτες"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players could not start"
+msgstr "Δεν ήταν δυνατή η εκκίνηση της ενότητας «Παίκτες»"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players settings"
+msgstr "Ρυθμίσεις παικτών"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Playing a short tone…"
@@ -7841,6 +8228,10 @@ msgstr ""
 "Αποστολή αυτών των ρυθμίσεων στο Sunshine και επανεκκίνησή του (χωρίς "
 "χειροκίνητη διακοπή)."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Push to talk"
+msgstr "Πάτημα για ομιλία"
+
 #: src/big_remote_play/ui/network_common.py
 msgid "QR code"
 msgstr "Κωδικός QR"
@@ -7849,6 +8240,10 @@ msgstr "Κωδικός QR"
 #, python-brace-format
 msgid "QR code for {name}"
 msgstr "Κωδικός QR για {name}"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "QR code of the invitation"
+msgstr "Κωδικός QR της πρόσκλησης"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "QR code of the server address for the Tailscale app"
@@ -8084,6 +8479,8 @@ msgid "Refresh logs"
 msgstr "Ανανέωση των αρχείων καταγραφής"
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Reject"
 msgstr "Απόρριψη"
 
@@ -8128,7 +8525,9 @@ msgstr ""
 "λειτουργήσουν"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Remove"
 msgstr "Αφαίρεση"
@@ -8207,11 +8606,18 @@ msgstr "Αφαίρεση αυτού του δικτύου από το ιστορ
 msgid "Remove {name} from Moonlight"
 msgstr "Αφαίρεση του {name} από το Moonlight"
 
+#. TRANSLATORS: {name} is someone in the call.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Remove {name} from the call"
+msgstr "Αφαίρεση από την κλήση: {name}"
+
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format
 msgid "Remove {name} from the network"
 msgstr "Αφαίρεση της συσκευής {name} από το δίκτυο"
 
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Remove {name}?"
@@ -8221,6 +8627,10 @@ msgstr "Αφαίρεση του {name};"
 #, python-brace-format
 msgid "Remove “{name}”? It will need to pair again with a new PIN."
 msgstr "Αφαίρεση του «{name}»; Θα χρειαστεί νέα σύζευξη με νέο PIN."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Removed you from their players"
+msgstr "Σας αφαίρεσε από τους παίκτες του"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
@@ -8257,6 +8667,16 @@ msgstr "Αντικατάσταση των τρεχουσών ρυθμίσεων 
 #: src/big_remote_play/ui/preferences.py
 msgid "Replace the current settings?"
 msgstr "Αντικατάσταση των τρεχουσών ρυθμίσεων;"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Reply"
+msgstr "Απάντηση"
+
+#. TRANSLATORS: above the text being written: {text} is the message that is answered.
+#: src/big_remote_play/ui/players_conversation.py
+#, python-brace-format
+msgid "Reply to: {text}"
+msgstr "Απάντηση σε: {text}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Request cancelled"
@@ -8443,6 +8863,10 @@ msgstr "Ανάκληση πρόσβασης;"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Right click"
 msgstr "Δεξί κλικ"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Ringing…"
+msgstr "Κουδουνίζει…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Route not measured"
@@ -8637,6 +9061,11 @@ msgstr "Ασφαλής σύνδεση (HTTPS)"
 msgid "Security and access"
 msgstr "Ασφάλεια και πρόσβαση"
 
+#. TRANSLATORS: six digits that are the same on both devices when nobody is in between.
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Security digits"
+msgstr "Ψηφία ασφαλείας"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "See details"
 msgstr "Προβολή λεπτομερειών"
@@ -8691,7 +9120,12 @@ msgstr "Επιλέξτε την οθόνη που θέλετε να καταγρ
 msgid "Select, on controllers without that button"
 msgstr "Select, σε χειριστήρια χωρίς αυτό το κουμπί"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Send"
+msgstr "Αποστολή"
+
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Send invitation"
 msgstr "Αποστολή πρόσκλησης"
 
@@ -8715,6 +9149,15 @@ msgid ""
 msgstr ""
 "Στείλτε τους αυτές τις εντολές· η πρώτη χρειάζεται μόνο μία φορά. Αυτή η "
 "σελίδα συνεχίζει μόνη της μόλις τις εκτελέσουν."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Send this invitation to one person, or let their phone scan it. It works "
+"once, for 15 minutes, while Big Remote Play is open here."
+msgstr ""
+"Στείλτε αυτή την πρόσκληση σε ένα άτομο ή αφήστε το τηλέφωνό του να τη "
+"σαρώσει. Ισχύει μία φορά, για 15 λεπτά, όσο το Big Remote Play είναι ανοιχτό "
+"εδώ."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -8752,6 +9195,11 @@ msgstr "Στέλνει το παιχνίδι σας στον άλλο υπολο
 #: src/big_remote_play/utils/dependencies.py
 msgid "Sends your game to the other computer."
 msgstr "Στέλνει το παιχνίδι σας στον άλλο υπολογιστή."
+
+#. TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Sent"
+msgstr "Στάλθηκε"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -8946,6 +9394,15 @@ msgstr "Μοιραστείτε"
 msgid "Share a game and approve devices with their PIN"
 msgstr "Μοιραστείτε ένα παιχνίδι και εγκρίνετε συσκευές με το PIN τους"
 
+#: src/big_remote_play/ui/players_call.py
+msgid ""
+"Share also sends this computer's microphone with the game, so your friend "
+"can hear you twice. Turn off Microphone in Share while you talk here."
+msgstr ""
+"Η ενότητα «Μοιραστείτε» στέλνει μαζί με το παιχνίδι και το μικρόφωνο αυτού "
+"του υπολογιστή, οπότε ο φίλος σας μπορεί να σας ακούει δύο φορές. "
+"Απενεργοποιήστε το «Μικρόφωνο» στην ενότητα «Μοιραστείτε» όσο μιλάτε εδώ."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Share from this PC"
 msgstr "Κοινή χρήση από αυτόν τον υπολογιστή"
@@ -9092,6 +9549,10 @@ msgstr "Εμφάνιση αριθμού σε κάθε συνδεδεμένη ο�
 msgid "Show all open windows"
 msgstr "Εμφάνιση όλων των ανοιχτών παραθύρων"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Show earlier messages"
+msgstr "Εμφάνιση προηγούμενων μηνυμάτων"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 269
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -9099,6 +9560,11 @@ msgid "Show icon in system tray and display desktop notifications"
 msgstr ""
 "Εμφάνιση εικονιδίου στη γραμμή συστήματος και εμφάνιση ειδοποιήσεων "
 "επιφάνειας εργασίας"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Show my screen"
+msgstr "Προβολή της οθόνης μου"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show or hide the connection statistics"
@@ -9128,6 +9594,10 @@ msgstr "Εμφάνιση στατιστικών απόδοσης κατά τη �
 #: src/big_remote_play/ui/host_view.py
 msgid "Show the mouse pointer"
 msgstr "Εμφάνιση δείκτη ποντικιού"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Show the text of messages"
+msgstr "Εμφάνιση του κειμένου των μηνυμάτων"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show this computer's mouse pointer"
@@ -9331,6 +9801,11 @@ msgstr ""
 "Ο ήχος από τον υπολογιστή παιχνιδιών χάνεται στη διαδρομή. Μια ενσύρματη ή "
 "λιγότερο φορτωμένη σύνδεση βοηθά."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Sound of the call"
+msgstr "Ήχος της κλήσης"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Source"
 msgstr "Πηγή"
@@ -9340,6 +9815,11 @@ msgstr "Πηγή"
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Spatial AQ"
 msgstr "Χωρικό AQ"
+
+#. TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
+#: src/big_remote_play/ui/players_call.py
+msgid "Speaking"
+msgstr "Μιλάει"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Stable"
@@ -9417,6 +9897,10 @@ msgstr "Ξεκινήστε την κοινή χρήση για να δείτε �
 msgid "Start sharing, then press Check again."
 msgstr "Ξεκινήστε την κοινή χρήση και μετά πατήστε «Έλεγχος ξανά»."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Start showing"
+msgstr "Έναρξη προβολής"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Start the shared game on this computer now"
 msgstr "Εκκίνηση τώρα του κοινόχρηστου παιχνιδιού σε αυτόν τον υπολογιστή"
@@ -9455,12 +9939,17 @@ msgstr ""
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing starts.
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/input_priority.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 #: src/big_remote_play/ui/task_activity.py
 msgid "Starting…"
 msgstr "Εκκίνηση…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "State"
+msgstr "Κατάσταση"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 224
@@ -9557,6 +10046,11 @@ msgstr "Στατική εικόνα"
 msgid "Stop"
 msgstr "Διακοπή"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Stop presenting"
+msgstr "Διακοπή προβολής"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing"
 msgstr "Διακοπή κοινής χρήσης"
@@ -9572,6 +10066,10 @@ msgstr "Διακόψτε πρώτα την κοινή χρήση του παρα
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
 msgstr "Κατάργηση έναρξης μαζί με τη συνεδρία"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Stop watching"
+msgstr "Διακοπή παρακολούθησης"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -10219,6 +10717,10 @@ msgstr "Ο ήχος συστήματος δεν είναι διαθέσιμος:
 msgid "System audio unavailable: there is no output to test."
 msgstr "Ο ήχος συστήματος δεν είναι διαθέσιμος: δεν υπάρχει έξοδος για δοκιμή."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "System choice"
+msgstr "Επιλογή του συστήματος"
+
 #: src/big_remote_play/host/health_checks.py
 msgid "System keyring"
 msgstr "Κλειδοθήκη συστήματος"
@@ -10302,6 +10804,14 @@ msgstr ""
 "Τα Tailscale, ZeroTier ή Headscale συνήθως λειτουργούν πίσω από οποιονδήποτε "
 "δρομολογητή, ακόμη και με CGNAT, χωρίς άνοιγμα θυρών και χωρίς να εκτίθεται "
 "το Sunshine στο διαδίκτυο."
+
+#: src/big_remote_play/ui/components.py
+msgid "Talk with the other person"
+msgstr "Μιλήστε με το άλλο άτομο"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Talk with the people you play with"
+msgstr "Μιλήστε με τα άτομα με τα οποία παίζετε"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Tap with one finger"
@@ -10557,6 +11067,27 @@ msgstr ""
 msgid "The base port must be between 6 and 65514."
 msgstr "Η βασική θύρα πρέπει να είναι μεταξύ 6 και 65514."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is full."
+msgstr "Η κλήση είναι πλήρης."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is over."
+msgstr "Η κλήση τελείωσε."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was answered on another device."
+msgstr "Η κλήση απαντήθηκε σε άλλη συσκευή."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was declined."
+msgstr "Η κλήση απορρίφθηκε."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The camera could not be used. Another program may have it open."
+msgstr ""
+"Δεν ήταν δυνατή η χρήση της κάμερας. Ίσως την έχει ανοιχτή άλλο πρόγραμμα."
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 223
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -10615,6 +11146,10 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση του ιστορικο
 msgid "The connection is slow"
 msgstr "Η σύνδεση είναι αργή"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The connection of the call was lost."
+msgstr "Η σύνδεση της κλήσης χάθηκε."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The connection request from {name} expired."
@@ -10635,6 +11170,13 @@ msgstr "Δεν ήταν δυνατό να προσδιοριστεί ο τύπο
 #: src/big_remote_play/ui/controls_help.py
 msgid "The controller's guide (home) button"
 msgstr "Το κουμπί Guide (αρχικό) του χειριστηρίου"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The conversations could not be read or saved. Check the free disk space."
+msgstr ""
+"Δεν ήταν δυνατή η ανάγνωση ή αποθήκευση των συνομιλιών. Ελέγξτε τον ελεύθερο "
+"χώρο στον δίσκο."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The credential could not be saved."
@@ -11003,6 +11545,19 @@ msgstr ""
 msgid "The main configuration file for Sunshine."
 msgstr "Το κύριο αρχείο ρύθμισης παραμέτρων για το Sunshine."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"The microphone is open only while you hold the button of the call, or the "
+"space bar on it."
+msgstr ""
+"Το μικρόφωνο είναι ανοιχτό μόνο όσο κρατάτε πατημένο το κουμπί της κλήσης ή "
+"το πλήκτρο διαστήματος πάνω του."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The microphone stopped working. Check it and turn it on again."
+msgstr ""
+"Το μικρόφωνο σταμάτησε να λειτουργεί. Ελέγξτε το και ενεργοποιήστε το ξανά."
+
 #: src/big_remote_play/ui/support_center.py
 msgid "The mouse pointer is missing"
 msgstr "Ο δείκτης ποντικιού λείπει"
@@ -11126,6 +11681,18 @@ msgstr ""
 "μπόρεσε να δημιουργήσει ένα εδώ. Επανεκκινήστε αυτόν τον υπολογιστή μία φορά "
 "μετά την εγκατάσταση ή την ενημέρωση του Sunshine και μετά συνδεθείτε ξανά."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The other device could not be reached. Both must be on the same network or "
+"private network, with Big Remote Play open."
+msgstr ""
+"Δεν ήταν δυνατή η επικοινωνία με την άλλη συσκευή. Πρέπει και οι δύο να "
+"είναι στο ίδιο δίκτυο ή ιδιωτικό δίκτυο, με το Big Remote Play ανοιχτό."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other device is answering another request. Try again in a moment."
+msgstr "Η άλλη συσκευή απαντά σε άλλο αίτημα. Δοκιμάστε ξανά σε λίγο."
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "The other device is in another house, city or network."
 msgstr "Η άλλη συσκευή βρίσκεται σε άλλο σπίτι, πόλη ή δίκτυο."
@@ -11156,6 +11723,18 @@ msgstr ""
 "Η άλλη εγκατάσταση δεν ολοκληρώθηκε. Οι Τεχνικές λεπτομέρειες δείχνουν τι "
 "συνέβη· μπορείτε να δοκιμάσετε ξανά εδώ."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person cannot be reached now."
+msgstr "Το άλλο άτομο δεν είναι διαθέσιμο τώρα."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person did not accept."
+msgstr "Το άλλο άτομο δεν αποδέχτηκε."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person is in another call."
+msgstr "Το άλλο άτομο είναι σε άλλη κλήση."
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "The other person picks this computer under Connect. If it is not listed, "
@@ -11163,6 +11742,10 @@ msgid ""
 msgstr ""
 "Το άλλο άτομο επιλέγει αυτόν τον υπολογιστή στη «Σύνδεση». Αν δεν "
 "εμφανίζεται, στείλτε του τις πληροφορίες σύνδεσης."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "The others see only this window. This is the safest choice."
+msgstr "Οι άλλοι βλέπουν μόνο αυτό το παράθυρο. Είναι η ασφαλέστερη επιλογή."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid ""
@@ -11685,6 +12268,7 @@ msgstr ""
 "του πίνακα web του. Ζητούνται μόνο μία φορά."
 
 #: src/big_remote_play/ui/game_library_dialog.py
+#: src/big_remote_play/ui/players_present.py
 msgid "The whole screen"
 msgstr "Ολόκληρη η οθόνη"
 
@@ -11701,6 +12285,11 @@ msgstr ""
 #, python-brace-format
 msgid "The {platform} games could not be read"
 msgstr "Δεν ήταν δυνατή η ανάγνωση των παιχνιδιών {platform}"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Their devices ring together, and the first to answer takes the call."
+msgstr ""
+"Οι συσκευές του ατόμου χτυπούν μαζί και η πρώτη που απαντά παίρνει την κλήση."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11736,6 +12325,12 @@ msgstr ""
 "Αυτοί οι έλεγχοι εκτελούνται σε αυτόν τον υπολογιστή και δεν αλλάζουν τον "
 "υπολογιστή παιχνιδιών."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"These choices are only for the call. The sound of the game does not change."
+msgstr ""
+"Αυτές οι επιλογές αφορούν μόνο την κλήση. Ο ήχος του παιχνιδιού δεν αλλάζει."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "These choices control how sound is played during this connection."
 msgstr ""
@@ -11759,6 +12354,25 @@ msgstr ""
 "Αυτές οι ρυθμίσεις είτε στέλνουν αίτημα στον υπολογιστή παιχνιδιών είτε "
 "ελέγχουν τη σύνδεση. Ο υπολογιστής παιχνιδιών μπορεί να αγνοήσει αιτήματα "
 "που δεν υποστηρίζει."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "They are deleted from this computer. The other devices keep theirs."
+msgstr ""
+"Διαγράφονται από αυτόν τον υπολογιστή. Οι άλλες συσκευές κρατούν τα δικά "
+"τους."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"They can no longer write, call or see your screen. The messages with them "
+"are deleted from this computer. A new invitation is needed to talk again."
+msgstr ""
+"Το άτομο δεν μπορεί πλέον να γράφει, να καλεί ή να βλέπει την οθόνη σας. Τα "
+"μηνύματα μαζί του διαγράφονται από αυτόν τον υπολογιστή. Για να μιλήσετε "
+"ξανά χρειάζεται νέα πρόσκληση."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "They hear you"
+msgstr "Σας ακούν"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "This PC did not appear in the list?"
@@ -11868,6 +12482,10 @@ msgstr "Δεν ήταν δυνατός ο έλεγχος αυτού του υπ�
 msgid "This computer could not join."
 msgstr "Αυτός ο υπολογιστής δεν μπόρεσε να συμμετάσχει."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This computer could not start the sound of the call."
+msgstr "Αυτός ο υπολογιστής δεν μπόρεσε να ξεκινήσει τον ήχο της κλήσης."
+
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "This computer has no system keyring running (KWallet or GNOME Keyring), so "
@@ -11931,6 +12549,22 @@ msgstr "Αυτός ο υπολογιστής δεν είναι συνδεδεμ�
 #: src/big_remote_play/ui/network_devices.py
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Αυτός ο υπολογιστής δεν είναι ακόμα στη λίστα συσκευών του Tailscale."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"This computer is not on a network that others can reach. Connect it to a "
+"network or open Connect your devices."
+msgstr ""
+"Αυτός ο υπολογιστής δεν είναι σε δίκτυο προσβάσιμο από άλλους. Συνδέστε τον "
+"σε δίκτυο ή ανοίξτε «Συνδέστε τις συσκευές σας»."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer is not on a network that others can reach. Messages are sent "
+"when it is."
+msgstr ""
+"Αυτός ο υπολογιστής δεν είναι σε δίκτυο προσβάσιμο από άλλους. Τα μηνύματα "
+"θα σταλούν όταν είναι."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This computer is not on the network"
@@ -12039,6 +12673,10 @@ msgstr ""
 "στόχευση bitrate, και άλλες επιλογές εκτός από το 'vbr_latency' εξαρτώνται "
 "από την επιβολή HRD για να βοηθήσουν στη συγκράτηση των υπερβάσεων bitrate."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "This could not be captured. Choose another window or screen."
+msgstr "Δεν ήταν δυνατή η καταγραφή. Επιλέξτε άλλο παράθυρο ή οθόνη."
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential could not be saved."
 msgstr "Δεν ήταν δυνατή η αποθήκευση αυτού του διαπιστευτηρίου."
@@ -12070,6 +12708,14 @@ msgid ""
 msgstr ""
 "Αυτή η επιφάνεια εργασίας δεν μπορεί να μοιραστεί ένα μόνο παράθυρο. "
 "Ενημερώστε το KDE Plasma ή επιλέξτε Ολόκληρη η επιφάνεια εργασίας."
+
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"This desktop does not let programs show windows or screens. Install its xdg-"
+"desktop-portal."
+msgstr ""
+"Αυτή η επιφάνεια εργασίας δεν επιτρέπει στα προγράμματα να προβάλλουν "
+"παράθυρα ή οθόνες. Εγκαταστήστε το δικό της xdg-desktop-portal."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 289
@@ -12142,6 +12788,28 @@ msgstr ""
 "ρυθμίσεις, επιλέξτε «Software (CPU)» ως κάρτα γραφικών και επανεκκινήστε την "
 "κοινή χρήση."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation expired. Ask for a new one."
+msgstr "Αυτή η πρόσκληση έληξε. Ζητήστε νέα."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation needs a newer version of Big Remote Play."
+msgstr "Αυτή η πρόσκληση χρειάζεται νεότερη έκδοση του Big Remote Play."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was cancelled. Ask for a new one."
+msgstr "Αυτή η πρόσκληση ακυρώθηκε. Ζητήστε νέα."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was made on this computer. Send it to the other person."
+msgstr ""
+"Αυτή η πρόσκληση δημιουργήθηκε σε αυτόν τον υπολογιστή. Στείλτε την στο άλλο "
+"άτομο."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was used already. Ask for a new one."
+msgstr "Αυτή η πρόσκληση έχει ήδη χρησιμοποιηθεί. Ζητήστε νέα."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "This is a request. It only works when the game PC supports it."
 msgstr ""
@@ -12164,6 +12832,11 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "This is not a code from the other device."
 msgstr "Αυτός δεν είναι κωδικός από την άλλη συσκευή."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This is not a complete invitation. Copy all of it and try again."
+msgstr ""
+"Η πρόσκληση δεν είναι πλήρης. Αντιγράψτε την ολόκληρη και δοκιμάστε ξανά."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This is not a domain."
@@ -12201,6 +12874,10 @@ msgstr "Αυτός είναι ο υπολογιστής που θα τρέχει
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This key adds one computer; it is not an API key."
 msgstr "Αυτό το κλειδί προσθέτει έναν υπολογιστή· δεν είναι κλειδί API."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "This message is too long"
+msgstr "Αυτό το μήνυμα είναι πολύ μεγάλο"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This name does not lead to a server yet."
@@ -12262,6 +12939,11 @@ msgid ""
 msgstr ""
 "Αυτό βρίσκει μόνο τον υπολογιστή, δεν τον συζεύγει. Χρησιμοποιήστε διεύθυνση "
 "αν το δίκτυο αποκλείει την ανακάλυψη."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "This player is blocked. Nothing can be sent or received."
+msgstr ""
+"Αυτός ο παίκτης είναι αποκλεισμένος. Δεν μπορεί να σταλεί ή να ληφθεί τίποτα."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -12455,6 +13137,8 @@ msgstr "Έμπιστες προελεύσεις της διεπαφής ιστο
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12507,6 +13191,18 @@ msgstr ""
 "Επιλογές ρύθμισης, οι οποίες εφαρμόζονται μετά την προεπιλογή. Προεπιλογή σε "
 "μηδενική καθυστέρηση."
 
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera off"
+msgstr "Απενεργοποίηση κάμερας"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera on"
+msgstr "Ενεργοποίηση κάμερας"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Turn notifications on"
+msgstr "Ενεργοποίηση ειδοποιήσεων"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn off"
 msgstr "Απενεργοποίηση"
@@ -12515,6 +13211,11 @@ msgstr "Απενεργοποίηση"
 msgid "Turn off ZeroTier?"
 msgstr "Απενεργοποίηση του ZeroTier;"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Turn off players"
+msgstr "Απενεργοποίηση παικτών"
+
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn on"
 msgstr "Ενεργοποίηση"
@@ -12635,6 +13336,10 @@ msgstr "Μη διαθέσιμο"
 msgid "Unavailable: {device}"
 msgstr "Μη διαθέσιμο: {device}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Unblock"
+msgstr "Κατάργηση αποκλεισμού"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/system_check.py, line:
 # 106
@@ -12683,6 +13388,11 @@ msgstr ""
 "Ξεκλειδώστε την κλειδοθήκη του συστήματος αν σας ζητηθεί και μετά πατήστε "
 "«Αποθήκευση»."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Unmute"
+msgstr "Κατάργηση σίγασης"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Unnamed device"
 msgstr "Συσκευή χωρίς όνομα"
@@ -12695,6 +13405,10 @@ msgstr "Ασταθής"
 #: src/big_remote_play/ui/host_view.py
 msgid "Unstable network mode"
 msgstr "Λειτουργία για ασταθές δίκτυο"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Until I delete them"
+msgstr "Μέχρι να τα διαγράψω"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid ""
@@ -12790,6 +13504,11 @@ msgstr ""
 "DigitalPlat προσφέρουν δωρεάν δημόσια ονόματα τομέα, ανάλογα με τη "
 "διαθεσιμότητα, τους κανόνες ανανέωσης και τους όρους. Αυτό είναι "
 "προαιρετικό: μια προσβάσιμη δημόσια διεύθυνση IP λειτουργεί και χωρίς τομέα."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Use an invitation"
+msgstr "Χρήση πρόσκλησης"
 
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
@@ -13055,6 +13774,14 @@ msgstr "Εικονικό χειριστήριο"
 msgid "Voice calls"
 msgstr "Φωνητικές κλήσεις"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Voices play on"
+msgstr "Οι φωνές ακούγονται από"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Volume of the voices"
+msgstr "Ένταση των φωνών"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Vulkan (experimental)"
 msgstr "Vulkan (πειραματικό)"
@@ -13112,13 +13839,26 @@ msgstr "Αναμονή εξουσιοδότησης"
 msgid "Waiting for data…"
 msgstr "Αναμονή δεδομένων…"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting for others"
+msgstr "Αναμονή για τους άλλους"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Waiting for the game to open again…"
 msgstr "Αναμονή για να ανοίξει ξανά το παιχνίδι…"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Waiting for the person who keeps the group."
+msgstr "Αναμονή για το άτομο που διατηρεί την ομάδα."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Waiting for the server owner"
 msgstr "Αναμονή για τον κάτοχο του διακομιστή"
+
+#. TRANSLATORS: state of a chat message: the other device is offline, it will be sent later.
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting to be sent"
+msgstr "Αναμένει αποστολή"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Warn when connection quality drops"
@@ -13133,6 +13873,10 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "Washed out on devices without HDR"
 msgstr "Ξεθωριασμένα χρώματα σε συσκευές χωρίς HDR"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Watch"
+msgstr "Παρακολούθηση"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "We are still waiting for DNS"
@@ -13207,6 +13951,10 @@ msgid ""
 msgstr ""
 "Τι χειριστήριο γίνεται σε αυτόν τον υπολογιστή το χειριστήριο της άλλης "
 "συσκευής. Ισχύει από την επόμενη έναρξη της κοινής χρήσης."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "What the others would see"
+msgstr "Τι θα έβλεπαν οι άλλοι"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "What the server recorded, for troubleshooting"
@@ -13334,9 +14082,21 @@ msgstr ""
 "Το αν ο δείκτης εμφανίζεται στην εικόνα εξαρτάται από την καταγραφή οθόνης "
 "που χρησιμοποιεί το Sunshine, η οποία είναι γνωστή μόνο κατά την κοινή χρήση."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Which camera?"
+msgstr "Ποια κάμερα;"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Which computer shows this code?"
 msgstr "Ποιος υπολογιστής εμφανίζει αυτόν τον κωδικό;"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"While Big Remote Play is open, it then waits for your players on your own "
+"networks. No server and no account are used."
+msgstr ""
+"Όσο το Big Remote Play είναι ανοιχτό, περιμένει τους παίκτες σας στα δικά "
+"σας δίκτυα. Δεν χρησιμοποιείται διακομιστής ούτε λογαριασμός."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -13362,6 +14122,15 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "Who is the other computer for?"
 msgstr "Για ποιον είναι ο άλλος υπολογιστής;"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Who may watch"
+msgstr "Ποιοι μπορούν να βλέπουν"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Who to invite"
+msgstr "Ποιον να προσκαλέσετε"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13472,6 +14241,24 @@ msgstr ""
 "οθόνης στις ρυθμίσεις του. Τα κουμπιά σχεδιάζονται στο τηλέφωνο και πολλά "
 "λειτουργούν μαζί."
 
+#: build-aux/i18n/br.com.biglinux.remoteplay.metainfo.xml.in
+msgid ""
+"Write, call and show a window or screen to the people you invited, also "
+"without a game"
+msgstr ""
+"Γράψτε, καλέστε και δείξτε ένα παράθυρο ή μια οθόνη στα άτομα που "
+"προσκαλέσατε, ακόμη και χωρίς παιχνίδι"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Write, call and show each other a window or a screen, also without a game. "
+"Only people you invite can reach you, and nobody controls your computer from "
+"here."
+msgstr ""
+"Γράψτε, καλέστε και δείξτε ο ένας στον άλλον ένα παράθυρο ή μια οθόνη, ακόμη "
+"και χωρίς παιχνίδι. Μόνο όσοι προσκαλείτε μπορούν να επικοινωνήσουν μαζί σας "
+"και κανείς δεν ελέγχει τον υπολογιστή σας από εδώ."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "X11 screen capture"
 msgstr "Καταγραφή οθόνης X11"
@@ -13510,6 +14297,33 @@ msgstr "Χθες"
 msgid "Yesterday at {time}"
 msgstr "Χθες στις {time}"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You"
+msgstr "Εσείς"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "You are no longer in this group"
+msgstr "Δεν είστε πλέον σε αυτή την ομάδα"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"You are no longer in this group. Its messages stay here until you clear them."
+msgstr ""
+"Δεν είστε πλέον σε αυτή την ομάδα. Τα μηνύματά της μένουν εδώ μέχρι να τα "
+"εκκαθαρίσετε."
+
+#. TRANSLATORS: {what} is the window or screen this person shows, {names} who is watching it.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "You are showing: {what}. Watching now: {names}."
+msgstr "Προβάλλετε: {what}. Βλέπουν τώρα: {names}."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You can come back only with a new invitation."
+msgstr "Μπορείτε να επιστρέψετε μόνο με νέα πρόσκληση."
+
 #: src/big_remote_play/ui/input_priority.py
 msgid "You can control the mouse and keyboard again"
 msgstr "Μπορείτε ξανά να ελέγχετε το ποντίκι και το πληκτρολόγιο"
@@ -13520,6 +14334,10 @@ msgid ""
 msgstr ""
 "Μπορείτε να χρησιμοποιήσετε έναν τομέα που ήδη έχετε ή να καταχωρίσετε έναν "
 "σε πάροχο τομέων."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You keep this group: leaving ends it for everyone."
+msgstr "Εσείς διατηρείτε αυτή την ομάδα: αν αποχωρήσετε, τελειώνει για όλους."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13532,6 +14350,10 @@ msgstr ""
 "άδεια ρύθμισης του δρομολογητή και του τείχους προστασίας. Ο τομέας δεν "
 "παρακάμπτει CGNAT ή διπλό NAT. Ρωτήστε τον πάροχο διαδικτύου ή "
 "χρησιμοποιήστε VPN αν αποκλείονται οι εισερχόμενες συνδέσεις."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "You were removed from the call."
+msgstr "Αφαιρεθήκατε από την κλήση."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "You're controlling this PC"
@@ -13612,6 +14434,11 @@ msgid "Your internet provider may block incoming connections."
 msgstr ""
 "Ο πάροχος διαδικτύου σας μπορεί να μπλοκάρει τις εισερχόμενες συνδέσεις."
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Your name for other players"
+msgstr "Το όνομά σας για τους άλλους παίκτες"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your other device is connected"
 msgstr "Η άλλη συσκευή σας είναι συνδεδεμένη"
@@ -13650,6 +14477,18 @@ msgstr "Οι πρόσφατες συνεδρίες σας θα εμφανίζο�
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your router needs one more step"
 msgstr "Ο δρομολογητής σας χρειάζεται ένα ακόμη βήμα"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Your screen is being shown."
+msgstr "Η οθόνη σας προβάλλεται."
+
+#: src/big_remote_play/ui/players_present.py
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"Your screen is no longer shown: the window was closed or the permission "
+"ended."
+msgstr ""
+"Η οθόνη σας δεν προβάλλεται πλέον: το παράθυρο έκλεισε ή η άδεια έληξε."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Your secure connection is turned off"
@@ -13753,6 +14592,10 @@ msgstr "journalctl -u headscale"
 msgctxt "screen"
 msgid "main"
 msgstr "κύρια"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "nobody"
+msgstr "κανείς"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
@@ -13885,6 +14728,14 @@ msgid_plural "{count} games found on this computer."
 msgstr[0] "Βρέθηκε {count} παιχνίδι σε αυτόν τον υπολογιστή."
 msgstr[1] "Βρέθηκαν {count} παιχνίδια σε αυτόν τον υπολογιστή."
 
+#. TRANSLATORS: how many people take part in the call, including this person.
+#: src/big_remote_play/ui/players_words.py
+#, python-brace-format
+msgid "{count} in the call"
+msgid_plural "{count} in the call"
+msgstr[0] "{count} στην κλήση"
+msgstr[1] "{count} στην κλήση"
+
 #. TRANSLATORS: tooltip and accessible text of the exclamation next to Share in the sidebar; {count} is how many checks need attention.
 #: src/big_remote_play/ui/main_window.py
 #, python-brace-format
@@ -13915,12 +14766,26 @@ msgid_plural "{count} more paired devices"
 msgstr[0] "Ακόμα {count} συζευγμένη συσκευή"
 msgstr[1] "Ακόμα {count} συζευγμένες συσκευές"
 
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} new message"
+msgid_plural "{count} new messages"
+msgstr[0] "{count} νέο μήνυμα"
+msgstr[1] "{count} νέα μηνύματα"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{count} online"
 msgid_plural "{count} online"
 msgstr[0] "{count} σε σύνδεση"
 msgstr[1] "{count} σε σύνδεση"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} άτομο"
+msgstr[1] "{count} άτομα"
 
 #: src/big_remote_play/ui/input_priority.py
 #, python-brace-format
@@ -14002,6 +14867,16 @@ msgstr "{name} (μη συνδεδεμένη)"
 msgid "{name} (this computer)"
 msgstr "{name} (αυτός ο υπολογιστής)"
 
+#. TRANSLATORS: {name} is the person's name and {device} their device, as they typed them.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} ({device}) uses your invitation. Accept only if their screen shows "
+"the same digits."
+msgstr ""
+"Χρήση της πρόσκλησής σας από: {name} ({device}). Αποδεχτείτε μόνο αν η οθόνη "
+"του ατόμου δείχνει τα ίδια ψηφία."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "{name} can now play on this computer."
@@ -14030,6 +14905,16 @@ msgstr "Δεν ήταν δυνατή η ενεργοποίηση του {name}."
 #, python-brace-format
 msgid "{name} could not be stopped."
 msgstr "Δεν ήταν δυνατή η απενεργοποίηση του {name}."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} invited you to this group."
+msgstr "Πρόσκληση σε αυτή την ομάδα από: {name}."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} is calling"
+msgstr "Σας καλεί: {name}"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -14065,6 +14950,18 @@ msgstr "Το {name} είναι ανενεργό"
 msgid "{name} is on"
 msgstr "Το {name} είναι ενεργό"
 
+#. TRANSLATORS: only one person of a call shows a screen at a time.
+#: src/big_remote_play/ui/players_present.py
+#, python-brace-format
+msgid "{name} is showing a screen now. Yours takes its place."
+msgstr "Τώρα προβάλλει οθόνη: {name}. Η δική σας θα πάρει τη θέση της."
+
+#. TRANSLATORS: {name} is the person of the call who shows a window or a whole screen.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "{name} is showing their screen"
+msgstr "Προβάλλει την οθόνη: {name}"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{name} is using the Tailscale app now"
@@ -14074,6 +14971,15 @@ msgstr "Το {name} χρησιμοποιεί τώρα την εφαρμογή Ta
 #, python-brace-format
 msgid "{name} is waiting. Type the PIN it shows."
 msgstr "Η συσκευή {name} περιμένει. Πληκτρολογήστε το PIN που εμφανίζει."
+
+#. TRANSLATORS: {name} is the person who made the invitation.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} must accept now. Check together that both screens show these digits:"
+msgstr ""
+"Τώρα πρέπει να αποδεχτεί: {name}. Ελέγξτε μαζί ότι και οι δύο οθόνες "
+"δείχνουν αυτά τα ψηφία:"
 
 #. TRANSLATORS: one line of the text copied for the other person; {provider} is Tailscale, ZeroTier or Headscale.
 #: src/big_remote_play/ui/host_view.py
@@ -14104,6 +15010,7 @@ msgid "{name} stopped waiting."
 msgstr "Το {name} σταμάτησε να περιμένει."
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_page.py
 #, python-brace-format
 msgid "{name} wants to connect"
 msgstr "Το {name} θέλει να συνδεθεί"
