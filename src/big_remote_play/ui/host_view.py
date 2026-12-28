@@ -36,7 +36,7 @@ from big_remote_play.utils.uri import open_path, open_uri
 
 if TYPE_CHECKING:
     from big_remote_play.host.health_checks import Facts
-from .components import action_row, boxed_rows, content_dialog, intro, name_icon_button, physical_size, preferences_dialog, set_row_icon
+from .components import action_row, boxed_rows, content_dialog, intro, name_icon_button, physical_size, players_row, preferences_dialog, set_row_icon
 from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
 
 # Source row order. Saved as the key, so a new source never shifts old choices.
@@ -1382,6 +1382,7 @@ class HostView(Gtk.Box):
         overview_body.append(self.direct_access_group)
         overview_body.append(self.quality_card)
         overview_body.append(self._create_paired_devices_overview())
+        overview_body.append(players_row())
         overview_page = Adw.Clamp(maximum_size=820, tightening_threshold=560)
         overview_page.set_child(overview_body)
         self.view_stack.add_titled_with_icon(overview_page, "overview", _("Overview"), "brp-host-symbolic")

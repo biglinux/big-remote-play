@@ -1,7 +1,7 @@
 """A small, dependency-free QR Code (Model 2) encoder.
 
 Scope is deliberately narrow: byte mode, error-correction level M, versions
-1–10 (up to 213 bytes). That covers what Big Remote Play shows as a QR code —
+1–18 (up to 560 bytes). That covers what Big Remote Play shows as a QR code —
 a ZeroTier Network ID, an invitation link or a server address — without
 adding a runtime dependency. Administrative credentials are never encoded.
 
@@ -25,10 +25,37 @@ _BLOCKS_M = {
     8: (22, [(2, 38), (2, 39)]),
     9: (22, [(3, 36), (2, 37)]),
     10: (26, [(4, 43), (1, 44)]),
+    11: (30, [(1, 50), (4, 51)]),
+    12: (22, [(6, 36), (2, 37)]),
+    13: (22, [(8, 37), (1, 38)]),
+    14: (24, [(4, 40), (5, 41)]),
+    15: (24, [(5, 41), (5, 42)]),
+    16: (28, [(7, 45), (3, 46)]),
+    17: (28, [(10, 46), (1, 47)]),
+    18: (26, [(9, 43), (4, 44)]),
 }
-_ALIGNMENT = {1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50]}
+_ALIGNMENT = {
+    1: [],
+    2: [6, 18],
+    3: [6, 22],
+    4: [6, 26],
+    5: [6, 30],
+    6: [6, 34],
+    7: [6, 22, 38],
+    8: [6, 24, 42],
+    9: [6, 26, 46],
+    10: [6, 28, 50],
+    11: [6, 30, 54],
+    12: [6, 32, 58],
+    13: [6, 34, 62],
+    14: [6, 26, 46, 66],
+    15: [6, 26, 48, 70],
+    16: [6, 26, 50, 74],
+    17: [6, 30, 54, 78],
+    18: [6, 30, 56, 82],
+}
 _FORMAT_LEVEL_M = 0b00
-MAX_VERSION = 10
+MAX_VERSION = 18
 
 
 class QrTooLong(ValueError):

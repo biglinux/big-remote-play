@@ -30,6 +30,7 @@ from .components import icon_tile, name_icon_button, show_split_content, sidebar
 from .guest_view import GuestView
 from .host_view import HostView
 from .network_common import Worker
+from .players_page import PlayersPage
 from .service_status_card import ServiceStatusCard, provider_presentation, streaming_presentation, unknown_presentation
 from .task_activity import Activity, activity_text, connect_activity, network_activity, pill_class, share_activity
 
@@ -100,6 +101,8 @@ NAVIGATION_PAGES = {
     # it. Buttons that perform the action use the same words without context.
     "host": {"name": pgettext("navigation", "Share"), "icon": "brp-host-symbolic", "description": _("Run the game on this PC")},
     "guest": {"name": pgettext("navigation", "Connect"), "icon": "brp-client-symbolic", "description": _("Play from another PC")},
+    # TRANSLATORS: sidebar entry and page: the people this person plays, writes and talks with.
+    "players": {"name": _("Players"), "icon": "brp-players-symbolic", "description": _("Chat, calls and screens with your friends")},
     "vpn_selector": {"name": _("Connect your devices"), "icon": "brp-network-private-symbolic", "description": _("For PCs in different houses")},
 }
 # The tasks whose sidebar entry carries a Running/Stopped state.
@@ -179,11 +182,15 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._install_window_actions()
         self.setup_ui()
+        application = self.get_application()
+        if application is not None:
+            self.players_page.install_actions(application)
         # Reopening must not remove the guide after a task was chosen once.
         self.navigate_to("welcome")
         self._status_timer_id = None
         self.check_system()
         # After the window is up: never on the startup critical path.
+        GLib.idle_add(lambda: self.players_page.start_if_enabled() and False)
         GLib.timeout_add_seconds(3, self._secure_legacy_network_files)
 
         # Connect close signal
@@ -284,7 +291,7 @@ class MainWindow(Adw.ApplicationWindow):
             navigation.pop_to_page(navigation.get_navigation_stack().get_item(0))
         # One adapter failing cleanup must not prevent the other from flushing
         # its pending settings or cancelling in-flight UI operations.
-        for name in ("host_view", "guest_view"):
+        for name in ("players_page", "host_view", "guest_view"):
             view = getattr(self, name, None)
             if view is not None:
                 try:
@@ -477,6 +484,11 @@ class MainWindow(Adw.ApplicationWindow):
                 state.add_css_class(css_class)
             box.append(state)
             self._nav_state_labels[page_id] = state
+        if page_id == "players":
+            self._players_news = Gtk.Label(valign=Gtk.Align.CENTER, visible=False, accessible_role=Gtk.AccessibleRole.PRESENTATION)
+            for css_class in ("caption", "state-pill", "brp-nav-state", "online"):
+                self._players_news.add_css_class(css_class)
+            box.append(self._players_news)
         if page_id == "host":
             # Support → Check this computer still shows a warning or a problem.
             from .support_center import ATTENTION_ICON
@@ -644,6 +656,24 @@ class MainWindow(Adw.ApplicationWindow):
                 description = _("{description}. {state}").format(description=description, state=text)
             row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [description])
 
+    def _refresh_players_news(self) -> None:
+        """Players in the sidebar: a call that is on, or how many messages are new."""
+        count = self.players_page.unread
+        if self.players_page.in_call:
+            text = spoken = _("In a call")
+        else:
+            text = str(count) if count else ""
+            spoken = ngettext("{count} new message", "{count} new messages", count).format(count=count) if count else ""
+        self._players_news.set_label(text)
+        self._players_news.set_visible(bool(text))
+        row = self._players_news.get_ancestor(Gtk.ListBoxRow)
+        if row is not None:
+            description = NAVIGATION_PAGES["players"]["description"]
+            row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("{description}. {state}").format(description=description, state=spoken) if spoken else description])
+
+    def _tell_players_about_games(self) -> None:
+        self.players_page.set_playing(getattr(self.host_view, "_playing_count", 0) > 0 or self.guest_view.is_connected)
+
     def _on_task_state_changed(self, *, from_share: bool = True) -> None:
         """Share or Connect changed state in this window: say so at once, then confirm with a probe."""
         host = getattr(self, "host_view", None)
@@ -652,6 +682,8 @@ class MainWindow(Adw.ApplicationWindow):
             self._service_running["sunshine"] = bool(host.is_hosting)
             self._refresh_service_state("sunshine")
         self._refresh_task_activity()
+        if hasattr(self, "players_page"):
+            self._tell_players_about_games()
         if getattr(self, "_status_timer_id", None) is not None:  # not while the window opens or closes
             self._probe_streaming(list(self._STREAMING_SERVICES))
 
@@ -734,6 +766,13 @@ class MainWindow(Adw.ApplicationWindow):
         self.host_view.add_attention_listener(self._refresh_share_attention)
         # Connect says nothing about Sunshine: keep its probed state.
         self.guest_view.add_state_listener(lambda: self._on_task_state_changed(from_share=False))
+
+        self.players_page = PlayersPage(
+            self.config, open_page=lambda: self.navigate_to("players"), sending_microphone=lambda: self.host_view.is_hosting and self.host_view.audio_microphone_row.get_active()
+        )
+        self.players_page.add_listener(self._refresh_players_news)
+        self.content_stack.add_named(self.players_page, "players")
+        toolbar.add_top_bar(self.players_page.call_bar)
 
         self.vpn_selector_page = self.create_vpn_selector_page()
         self.content_stack.add_named(self.vpn_selector_page, "vpn_selector")
@@ -1279,6 +1318,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _on_active_changed(self, *_args) -> None:
         """Coming back to the window: what was installed meanwhile is seen."""
+        self.players_page.window_active_changed(self.is_active())
         if not self.is_active():
             return
         now = GLib.get_monotonic_time()
@@ -1340,6 +1380,9 @@ class MainWindow(Adw.ApplicationWindow):
             self._on_home_page_changed()
         elif pid == "vpn_selector":
             self._on_network_page_changed()
+        elif pid == "players":
+            self._set_header_title(_("Players"), _("Chat, calls and screens with your friends"))
+        self.players_page.page_shown(pid == "players")
         if self.split_view.get_collapsed():
             show_split_content(self.split_view)
 
@@ -1413,6 +1456,7 @@ class MainWindow(Adw.ApplicationWindow):
         starts and stops made in this window arrive at once through
         ``_on_task_state_changed``. A window in the background probes nothing.
         """
+        self._tell_players_about_games()
         self._network_poll_ticks += 1
         # A window in the background polls nothing; focusing it reads again.
         if self._network_poll_ticks >= 2 and (self.is_active() or not self._network_statuses):

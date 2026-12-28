@@ -69,7 +69,7 @@ def candidate_host(candidate: str) -> str:
     return parts[4] if len(parts) >= 8 and parts[2].lower() == "udp" and parts[6] == "typ" else ""
 
 
-def _make(factory: str, **properties: Any) -> Gst.Element:
+def make_element(factory: str, **properties: Any) -> Gst.Element:
     element = Gst.ElementFactory.make(factory)
     if element is None:
         raise RuntimeError(f"GStreamer has no {factory}")
@@ -201,7 +201,7 @@ class MediaEngine:
         self._post = post
         self._schedule = schedule
         self._local_addresses = local_addresses
-        self._picture_sink = picture_sink or (lambda: _make("gtk4paintablesink"))
+        self._picture_sink = picture_sink or (lambda: make_element("gtk4paintablesink"))
         self._voice_source = voice_source or self._microphone
         self._voice_sink = voice_sink or self._speaker
         self._clock = Gst.SystemClock.obtain()
@@ -234,16 +234,16 @@ class MediaEngine:
         call = Gst.Pipeline.new("call")
         # Silence keeps the mix running while nobody speaks, and is what
         # Sunshine finds first, before any voice.
-        silence = _make("audiotestsrc", is_live=True, wave=4)
-        self._mixer = _make("audiomixer", latency=20 * Gst.MSECOND)
-        mix = _make("capsfilter", caps=Gst.Caps.from_string("audio/x-raw,format=S16LE,rate=48000,channels=2,layout=interleaved"))
-        self._volume = _make("volume", volume=self.voice_volume)
-        elements = [self._mixer, _make("audioconvert"), _make("audioresample"), mix, self._volume]
+        silence = make_element("audiotestsrc", is_live=True, wave=4)
+        self._mixer = make_element("audiomixer", latency=20 * Gst.MSECOND)
+        mix = make_element("capsfilter", caps=Gst.Caps.from_string("audio/x-raw,format=S16LE,rate=48000,channels=2,layout=interleaved"))
+        self._volume = make_element("volume", volume=self.voice_volume)
+        elements = [self._mixer, make_element("audioconvert"), make_element("audioresample"), mix, self._volume]
         if Gst.ElementFactory.find("webrtcechoprobe"):
-            probe = _make("webrtcechoprobe")
+            probe = make_element("webrtcechoprobe")
             probe.set_name(self._probe)
             elements.append(probe)
-        elements += [_make("queue", max_size_time=200 * Gst.MSECOND), self._voice_sink()]
+        elements += [make_element("queue", max_size_time=200 * Gst.MSECOND), self._voice_sink()]
         for element in (silence, *elements):
             call.add(element)
         silence.link_filtered(self._mixer, Gst.Caps.from_string("audio/x-raw,rate=48000,channels=2"))
@@ -300,13 +300,13 @@ class MediaEngine:
             return
         if peer in self._peers:
             self.remove_peer(peer)
-        webrtc = _make("webrtcbin", bundle_policy=GstWebRTC.WebRTCBundlePolicy.MAX_BUNDLE, latency=JITTER_MS)
+        webrtc = make_element("webrtcbin", bundle_policy=GstWebRTC.WebRTCBundlePolicy.MAX_BUNDLE, latency=JITTER_MS)
         holder = Gst.Bin.new(None)
         holder.set_property("message-forward", True)
         holder.add(webrtc)
         inputs = {}
         for kind in KINDS:
-            source = _make("appsrc", caps=_caps(kind, self._sources[kind].ssrc), is_live=True, format=Gst.Format.TIME, max_bytes=2_000_000, leaky_type=2)
+            source = make_element("appsrc", caps=_caps(kind, self._sources[kind].ssrc), is_live=True, format=Gst.Format.TIME, max_bytes=2_000_000, leaky_type=2)
             holder.add(source)
             pad = webrtc.request_pad_simple("sink_%u")
             source.get_static_pad("src").link(pad)
@@ -420,9 +420,16 @@ class MediaEngine:
         payload = caps.get_structure(0).get_value("payload") if caps.get_size() else None
         kind = next((name for name, number in _PAYLOADS.items() if number == payload), None)
         if kind == VOICE and known.mixer_pad is None and self._mixer is not None:
-            meter = _make("level", interval=100 * Gst.MSECOND, post_messages=True)
+            meter = make_element("level", interval=100 * Gst.MSECOND, post_messages=True)
             meter.set_name(f"level-{known.id}")
-            chain = [_make("rtpopusdepay"), _make("opusdec", plc=True, use_inband_fec=True), meter, _make("audioconvert"), _make("audioresample"), _make("queue", max_size_time=200 * Gst.MSECOND)]
+            chain = [
+                make_element("rtpopusdepay"),
+                make_element("opusdec", plc=True, use_inband_fec=True),
+                meter,
+                make_element("audioconvert"),
+                make_element("audioresample"),
+                make_element("queue", max_size_time=200 * Gst.MSECOND),
+            ]
             self._link_chain(known, pad, chain)
             out = Gst.GhostPad.new(None, chain[-1].get_static_pad("src"))
             out.set_active(True)
@@ -432,11 +439,17 @@ class MediaEngine:
         elif kind in (CAMERA, SCREEN):
             sink = self._picture_sink()
             sink.set_property("sync", False)
-            chain = [_make("rtpvp8depay", request_keyframe=True, wait_for_keyframe=True), _make("queue", max_size_buffers=8, leaky=2), _make("vp8dec", threads=2), _make("videoconvert"), sink]
+            chain = [
+                make_element("rtpvp8depay", request_keyframe=True, wait_for_keyframe=True),
+                make_element("queue", max_size_buffers=8, leaky=2),
+                make_element("vp8dec", threads=2),
+                make_element("videoconvert"),
+                sink,
+            ]
             self._link_chain(known, pad, chain)
             self._later(known, self._reports.picture, known.id, kind, sink)
         else:
-            self._link_chain(known, pad, [_make("fakesink", sync=False)])
+            self._link_chain(known, pad, [make_element("fakesink", sync=False)])
 
     @staticmethod
     def _link_chain(known: _Peer, pad: Gst.Pad, chain: list[Gst.Element]) -> None:
@@ -451,13 +464,13 @@ class MediaEngine:
     # What is sent
 
     def _microphone(self) -> Gst.Element:
-        source = _make("pulsesrc", client_name="Big Remote Play", buffer_time=40_000, latency_time=10_000, stream_properties=_stream_properties("Players microphone"))
+        source = make_element("pulsesrc", client_name="Big Remote Play", buffer_time=40_000, latency_time=10_000, stream_properties=_stream_properties("Players microphone"))
         if self.microphone_device:
             source.set_property("device", self.microphone_device)
         return source
 
     def _speaker(self) -> Gst.Element:
-        sink = _make("pulsesink", client_name="Big Remote Play", buffer_time=60_000, latency_time=10_000, stream_properties=_stream_properties("Players voices"))
+        sink = make_element("pulsesink", client_name="Big Remote Play", buffer_time=60_000, latency_time=10_000, stream_properties=_stream_properties("Players voices"))
         sink.set_name("voices")
         if self.speaker_device:
             sink.set_property("device", self.speaker_device)
@@ -470,15 +483,20 @@ class MediaEngine:
             return
         if source.pipeline is not None or self._call is None:
             return
-        meter = _make("level", interval=100 * Gst.MSECOND, post_messages=True)
+        meter = make_element("level", interval=100 * Gst.MSECOND, post_messages=True)
         meter.set_name("level-")
-        chain = [self._voice_source(), _make("audioconvert"), _make("audioresample"), _make("capsfilter", caps=Gst.Caps.from_string("audio/x-raw,format=S16LE,rate=48000,channels=1"))]
+        chain = [
+            self._voice_source(),
+            make_element("audioconvert"),
+            make_element("audioresample"),
+            make_element("capsfilter", caps=Gst.Caps.from_string("audio/x-raw,format=S16LE,rate=48000,channels=1")),
+        ]
         if self.clean_microphone and Gst.ElementFactory.find("webrtcdsp") and Gst.ElementFactory.find("webrtcechoprobe"):
-            chain.append(_make("webrtcdsp", probe=self._probe, noise_suppression_level=2, gain_control=True, voice_detection=False))
+            chain.append(make_element("webrtcdsp", probe=self._probe, noise_suppression_level=2, gain_control=True, voice_detection=False))
         chain += [
             meter,
-            _make("opusenc", bitrate=32_000, frame_size=20, audio_type=2048, dtx=True, inband_fec=True, packet_loss_percentage=5),
-            _make("rtpopuspay", pt=_PAYLOADS[VOICE], ssrc=source.ssrc, seqnum_offset=source.next_sequence, timestamp_offset=0),
+            make_element("opusenc", bitrate=32_000, frame_size=20, audio_type=2048, dtx=True, inband_fec=True, packet_loss_percentage=5),
+            make_element("rtpopuspay", pt=_PAYLOADS[VOICE], ssrc=source.ssrc, seqnum_offset=source.next_sequence, timestamp_offset=0),
         ]
         self._run_source(source, chain)
         self._send_voice_to_everyone()
@@ -537,17 +555,17 @@ class MediaEngine:
             source.pipeline.get_by_name("gate").set_property("drop", not on)
 
     def _picture_chain(self, source: _Source, *capture: Gst.Element) -> list[Gst.Element]:
-        tee = _make("tee", allow_not_linked=True)
+        tee = make_element("tee", allow_not_linked=True)
         tee.set_name("tee")
-        gate = _make("valve", drop=source.kind == SCREEN, drop_mode=1)
+        gate = make_element("valve", drop=source.kind == SCREEN, drop_mode=1)
         gate.set_name("gate")
         # A still screen sends nothing new; a camera that is slow in the dark repeats itself.
-        limit = _make("videorate", drop_only=source.kind == SCREEN, skip_to_first=True)
-        pace = _make("capsfilter")
+        limit = make_element("videorate", drop_only=source.kind == SCREEN, skip_to_first=True)
+        pace = make_element("capsfilter")
         pace.set_name("pace")
-        size = _make("capsfilter")
+        size = make_element("capsfilter")
         size.set_name("size")
-        encoder = _make(
+        encoder = make_element(
             "vp8enc",
             deadline=1,
             cpu_used=10,
@@ -570,14 +588,14 @@ class MediaEngine:
         return [
             *capture,
             tee,
-            _make("queue", max_size_buffers=2, max_size_bytes=0, max_size_time=0, leaky=2),
+            make_element("queue", max_size_buffers=2, max_size_bytes=0, max_size_time=0, leaky=2),
             limit,
             pace,
             gate,
-            _make("videoconvertscale", add_borders=True, n_threads=2),
+            make_element("videoconvertscale", add_borders=True, n_threads=2),
             size,
             encoder,
-            _make("rtpvp8pay", pt=_PAYLOADS[source.kind], ssrc=source.ssrc, mtu=_MTU, picture_id_mode=2, seqnum_offset=source.next_sequence, timestamp_offset=0),
+            make_element("rtpvp8pay", pt=_PAYLOADS[source.kind], ssrc=source.ssrc, mtu=_MTU, picture_id_mode=2, seqnum_offset=source.next_sequence, timestamp_offset=0),
         ]
 
     @staticmethod
@@ -589,7 +607,7 @@ class MediaEngine:
 
     def _run_source(self, source: _Source, chain: list[Gst.Element], preview: Gst.Element | None = None) -> None:
         pipeline = Gst.Pipeline.new(f"source-{source.kind}")
-        out = _make("appsink", emit_signals=True, sync=False, **{"async": False}, buffer_list=True, max_buffers=50, drop=True)
+        out = make_element("appsink", emit_signals=True, sync=False, **{"async": False}, buffer_list=True, max_buffers=50, drop=True)
         out.connect("new-sample", self._on_packets, source)
         for element in (*chain, out):
             pipeline.add(element)
@@ -599,10 +617,10 @@ class MediaEngine:
         if preview is not None:
             preview.set_property("sync", False)
             side = [
-                _make("queue", max_size_buffers=1, max_size_bytes=0, max_size_time=0, leaky=2),
-                _make("videorate", drop_only=True, skip_to_first=True),
-                _make("capsfilter", caps=Gst.Caps.from_string("video/x-raw,framerate=10/1")),
-                _make("videoconvert"),
+                make_element("queue", max_size_buffers=1, max_size_bytes=0, max_size_time=0, leaky=2),
+                make_element("videorate", drop_only=True, skip_to_first=True),
+                make_element("capsfilter", caps=Gst.Caps.from_string("video/x-raw,framerate=10/1")),
+                make_element("videoconvert"),
                 preview,
             ]
             for element in side:
@@ -763,3 +781,18 @@ class MediaEngine:
         if quality is None:
             raise KeyError(kind)
         return quality.steps[quality.step]
+
+
+def list_cameras() -> list[tuple[str, Callable[[], Gst.Element]]]:
+    """The cameras of this computer, each once: (name, what makes its source)."""
+    if not Gst.is_initialized():
+        Gst.init(None)
+    monitor = Gst.DeviceMonitor.new()
+    monitor.add_filter("Video/Source", None)
+    found: dict[str, tuple[str, Callable[[], Gst.Element]]] = {}
+    # PipeWire and V4L2 both list a camera; the first keeps it free for other programs.
+    for device in sorted(monitor.get_devices() or (), key=lambda each: "pipewire" not in type(each).__name__.lower()):
+        name = device.get_display_name()
+        path = (device.get_properties().get_value("api.v4l2.path") if device.get_properties() else None) or name
+        found.setdefault(str(path), (name, lambda device=device: device.create_element(None)))
+    return list(found.values())
