@@ -1,0 +1,315 @@
+"""Messages between players and in groups.
+
+A message counts as delivered once the other device stored it and said so. A
+group is kept by the device that made it: members send to that device, which
+passes messages on to the members it still accepts. Being removed therefore
+takes effect at once, and members never need to know each other's devices.
+"""
+
+from __future__ import annotations
+
+import secrets
+import time
+from collections.abc import Callable
+from dataclasses import replace
+from typing import Any, Protocol
+
+from big_remote_play.players import protocol, store
+from big_remote_play.players.store import ChatMessage, Group, Player, Store
+
+CLOCK_TOLERANCE_MS = 2 * 60 * 1000
+MAX_PER_MINUTE = 120
+
+Message = dict[str, Any]
+
+
+class Post(Protocol):
+    def online(self, device: str) -> bool: ...
+
+    def send(self, device: str, message: Message) -> bool: ...
+
+
+def now_ms() -> int:
+    return time.time_ns() // 1_000_000
+
+
+def _group_message(group: Group) -> Message:
+    return {"t": "group", "id": group.id, "name": group.name, "rev": group.rev, "members": list(group.members)}
+
+
+class Chat:
+    """Conversations of this device. ``changed(conversation)`` and ``arrived(message)`` tell the window."""
+
+    def __init__(
+        self,
+        me: Callable[[], dict[str, str]],
+        kept: Store,
+        post: Post,
+        *,
+        changed: Callable[[str], None],
+        arrived: Callable[[ChatMessage], None],
+        clock: Callable[[], int] = now_ms,
+    ) -> None:
+        self._me = me  # {"id", "name", "device"}
+        self._store = kept
+        self._post = post
+        self._changed = changed
+        self._arrived = arrived
+        self._clock = clock
+        self._recent: dict[str, list[int]] = {}
+        self._invitations: set[tuple[str, str]] = set()  # (group, device) asked since this program started
+
+    @property
+    def my_id(self) -> str:
+        return self._me()["id"]
+
+    def _recipients(self, conversation: str) -> list[str]:
+        group = self._store.group(conversation)
+        if group is None:
+            return [conversation]
+        if group.owner == self.my_id:
+            return [member["id"] for member in group.members if member["id"] != self.my_id]
+        return [group.owner]
+
+    # Sending
+
+    def write(self, conversation: str, text: str, reply_to: str = "") -> ChatMessage | None:
+        """Send ``text``; the message as shown, or ``None`` when there is nothing to send or nobody to send it to."""
+        text = protocol.clean_text(text)
+        group = self._store.group(conversation)
+        player = self._store.player(conversation)
+        if not text or (group is None and (player is None or player.blocked)) or (group is not None and group.state != "joined"):
+            return None
+        recipients = self._recipients(conversation)
+        full = any(self._store.queue_full(device) for device in recipients)
+        state = store.FAILED if full else store.WAITING if recipients else store.DELIVERED
+        now = self._clock()
+        message = self._store.add_message(ChatMessage(0, conversation, secrets.token_hex(16), "", "", text, now, now, reply_to, state), [] if full else recipients)
+        if message is None:
+            return None
+        for device in recipients:
+            self._deliver(device, message)
+        self._changed(conversation)
+        return self._store.message(message.seq)
+
+    def write_again(self, seq: int) -> None:
+        message = self._store.message(seq)
+        if message is None or message.state != store.FAILED or message.author:
+            return
+        recipients = self._recipients(message.conversation)
+        if any(self._store.queue_full(device) for device in recipients):
+            return
+        self._store.retry(seq, recipients)
+        for device in recipients:
+            self._deliver(device, replace(message, state=store.WAITING))
+        self._changed(message.conversation)
+
+    def _deliver(self, device: str, message: ChatMessage) -> None:
+        in_group = message.conversation != device
+        group = self._store.group(message.conversation) if in_group else None
+        wire: Message = {"t": "msg", "id": message.id, "conv": message.conversation if in_group else "direct", "text": message.text, "at": message.at}
+        if message.reply_to:
+            wire["re"] = message.reply_to
+        if group is not None and group.owner == self.my_id:
+            me = self._me()
+            known = {member["id"]: member for member in group.members}.get(message.author, {"device": ""})
+            wire["from"] = {"id": message.author, "name": message.author_name, "device": known["device"]} if message.author else {key: me[key] for key in ("id", "name", "device")}
+        if self._post.send(device, wire) and message.state == store.WAITING and not message.author:
+            self._store.set_state(message.seq, store.SENT)
+
+    def online(self, device: str) -> None:
+        """``device`` is back: groups first, so that it accepts the messages after them."""
+        for group in self._store.groups():
+            if group.owner == self.my_id and any(member["id"] == device for member in group.members):
+                self._post.send(device, _group_message(group))
+            elif group.owner == self.my_id and (group.id, device) in self._invitations:
+                self._post.send(device, {"t": "group.invite", "id": group.id, "name": group.name})
+            elif group.owner == device and group.state == "joining":
+                self._post.send(device, {"t": "group.join", "id": group.id})
+        for message in self._store.queued(device):
+            self._deliver(device, message)
+            self._changed(message.conversation)
+
+    # Receiving
+
+    def said(self, device: str, message: Message) -> None:
+        kind = message["t"]
+        if kind == "msg":
+            self._message(device, message)
+        elif kind == "msg.ok":
+            for item in message["ids"]:
+                self._settled(device, item, store.DELIVERED)
+        elif kind == "msg.no":
+            for conversation in self._settled(device, message["id"], store.FAILED):
+                self._ended(device, conversation)
+        elif kind == "group.invite":
+            self._invited(device, message)
+        elif kind == "group":
+            self._group_changed(device, message)
+        elif kind == "group.gone":
+            self._ended(device, message["id"])
+        elif kind in ("group.join", "group.leave"):
+            self._answered(device, message["id"], joined=kind == "group.join")
+
+    def _ended(self, owner: str, group_id: str) -> None:
+        """``owner`` closed the group or removed this device: what was said stays readable until the person deletes it."""
+        group = self._store.group(group_id)
+        if group is None or group.owner != owner:
+            return
+        if group.state == "invited":
+            self._store.remove_group(group_id)
+        else:
+            self._store.stop_delivery(owner, group_id)
+            self._store.save_group(replace(group, state="ended"))
+        self._changed(group_id)
+
+    def _settled(self, device: str, item: str, state: str) -> list[str]:
+        """The conversations whose messages reached ``state``."""
+        conversations = []
+        for seq in self._store.delivered(device, item):
+            message = self._store.message(seq)
+            if message is None or message.author:
+                continue
+            if state == store.FAILED or not self._store.still_queued(seq):
+                self._store.set_state(seq, state)
+            conversations.append(message.conversation)
+            self._changed(message.conversation)
+        return conversations
+
+    def _too_fast(self, device: str) -> bool:
+        now = self._clock()
+        recent = [at for at in self._recent.get(device, []) if now - at < 60_000]
+        recent.append(now)
+        self._recent[device] = recent[-MAX_PER_MINUTE - 1 :]
+        return len(recent) > MAX_PER_MINUTE
+
+    def _message(self, device: str, message: Message) -> None:
+        player = self._store.player(device)
+        if player is None:
+            return
+        author, name, conversation = device, player.name, device
+        group = None
+        if message["conv"] != "direct":
+            group = self._store.group(message["conv"])
+            allowed = group is not None and group.state == "joined" and (group.owner == device or (group.owner == self.my_id and self._is_member(group, device)))
+            if group is None or not allowed:
+                self._post.send(device, {"t": "msg.no", "id": message["id"], "reason": "not-member"})
+                return
+            conversation = group.id
+            if group.owner == device and "from" in message:
+                author, name = message["from"]["id"], protocol.clean_name(message["from"]["name"])
+        if author == self.my_id:
+            self._post.send(device, {"t": "msg.ok", "ids": [message["id"]]})
+            return
+        if self._too_fast(device):
+            return  # not acknowledged: it comes again later
+        now = self._clock()
+        at = message["at"] if message["at"] <= now + CLOCK_TOLERANCE_MS else now
+        others = [member["id"] for member in group.members if member["id"] not in (self.my_id, author)] if group is not None and group.owner == self.my_id else []
+        text = protocol.clean_text(message["text"])
+        stored = self._store.add_message(ChatMessage(0, conversation, message["id"], author, name, text, at, now, message.get("re", ""), store.UNREAD), others) if text else None
+        self._post.send(device, {"t": "msg.ok", "ids": [message["id"]]})
+        if stored is None:
+            return
+        for other in others:
+            self._deliver(other, stored)
+        self._changed(conversation)
+        self._arrived(stored)
+
+    @staticmethod
+    def _is_member(group: Group, device: str) -> bool:
+        return any(member["id"] == device for member in group.members)
+
+    # Groups
+
+    def create_group(self, name: str) -> Group | None:
+        name = protocol.clean_name(name)
+        if not name:
+            return None
+        me = self._me()
+        group = Group(secrets.token_hex(16), name, me["id"], 1, "joined", ({key: me[key] for key in ("id", "name", "device")},))
+        self._store.save_group(group)
+        self._changed(group.id)
+        return group
+
+    def invite_to_group(self, group_id: str, player: Player) -> bool:
+        """Ask ``player`` to join, now or when it is back; it becomes a member when it accepts."""
+        group = self._store.group(group_id)
+        if group is None or group.owner != self.my_id or player.blocked or self._is_member(group, player.id) or len(group.members) >= protocol.MAX_MEMBERS:
+            return False
+        self._invitations.add((group.id, player.id))
+        self._post.send(player.id, {"t": "group.invite", "id": group.id, "name": group.name})
+        return True
+
+    def _answered(self, device: str, group_id: str, *, joined: bool) -> None:
+        group = self._store.group(group_id)
+        player = self._store.player(device)
+        if group is None or group.owner != self.my_id or player is None:
+            return
+        if joined and not self._is_member(group, device):
+            if (group_id, device) not in self._invitations or len(group.members) >= protocol.MAX_MEMBERS:
+                self._post.send(device, {"t": "group.gone", "id": group_id})
+                return
+            self._change_members(group, (*group.members, {"id": device, "name": player.name, "device": player.device}))
+        elif not joined and self._is_member(group, device):
+            self.remove_member(group_id, device)
+        self._invitations.discard((group_id, device))
+
+    def _change_members(self, group: Group, members: tuple[dict, ...]) -> None:
+        group = replace(group, members=members, rev=group.rev + 1)
+        self._store.save_group(group)
+        for member in members:
+            if member["id"] != self.my_id:
+                self._post.send(member["id"], _group_message(group))
+        self._changed(group.id)
+
+    def remove_member(self, group_id: str, device: str) -> None:
+        group = self._store.group(group_id)
+        if group is None or group.owner != self.my_id or device == self.my_id:
+            return
+        self._store.stop_delivery(device, group_id)
+        self._post.send(device, {"t": "group.gone", "id": group_id})
+        self._change_members(group, tuple(member for member in group.members if member["id"] != device))
+
+    def leave_group(self, group_id: str) -> None:
+        """Leave it, or end it for everyone when this device keeps it."""
+        group = self._store.group(group_id)
+        if group is None:
+            return
+        if group.owner == self.my_id:
+            for member in group.members:
+                if member["id"] != self.my_id:
+                    self._post.send(member["id"], {"t": "group.gone", "id": group_id})
+        elif group.state != "ended":
+            self._post.send(group.owner, {"t": "group.leave", "id": group_id})
+        self._store.remove_group(group_id)
+        self._changed(group_id)
+
+    def _invited(self, device: str, message: Message) -> None:
+        if self._store.group(message["id"]) is None and len(self._store.groups()) < 200:
+            self._store.save_group(Group(message["id"], protocol.clean_name(message["name"]) or "?", device, 0, "invited", ()))
+            self._changed(message["id"])
+
+    def answer_invitation(self, group_id: str, accept: bool) -> None:
+        group = self._store.group(group_id)
+        if group is None or group.state != "invited":
+            return
+        if not accept:
+            self._post.send(group.owner, {"t": "group.leave", "id": group_id})
+            self._store.remove_group(group_id)
+            self._changed(group_id)
+        else:
+            self._post.send(group.owner, {"t": "group.join", "id": group_id})
+            self._store.save_group(replace(group, state="joining"))
+            self._changed(group_id)
+
+    def _group_changed(self, device: str, message: Message) -> None:
+        group = self._store.group(message["id"])
+        if group is None:
+            self._post.send(device, {"t": "group.leave", "id": message["id"]})  # left while that device was away
+            return
+        if group.owner != device or group.state in ("invited", "ended") or message["rev"] <= group.rev:
+            return
+        members = tuple({"id": member["id"], "name": protocol.clean_name(member["name"]) or "?", "device": protocol.clean_name(member["device"])} for member in message["members"])
+        self._store.save_group(Group(group.id, protocol.clean_name(message["name"]) or "?", device, message["rev"], "joined", members))
+        self._changed(group.id)

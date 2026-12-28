@@ -1,0 +1,91 @@
+"""This device's own key, and the TLS contexts made from it.
+
+A device is recognized by its self-signed certificate alone: no name, address
+or private network proves who someone is. The certificate has no useful dates,
+so a wrong clock never locks two friends out.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import ssl
+import subprocess
+from collections.abc import Iterable
+from pathlib import Path
+
+from big_remote_play.players.protocol import device_id
+from big_remote_play.private_network.credentials import KeyringOrFile
+from big_remote_play.utils.secret_store import SecretKey, SecretStore
+
+# The name in every player's certificate: TLS checks a name, and only the key tells devices apart.
+PEER_NAME = "player.big-remote-play.invalid"
+_KEY = SecretKey("players", "device-key", "this-device")
+_PEM = re.compile(r"-----BEGIN (?:EC )?PRIVATE KEY-----.+?-----END (?:EC )?PRIVATE KEY-----\s+-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", re.DOTALL)
+
+
+def _new_pem() -> str:
+    """A P-256 key and its certificate. Only ever printed to this process."""
+    argv = [
+        *("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-noenc", "-sha256"),
+        *("-subj", f"/CN={PEER_NAME}", "-not_before", "20200101000000Z", "-not_after", "21200101000000Z"),
+        *("-keyout", "/dev/stdout", "-out", "/dev/stdout"),
+    ]
+    result = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="ascii", timeout=20, check=True)
+    found = _PEM.search(result.stdout)
+    if found is None:
+        raise RuntimeError("openssl made no key and certificate")
+    return found[0] + "\n"
+
+
+class Identity:
+    """The key pair in memory; :meth:`load` may wait for the keyring, so never on the GTK thread."""
+
+    def __init__(self, pem: str) -> None:
+        self._pem = pem
+        self.certificate = ssl.PEM_cert_to_DER_cert(pem[pem.index("-----BEGIN CERTIFICATE-----") :])
+        self.id = device_id(self.certificate)
+
+    @classmethod
+    def load(cls, folder: Path, keyring: SecretStore | None = None) -> Identity:
+        secrets = KeyringOrFile(keyring or SecretStore(), folder / "secrets.json")
+        pem = secrets.lookup(_KEY)
+        if not pem:
+            pem = _new_pem()
+            secrets.store(_KEY, pem, "Big Remote Play: this device among players")
+        return cls(pem)
+
+    def _present(self, context: ssl.SSLContext) -> None:
+        # OpenSSL reads a key only from a path; this one never reaches a disk.
+        fd = os.memfd_create("brp-player-key", os.MFD_CLOEXEC)
+        try:
+            os.write(fd, self._pem.encode("ascii"))
+            context.load_cert_chain(f"/proc/self/fd/{fd}")
+        finally:
+            os.close(fd)
+
+    def server_context(self, trusted: Iterable[bytes]) -> ssl.SSLContext:
+        """Answer known devices, and strangers without a certificate, who may only redeem an invitation."""
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        self._present(context)
+        context.verify_mode = ssl.CERT_OPTIONAL
+        anchors = "".join(ssl.DER_cert_to_PEM_cert(certificate) for certificate in trusted)
+        if anchors:
+            context.load_verify_locations(cadata=anchors)
+        return context
+
+    def client_context(self, expected: bytes, *, anonymous: bool = False) -> ssl.SSLContext:
+        """Connect only to the device whose certificate is ``expected``, with ``server_hostname`` :data:`PEER_NAME`."""
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.load_verify_locations(cadata=expected)
+        if not anonymous:
+            self._present(context)
+        return context
+
+
+def peer_id(connection: ssl.SSLObject | ssl.SSLSocket | None) -> str:
+    """The device on the other end, or ``""`` when it showed no certificate."""
+    certificate = connection.getpeercert(binary_form=True) if connection is not None else None
+    return device_id(certificate) if certificate else ""

@@ -715,6 +715,11 @@ def is_call_stream(stream: AudioStream) -> bool:
     return any(_simplified(name) in CALL_PROGRAMS for name in names if name)
 
 
+def is_players_call(stream: AudioStream) -> bool:
+    """The voices of this program's own call (``players/media.py``): never part of what is shared."""
+    return stream.properties.get("big-remote-play.players") == "call"
+
+
 def call_program_name(stream: AudioStream) -> str:
     return stream.app or stream.binary or "?"
 
@@ -1492,7 +1497,8 @@ class AudioRoutingSession:
         **Microphone** on, the default microphone's ports are linked into it
         (into the mix only, so this computer never plays its own microphone);
         with **Voice calls** on, call programs are linked like any other
-        program instead of being kept out.
+        program instead of being kept out. The players' own call stays out
+        either way: the people in it already hear each other.
         """
         captures = graph.sunshine_captures()
         origins: dict[str, str] = {}  # capture index -> the output Sunshine chose
@@ -1510,7 +1516,11 @@ class AudioRoutingSession:
         self.capture_origins = {index: origin for index, origin in origins.items() if index in on_mix}
         send_calls = self.send_calls
         send_microphone = self.send_microphone
-        candidates = [] if send_calls else [s for s in graph.playback if is_call_stream(s)]
+
+        def kept_out(stream: AudioStream) -> bool:
+            return is_players_call(stream) or (is_call_stream(stream) and not send_calls)
+
+        candidates = [s for s in graph.playback if kept_out(s)]
         game_only = self.game is not None
         pw = self.manager.pipewire() if origins and (candidates or game_only or send_microphone) else None
         targets = {node for node in (pw.node_named(name) for name in set(origins.values())) if node is not None} if pw is not None else set()
@@ -1562,7 +1572,7 @@ class AudioRoutingSession:
             call = is_call_stream(stream)
             # Only programs themselves: a node others play into, or half of a
             # loopback or filter chain, forwards sound that is linked already.
-            if node is None or (call and not send_calls) or _is_sunshine_process(stream) or pw.is_fed(node) or pw.link_group(node):
+            if node is None or kept_out(stream) or _is_sunshine_process(stream) or pw.is_fed(node) or pw.link_group(node):
                 continue
             # Game Window sends the game wherever it plays (and calls, when
             # chosen); otherwise every program that reaches the recorded

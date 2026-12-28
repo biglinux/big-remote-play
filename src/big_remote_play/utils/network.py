@@ -41,7 +41,7 @@ def _avahi_name(text: str) -> str:
     return "".join(character for character in raw.decode("utf-8", errors="replace") if character.isprintable())
 
 
-def _is_virtual_iface(iface: str) -> bool:
+def is_virtual_interface(iface: str) -> bool:
     """True for container/bridge/loopback interfaces that flood discovery."""
     name = iface.strip().lower()
     return name.startswith(_VIRTUAL_IFACE_PREFIXES)
@@ -186,7 +186,7 @@ class NetworkDiscovery:
 
                 # Skip container/bridge interfaces: the same host is announced
                 # over every veth/docker iface, otherwise flooding the list.
-                if _is_virtual_iface(interface):
+                if is_virtual_interface(interface):
                     continue
 
                 # Names are not globally unique; keep distinct host/port pairs.
@@ -257,7 +257,7 @@ class NetworkDiscovery:
                                 dev_idx = parts.index("dev")
                                 if dev_idx + 1 < len(parts):
                                     dev = parts[dev_idx + 1]
-                                    if not _is_virtual_iface(dev):
+                                    if not is_virtual_interface(dev):
                                         targets.append(f"{ip}%{dev}")
                             except (OSError, ValueError):
                                 pass
