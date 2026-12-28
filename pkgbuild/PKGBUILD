@@ -16,6 +16,14 @@ depends=(
 	'python-gobject'
 	'python-cairo'
 	'libsecret'
+	'openssl'
+	'gstreamer'
+	'gst-plugins-base'
+	'gst-plugins-good'
+	'gst-plugins-bad'
+	'gst-plugin-gtk4'
+	'gst-plugin-pipewire'
+	'libnice'
 	'avahi'
 	'curl'
 	'iproute2'
@@ -38,6 +46,9 @@ makedepends=(
 # command-line tools (avahi, curl, iproute2, iputils, jq, polkit, procps-ng,
 # systemd) are run as programs, which namcap cannot see; util-linux's setsid
 # starts the games added to Sunshine's library.
+# Players: openssl makes this computer's identity; the GStreamer packages and
+# libnice carry the calls. They are loaded at the first call, and without them
+# (another way of installing) messages and the rest of the program still work.
 # Every dependency above is in Arch's own repositories. Sunshine is not (BigLinux
 # carries it; on Arch it comes from the AUR or its upstream package): a computer
 # that only connects never needs it, and Share says what is missing.
@@ -80,12 +91,8 @@ optdepends=(
 	'pipewire: send only the game sound and keep sound here while a device mutes it'
 	'big-keyboard: on-screen controller that takes several fingers from a phone (Touch controls, with the Big Remote Play Controller app; 0.2.4 or newer keeps the phone mouse, as a touchpad, on wlmaker with everything hidden)'
 	'kwin: Game Window private screen (6.8 or newer: pinned to the boot GPU with KWIN_DRM_DEVICES)'
-	'xdg-desktop-portal-kde: Game Window capture on KDE Plasma Wayland'
-	'gst-plugin-pipewire: Game Window sharing on KDE Plasma Wayland'
-	'gst-plugins-base: Game Window sharing on X11 (color conversion)'
-	'gst-plugins-bad-libs: Game Window sharing (private game screen)'
-	'gst-plugins-good: Game Window sharing on X11 and title bar removal'
-	'libx11: Game Window on X11 and Big WindowMaker (game list; keeps the game picture off-screen without a compositor)'
+	'xdg-desktop-portal-kde: Game Window capture, and showing a window or screen to players, on KDE Plasma Wayland'
+	'libx11: Game Window, and showing a window or screen to players, on X11 and Big WindowMaker (keeps the picture off-screen without a compositor)'
 	'libkscreen: match the screen mode and HDR to the connecting device'
 	'xorg-xrandr: list monitors and the main screen on X11'
 	'pciutils: graphics adapter detection'

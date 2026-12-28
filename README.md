@@ -235,7 +235,7 @@ Set `BIGREMOTEPLAY_FROM_GIT=1` to build `ruscher/main` instead of the local chec
 nix run github:biglinux/big-remote-play
 ```
 
-The flake dates each build from its commit (`YY.MM.DD`), like the native package. It does not include GStreamer, so add its plugins to the environment to use Game Window. The PolicyKit helpers and their `/usr` paths are not installed by Nix: on NixOS the actions that need administrator rights (firewall rules, a Headscale server, host input priority) are unavailable.
+The flake dates each build from its commit (`YY.MM.DD`), like the native package. It includes the GStreamer plugins that calls and Game Window use. The PolicyKit helpers and their `/usr` paths are not installed by Nix: on NixOS the actions that need administrator rights (firewall rules, a Headscale server, host input priority) are unavailable.
 
 ### Run from a checkout
 

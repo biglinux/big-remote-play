@@ -107,7 +107,7 @@ modules:
         install -Dm755 build-aux/flatpak/host-tool /app/libexec/host-tools/host-tool
         for tool in tailscale zerotier-cli systemctl pkexec sunshine moonlight-qt \
             moonlight docker docker-compose pacman flatpak ip ping pkill \
-            avahi-browse avahi-resolve-address lspci nvidia-smi kscreen-doctor \
+            avahi-browse avahi-publish-service avahi-resolve-address lspci nvidia-smi kscreen-doctor \
             xrandr pgrep ps ss journalctl upnpc pw-dump pw-link \
             steam lutris heroic; do
             ln -sf host-tool "/app/libexec/host-tools/${tool}"

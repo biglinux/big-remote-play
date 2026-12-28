@@ -20,8 +20,8 @@ NEEDED = {
     "rtpopuspay": "gst-plugins-good",
     "vp8enc": "gst-plugins-good",
     "pulsesrc": "gst-plugins-good",
+    "gtk4paintablesink": "gst-plugin-gtk4",
 }
-PICTURES = {"gtk4paintablesink": "gst-plugin-gtk4"}
 
 
 def missing_packages(elements: dict[str, str], run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> list[str]:
