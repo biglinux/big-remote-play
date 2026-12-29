@@ -17,6 +17,8 @@ from .components import name_icon_button, weakly
 from .players_words import message_state
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from big_remote_play.players.session import Players
 
 PAGE = 60  # messages read at a time
@@ -89,9 +91,11 @@ class Conversation(Gtk.Box):
 
     __gtype_name__ = "BrpConversation"
 
-    def __init__(self, players: Players, conversation: str) -> None:
+    def __init__(self, players: Players, conversation: str, sending: Callable[[], object]) -> None:
+        """``sending`` is called before each attempt: what was said of an earlier one is over."""
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self._players = players
+        self._before_sending = sending
         self.conversation = conversation
         self._messages: list[ChatMessage] = []
         self._told: int | None = None  # the newest message when this was last read
@@ -285,6 +289,7 @@ class Conversation(Gtk.Box):
         text = self._current()
         if not text.strip() or not self._send.get_sensitive():
             return
+        self._before_sending()
         self._stick = True
         self._sending = True
         self._typed()
@@ -302,4 +307,5 @@ class Conversation(Gtk.Box):
         self._typed()
 
     def write_again(self, seq: int) -> None:
+        self._before_sending()
         self._players.write_again(seq)

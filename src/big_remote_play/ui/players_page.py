@@ -295,6 +295,7 @@ class PlayersPage(Adw.Bin, session.Window):
         self._notice.connect("button-clicked", weakly(self._ask_firewall))
         self._told = Adw.Banner(use_markup=False, button_label=_("Close"))
         self._told.connect("button-clicked", lambda banner: banner.set_revealed(False))
+        self._told_no_room = ""  # the conversation that notice is about
         self.panel = CallPanel(self)
 
         self._list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
@@ -440,6 +441,15 @@ class PlayersPage(Adw.Bin, session.Window):
 
     def storage_failed(self) -> None:
         self._tell(_("The conversations could not be read or saved. Check the free disk space."))
+
+    def no_room(self, conversation: str) -> None:
+        # TRANSLATORS: {name} is a person or a group that has been away for a long time. Shown after a message could not be sent.
+        self._tell(_("Not sent: too many messages already wait for {name}. Try again after some are delivered.").format(name=conversation_name(self._overview, conversation)))
+        self._told_no_room = conversation
+
+    def _no_room_over(self, conversation: str) -> None:
+        if self._told_no_room == conversation:
+            self._told.set_revealed(False)
 
     def pair_asked(self, request: PairRequest, code: str) -> None:
         dialog = dialogs.pair_request_dialog(request.name, request.device, code, lambda accept: self.players.answer_pair(request.id, accept))
@@ -597,7 +607,7 @@ class PlayersPage(Adw.Bin, session.Window):
             return
         widget = self._conversations.get(conversation)
         if widget is None:
-            widget = self._conversations[conversation] = Conversation(self.players, conversation)
+            widget = self._conversations[conversation] = Conversation(self.players, conversation, weakly(self._no_room_over, conversation))
             self._messages.add_named(widget, conversation)
         self._current = conversation
         self._messages.set_visible_child(widget)
@@ -881,6 +891,7 @@ class PlayersPage(Adw.Bin, session.Window):
             self._notified.add(_ATTENTION_NOTICE)
 
     def _tell(self, text: str) -> None:
+        self._told_no_room = ""
         self._told.set_title(text)
         self._told.set_revealed(True)
         self.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
