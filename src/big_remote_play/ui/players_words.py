@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from big_remote_play.players.calls import CallView
 from big_remote_play.players.session import Overview, PlayerView
-from big_remote_play.players.store import DELIVERED, FAILED, PARTLY, SENT, WAITING, ChatMessage
+from big_remote_play.players.store import DELIVERED, FAILED, MISSED, PARTLY, SENT, WAITING, ChatMessage
 from big_remote_play.utils.i18n import _, ngettext
 
 
@@ -40,6 +40,7 @@ def message_state(message: ChatMessage) -> str:
         # TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
         SENT: _("Sent"),
         PARTLY: _("Sent"),
+        MISSED: _("Sent"),
         # TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
         DELIVERED: _("Delivered"),
         FAILED: _("Not sent"),

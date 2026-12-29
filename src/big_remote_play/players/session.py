@@ -311,6 +311,7 @@ class Players:
         self._chat = Chat(self._me, self._store, self._link, changed=self._conversation_changed, arrived=lambda message: self._to_window(self._window.message_arrived, message))
         self._host = CallHost(self._from_host, self._loop.call_later)
         self._client = CallClient(identity.id, protocol.RANK_DESKTOP, self._to_host, self._media, self._loop.call_later, self._call_changed)
+        self._chat.end_groups_without_me()
         for player in self._store.players():
             if not player.blocked:
                 self._link.trust(Contact(player.id, player.certificate, player.addresses))
@@ -584,9 +585,10 @@ class Players:
             self._from_host(device, {"t": "call.end", "call": message["call"], "reason": "unknown"})
             return
         going_on = self._host.group_call(group.id)
-        if going_on:
-            if not self._host.enter(going_on, self._callee(device)):
-                self._from_host(device, {"t": "call.end", "call": message["call"], "reason": "full"})
+        if going_on and self._host.enter(going_on, self._callee(device)):
+            return
+        if self._host.hosts(going_on):
+            self._from_host(device, {"t": "call.end", "call": message["call"], "reason": "full"})
             return
         others = [each for each in members if each != device and (each == self._id and not self._missing or self._can_call(each))]
         self._host.start(message["call"], self._callee(device), [self._callee(each) for each in others], group=group.id, video=message["video"])
@@ -703,6 +705,8 @@ class Players:
                 message = self._chat.write(conversation, text, reply_to)
             finally:
                 self._to_window(kept, message is not None)
+            if message is not None:
+                self._chat.send(message)
 
         if not self._do(send):
             self._to_window(kept, False)
@@ -782,8 +786,8 @@ class Players:
             self._client.leave()
             self._client.decline()
         for group in self._store.groups():
-            if group.owner == self._id and any(member["id"] == device for member in group.members):
-                self._chat.remove_member(group.id, device)
+            if group.owner == self._id:
+                self._chat.shut_out(group.id, device)
         self._chat.stop_delivery(device)
         self._link.distrust(device)
         self._refresh()

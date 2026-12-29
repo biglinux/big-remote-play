@@ -2,12 +2,14 @@
 
 import json
 import socket
+import sqlite3
 import ssl
 import time
 
 import pytest
 
 from big_remote_play.players import calls, protocol, session, store
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
 from players_lab import Device, FakeMedia, befriend, invitation, until
 
 
@@ -232,6 +234,70 @@ def test_a_removed_member_can_be_invited_again(group):
     assert caio.texts(party) == ["before"], "what was said while in the group stays"
 
 
+def test_a_member_removed_while_away_is_invited_again(group):
+    ana, _bia, caio, party = group
+    caio.stop()
+    until(lambda: not ana.online(caio))
+    ana.players.remove_from_group(party, caio.id)
+    ana.players.invite_to_group(party, [caio.id])
+    caio.start()
+    until(lambda: caio.players.overview.group(party).state == "invited", 15)
+    caio.players.answer_group(party, True)
+    until(lambda: caio.players.overview.group(party).state == "joined")
+    ana.players.write(party, "welcome back")
+    until(lambda: caio.arrived)
+
+
+def test_blocking_withdraws_an_invitation_to_a_group(pair):
+    ana, bia = pair
+    ana.players.create_group("Friday", [bia.id])
+    until(lambda: bia.players.overview.groups)
+    party = bia.players.overview.groups[0].id
+    ana.players.block(bia.id, True)
+    bia.players.answer_group(party, True)
+    ana.players.block(bia.id, False)
+    until(lambda: bia.players.overview.group(party) is None, 20)
+    assert [member["id"] for member in ana.players.overview.group(party).members] == [ana.id]
+
+
+def test_starting_over_ends_the_groups_of_the_old_key(group):
+    ana, _bia, _caio, party = group
+    ana.players.write(party, "before")
+    ana.stop()
+    keyring = SecretStore(InMemorySecretBackend())
+    ana.players._make_keyring = lambda **_: keyring
+    ana.players.start()
+    until(lambda: ana.players.overview.error == session.KEY_MISSING)
+    until(lambda: not ana.players.running)
+    ana.players.start_over()
+    until(lambda: ana.players.overview.state == "on", 30)
+    assert ana.players.overview.group(party).state == "ended"
+    assert ana.texts(party) == ["before"]
+    kept = []
+    ana.players.write(party, "anyone?", kept=kept.append)
+    until(lambda: kept)
+    assert kept == [False]
+
+
+def test_nothing_is_written_to_a_group_whose_keeper_is_blocked(group):
+    ana, bia, _caio, party = group
+    bia.players.block(ana.id, True)
+    until(lambda: bia.players.overview.player(ana.id).player.blocked)
+    kept = []
+    bia.players.write(party, "anyone?", kept=kept.append)
+    until(lambda: kept)
+    assert kept == [False]
+
+
+def test_a_stored_message_is_never_said_to_be_lost(pair, monkeypatch):
+    ana, bia = pair
+    kept = []
+    monkeypatch.setattr(ana.players._store, "set_state", lambda *_: (_ for _ in ()).throw(sqlite3.OperationalError("disk full")))
+    ana.players.write(bia.id, "once", kept=kept.append)
+    until(lambda: kept)
+    assert kept == [True]
+
+
 def test_an_invitation_to_a_group_outlives_a_restart(pair):
     ana, bia = pair
     ana.players.create_group("Friday", [bia.id])
@@ -252,7 +318,7 @@ def test_a_member_away_for_too_long_does_not_silence_the_group(group, monkeypatc
         ana.players.write(party, f"ana {number}")
         bia.players.write(party, f"bia {number}")
         until(lambda number=number: len(bia.arrived) == len(ana.arrived) == number + 1)
-    until(lambda: [message.state for message in ana.messages(party) if not message.author][-1] == "delivered")
+    until(lambda: len([message for message in ana.messages(party) if message.state == "missed"]) == 2)
     caio.start()
     until(lambda: len(caio.arrived) == 2, 15)
 
@@ -399,10 +465,23 @@ def test_a_member_whose_program_restarted_enters_the_call_again(group):
         each.players.accept_call()
     until(lambda: len(ana.call.members) == 2 and all(member.joined for member in ana.call.members))
     going_on = ana.call.call
-    ana.players._loop.call_soon_threadsafe(bia.players._loop.call_soon_threadsafe, bia.players._client._finish, "lost")
+    bia.players._loop.call_soon_threadsafe(bia.players._client._finish, "lost")
     until(lambda: bia.call.state == "idle")
     bia.players.call_group(party)
     until(lambda: bia.call.state == "active" and bia.call.call == going_on)
+
+
+def test_a_lost_starter_starts_the_group_call_anew(group):
+    ana, bia, caio, party = group
+    bia.players.call_group(party)
+    until(lambda: ana.call.state == caio.call.state == "ringing")
+    first = ana.call.call
+    bia.players._loop.call_soon_threadsafe(bia.players._client._finish, "lost")
+    until(lambda: bia.call.state == "idle")
+    bia.players.call_group(party)
+    until(lambda: ana.call.state == caio.call.state == "ringing" and ana.call.call == caio.call.call != first)
+    ana.players.accept_call()
+    until(lambda: ana.call.state == bia.call.state == "active")
 
 
 def test_a_silent_connection_is_reported_and_tried_again(pair, monkeypatch):

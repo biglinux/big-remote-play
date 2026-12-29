@@ -364,6 +364,7 @@ def settings_dialog(page: PlayersPage) -> Adw.PreferencesDialog:
 
     end = Adw.PreferencesGroup()
     dialog = preferences_dialog(_("Players"), [you, told, call_group(page), history, end], height=640)
+    dialog.connect("closed", lambda _dialog: page.players.keep_days_changed())  # not at each choice: a wrong one would delete messages
     end.add(_button_row(_("Turn off players"), lambda: (dialog.close(), page.turn_off()), destructive=True))
     return dialog
 

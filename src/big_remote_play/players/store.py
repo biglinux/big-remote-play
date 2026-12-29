@@ -19,6 +19,7 @@ SCHEMA = 1
 MAX_QUEUED = 500  # messages waiting for one device
 WAITING, SENT, DELIVERED, FAILED = "waiting", "sent", "delivered", "failed"
 PARTLY = "partly"  # some people of the group have it, others still wait
+MISSED = "missed"  # sent, but somebody of the group had no room left in the queue
 UNREAD, SEEN = "unread", "seen"
 
 _TABLES = """
@@ -224,12 +225,13 @@ class Store:
         self._db.executemany("DELETE FROM outbox WHERE device=? AND seq=?", [(device, seq) for (seq,) in rows])
         return [seq for (seq,) in rows]
 
-    def still_queued(self, seq: int) -> bool:
-        return self._db.execute("SELECT 1 FROM outbox WHERE seq=? LIMIT 1", (seq,)).fetchone() is not None
+    def still_queued(self, seq: int, device: str | None = None) -> bool:
+        """Whether ``device``, or anybody, still has to get the message."""
+        return self._db.execute("SELECT 1 FROM outbox WHERE seq=? AND (? IS NULL OR device=?) LIMIT 1", (seq, device, device)).fetchone() is not None
 
-    def retry(self, seq: int, recipients: Iterable[str]) -> None:
-        self._db.executemany("INSERT OR IGNORE INTO outbox VALUES(?,?)", [(device, seq) for device in recipients])
-        self.set_state(seq, WAITING)
+    def retry(self, message: ChatMessage, recipients: Iterable[str]) -> None:
+        self._db.executemany("INSERT OR IGNORE INTO outbox VALUES(?,?)", [(device, message.seq) for device in recipients])
+        self.set_state(message.seq, message.state)
 
     def stop_delivery(self, device: str, conversation: str | None = None) -> list[int]:
         """No longer authorized: nothing more leaves for ``device`` (in ``conversation``). The messages it will not get."""

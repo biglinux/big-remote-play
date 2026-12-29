@@ -35,6 +35,7 @@ class _MessageRow(Gtk.ListBoxRow):
     def __init__(self, conversation: Conversation, message: ChatMessage, quoted: ChatMessage | None, author: bool) -> None:
         super().__init__(selectable=False, activatable=False)
         self.message = message
+        self.shown_for = (author, conversation.can_write)
         mine = not message.author
         day, clock = local_time(message.at)
         bubble = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, halign=Gtk.Align.END if mine else Gtk.Align.START)
@@ -64,7 +65,7 @@ class _MessageRow(Gtk.ListBoxRow):
             told.add_css_class("caption")
             told.add_css_class("error" if message.state == FAILED else "dim-label")
             foot.append(told)
-        if message.state == FAILED:
+        if message.state == FAILED and conversation.can_write:
             again = Gtk.Button(label=_("Try again"))
             again.add_css_class("flat")
             again.connect("clicked", weakly(conversation.write_again, message.seq))
@@ -95,6 +96,7 @@ class Conversation(Gtk.Box):
         self._told: int | None = None  # the newest message when this was last read
         self._limit = PAGE
         self._names = False
+        self.can_write = True
         self._reply: ChatMessage | None = None
         self._stick = True
         self._sending = False
@@ -160,8 +162,8 @@ class Conversation(Gtk.Box):
 
     def show_state(self, *, group: bool, closed: str) -> None:
         """``closed`` says why nothing can be written here, or is empty."""
-        if group != self._names:
-            self._names = group
+        if (group, not closed) != (self._names, self.can_write):
+            self._names, self.can_write = group, not closed
             self._fill()
         self._line.set_visible(not closed)
         self._closed_note.set_visible(bool(closed))
@@ -197,7 +199,7 @@ class Conversation(Gtk.Box):
         while child is not None:
             following = child.get_next_sibling()
             if isinstance(child, _MessageRow):
-                if wanted.get(child.message.seq) == child.message and getattr(child, "names", False) == self._names:
+                if wanted.get(child.message.seq) == child.message and child.shown_for == (self._names, self.can_write):
                     rows[child.message.seq] = child
                 else:
                     self._list.remove(child)
@@ -205,7 +207,6 @@ class Conversation(Gtk.Box):
         for index, message in enumerate(self._messages):
             if message.seq not in rows:
                 row = _MessageRow(self, message, by_id.get(message.reply_to), self._names)
-                row.names = self._names
                 self._list.insert(row, index)
         self._list.invalidate_headers()
 

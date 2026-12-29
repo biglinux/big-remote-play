@@ -109,10 +109,15 @@ class CallHost:
         return rang
 
     def enter(self, call: str, callee: Callee) -> bool:
-        """Let ``callee`` in at its own wish. It takes part in no call now: a place it still has is from before it was lost."""
+        """Let ``callee`` in at its own wish. It takes part in no call now: a place it still has is from before it was lost.
+
+        A call that nobody else had joined ends here, for a new one.
+        """
         hosted = self._calls.get(call)
         if hosted is not None and callee.id in hosted.members:
             self._remove(hosted, hosted.members[callee.id], "", settle=False)
+            if not hosted.joined():
+                self._end(hosted, "ended")
         return self.add(call, callee)
 
     def hosts(self, call: str) -> bool:

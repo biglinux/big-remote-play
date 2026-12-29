@@ -135,9 +135,7 @@ class PlayersPage(Adw.Bin, session.Window):
             self._volume_timer = GLib.timeout_add(500, self._save_volume, value)
             return
         self._config.set("players", {**self.settings(), key: value})
-        if key == "keep_days":
-            self.players.keep_days_changed()
-        elif key in ("name", "discoverable"):
+        if key in ("name", "discoverable"):
             self.players.profile_changed()
         elif key in ("microphone", "speaker"):
             self._use_devices()
@@ -196,7 +194,7 @@ class PlayersPage(Adw.Bin, session.Window):
         dialogs.confirm(
             self,
             _("Start over?"),
-            _("This computer will be new to your friends: they need an invitation again. Your messages stay here."),
+            _("This computer will be new to your friends: they need an invitation again, and your groups end. Your messages stay here."),
             _("Start over"),
             self.players.start_over,
         )
@@ -632,6 +630,8 @@ class PlayersPage(Adw.Bin, session.Window):
                 "ended": _("You are no longer in this group. Its messages stay here until you clear them."),
             }.get(group.state, "")
             keeper = overview.player(group.owner)
+            if keeper is not None and keeper.player.blocked:
+                closed = _("You blocked {name}, who keeps this group. Nothing can be sent or received.").format(name=keeper.player.name)
             can_call = group.state == "joined" and (group.owner == overview.my_id or (keeper is not None and keeper.online))
         ready = "voice" in overview.abilities and can_call and self._call.state == "idle"
         for button in (self._voice, self._video):

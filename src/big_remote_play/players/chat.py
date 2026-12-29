@@ -73,7 +73,8 @@ class Chat:
     def _may_write(self, conversation: str) -> bool:
         group = self._store.group(conversation)
         if group is not None:
-            return group.state == "joined"
+            keeper = self._store.player(group.owner)
+            return group.state == "joined" and (keeper is None or not keeper.blocked)
         player = self._store.player(conversation)
         return player is not None and not player.blocked
 
@@ -84,32 +85,40 @@ class Chat:
     # Sending
 
     def write(self, conversation: str, text: str, reply_to: str = "") -> ChatMessage | None:
-        """Send ``text``; the message as shown, or ``None`` when there is nothing to send or nobody to send it to."""
+        """Store ``text`` for :meth:`send`; ``None`` when there is nothing to send or nobody to send it to."""
         text = protocol.clean_text(text)
         if not text or not self._may_write(conversation):
             return None
         wanted = self._recipients(conversation)
         recipients = self._with_room(wanted)
-        state = store.WAITING if recipients else store.FAILED if wanted else store.DELIVERED
+        if len(recipients) == len(wanted):
+            state = store.WAITING if wanted else store.DELIVERED
+        else:
+            state = store.MISSED if recipients else store.FAILED
         now = self._clock()
-        message = self._store.add_message(ChatMessage(0, conversation, secrets.token_hex(16), "", "", text, now, now, reply_to, state), recipients)
-        if message is None:
-            return None
-        for device in recipients:
-            self._deliver_in_turn(device, message)
-        self._changed(conversation)
-        return self._store.message(message.seq)
+        return self._store.add_message(ChatMessage(0, conversation, secrets.token_hex(16), "", "", text, now, now, reply_to, state), recipients)
+
+    def send(self, message: ChatMessage) -> None:
+        """Let a message just written leave; what fails here leaves with the queue."""
+        try:
+            for device in self._recipients(message.conversation):
+                if self._store.still_queued(message.seq, device):
+                    self._deliver_in_turn(device, message)
+        finally:
+            self._changed(message.conversation)
 
     def write_again(self, seq: int) -> None:
         message = self._store.message(seq)
         if message is None or message.state != store.FAILED or message.author or not self._may_write(message.conversation):
             return
-        recipients = self._with_room(self._recipients(message.conversation))
+        wanted = self._recipients(message.conversation)
+        recipients = self._with_room(wanted)
         if not recipients:
             return
-        self._store.retry(seq, recipients)
+        message = replace(message, state=store.WAITING if len(recipients) == len(wanted) else store.MISSED)
+        self._store.retry(message, recipients)
         for device in recipients:
-            self._deliver(device, replace(message, state=store.WAITING))
+            self._deliver(device, message)
         self._changed(message.conversation)
 
     def _deliver_in_turn(self, device: str, message: ChatMessage) -> None:
@@ -129,6 +138,15 @@ class Chat:
             wire["from"] = {"id": message.author, "name": message.author_name, "device": known["device"]} if message.author else {key: me[key] for key in ("id", "name", "device")}
         if self._post.send(device, wire) and message.state == store.WAITING and not message.author:
             self._store.set_state(message.seq, store.SENT)
+
+    def end_groups_without_me(self) -> None:
+        """A device that started over is in none of the groups of its old key: nothing written there would arrive."""
+        for group in self._store.groups():
+            if group.state == "joined" and not self._is_member(group, self.my_id):
+                for member in group.members:
+                    self.stop_delivery(member["id"], group.id)
+                self.stop_delivery(group.owner, group.id)
+                self._turned_away(group)
 
     def online(self, device: str) -> None:
         """``device`` is back: groups first, so that it accepts the messages after them."""
@@ -203,7 +221,9 @@ class Chat:
             if message is None or message.author:
                 continue
             reached = stored or message.state == store.PARTLY
-            if not self._store.still_queued(seq):
+            if message.state == store.MISSED:
+                pass  # whoever had no room for it will never get it
+            elif not self._store.still_queued(seq):
                 self._store.set_state(seq, store.DELIVERED if reached else store.FAILED)
             elif reached:
                 self._store.set_state(seq, store.PARTLY)
@@ -303,6 +323,13 @@ class Chat:
         self._post.send(device, {"t": "group.gone", "id": group_id})
         self._change_members(group, tuple(member for member in group.members if member["id"] != device))
 
+    def shut_out(self, group_id: str, device: str) -> None:
+        """Neither a member nor invited any more."""
+        self._store.end_invitation(group_id, device)
+        group = self._store.group(group_id)
+        if group is not None and self._is_member(group, device):
+            self.remove_member(group_id, device)
+
     def leave_group(self, group_id: str) -> None:
         """Leave it, or end it for everyone when this device keeps it."""
         group = self._store.group(group_id)
@@ -321,7 +348,8 @@ class Chat:
         name, group = protocol.clean_name(message["name"]) or "?", self._store.group(message["id"])
         if group is None and len(self._store.groups()) < 200:
             group = Group(message["id"], name, device, 0, "invited", ())
-        elif group is not None and group.owner == device and group.state == "ended":
+        elif group is not None and group.owner == device and group.state in ("ended", "joined"):
+            self.stop_delivery(device, group.id)  # still "joined": removed while this device was away
             group = replace(group, name=name, rev=0, state="invited")
         else:
             return

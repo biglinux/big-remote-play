@@ -246,6 +246,20 @@ def test_a_message_that_could_not_be_stored_stays_in_the_field(bench, monkeypatc
     wait_for(lambda: field.get_buffer().props.text == " next")
 
 
+def test_a_message_can_be_tried_again_only_where_it_can_be_written(bench):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    ana.stop()
+    wait_for(lambda: not bench.page._overview.player(ana.id).online)
+    bench.page.open_conversation(ana.id)
+    bench.page.players.write(ana.id, "hello?")
+    bench.page.players.block(ana.id, True)
+    wait_for(lambda: any(label.get_label() == "Not sent" for label in widgets(bench.page, Gtk.Label)))
+    wait_for(lambda: bench.button("Try again") is None)
+    bench.page.players.block(ana.id, False)
+    wait_for(lambda: bench.button("Try again"))
+
+
 def test_a_call_that_was_given_up_is_told_as_missed(bench):
     bench.turn_on()
     ana = bench.friend("Ana")
