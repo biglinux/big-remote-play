@@ -130,7 +130,7 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 Friends recognize a computer by a key kept in the desktop's keyring. KDE Plasma and GNOME each have their own, so a session of the other desktop does not find it. Big Remote Play never replaces the key by itself, because every friend would be lost.
 
 - Open the desktop session where you turned **Players** on: everything is there as before.
-- If that keyring no longer exists, choose **Start over**. The messages stay on the computer, and each friend needs a new invitation.
+- If that keyring no longer exists, choose **Start over**. The messages stay on the computer, each friend needs a new invitation, and the groups you were in end: create them again.
 
 ## Players: a call has no sound, camera or screen
 

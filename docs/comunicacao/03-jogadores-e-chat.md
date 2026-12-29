@@ -15,7 +15,7 @@
 | Estado | O que garante |
 |---|---|
 | Aguardando envio | está na fila deste aparelho |
-| Enviada | saiu deste aparelho; ainda sem confirmação, ou só parte do grupo a guardou |
+| Enviada | saiu deste aparelho; ainda sem confirmação, ou nem todos do grupo a receberam |
 | Entregue | o aparelho da pessoa guardou; não quer dizer que ela leu |
 | Não enviada | a pessoa foi removida ou bloqueada, ou a fila encheu; dá para enviar de novo |
 
@@ -36,6 +36,8 @@ só para quem mantém o grupo quer dizer que todos a receberam.
 
 Até 16 pessoas. Quem cria convida; cada um aceita entrar. O convite espera quem está
 ausente, também depois de reiniciar, e quem saiu pode ser convidado de novo.
+Bloquear alguém encerra o que depende dessa pessoa: ela sai dos grupos deste aparelho,
+com convite pendente ou não, e nada é escrito nos grupos que ela mantém.
 Numa conversa de grupo os membros não ficam conhecidos entre si para conversas
 individuais: para isso, um convite próprio.
 

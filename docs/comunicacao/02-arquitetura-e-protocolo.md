@@ -44,7 +44,8 @@ primeira chamada.
 - No Linux, `device-id` guarda o identificador público. Se o chaveiro da sessão não
   tiver a chave dele, como em outra área de trabalho, Jogadores não liga nem cria
   outra chave por conta própria: os amigos seriam perdidos. A página explica e
-  oferece **Recomeçar**.
+  oferece **Recomeçar**, que encerra os grupos da chave antiga. Um chaveiro que
+  continua trancado é outro caso: a página pede para destrancá-lo.
 - Nome, endereço e estar na mesma rede ou VPN não provam nada: só vale o certificado
   aceito antes. Duas pessoas com o mesmo apelido são distinguidas pelo nome do
   aparelho e pelos **Dígitos de segurança**.
