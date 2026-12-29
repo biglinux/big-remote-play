@@ -111,6 +111,13 @@ def test_a_screen_given_for_a_window_is_refused(portal):
     assert picture._fd == -1
 
 
+def test_a_virtual_screen_answers_a_screen(portal):
+    portal.gives = 4  # VIRTUAL in the ScreenCast portal's SourceType
+    picture, told = choose(capture.MONITOR)
+    assert told == ["ready"]
+    picture.close()
+
+
 def test_giving_up_ends_the_permission(portal):
     picture, told = choose(capture.WINDOW)
     picture.close()

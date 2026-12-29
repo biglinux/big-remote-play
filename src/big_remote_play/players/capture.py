@@ -24,6 +24,8 @@ from big_remote_play.host import x11_windows
 _log = logging.getLogger("big-remoteplay")
 
 MONITOR, WINDOW = 1, 2
+# What the person may answer in the desktop's dialog: a virtual screen (4) shows no more than the screen asked for.
+_ANSWERS = {MONITOR: (MONITOR, 4), WINDOW: (WINDOW,)}
 _CURSOR_EMBEDDED = 2
 _BUS, _PATH = "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop"
 _SCREENCAST = "org.freedesktop.portal.ScreenCast"
@@ -94,7 +96,7 @@ class PortalPicture:
 
     def _started(self, results: dict) -> None:
         streams = results.get("streams") or []
-        if len(streams) != 1 or int(dict(streams[0][1]).get("source_type", self._kind)) != self._kind:
+        if len(streams) != 1 or int(dict(streams[0][1]).get("source_type", self._kind)) not in _ANSWERS[self._kind]:
             self._fail("unavailable", "the desktop shared something else")
             return
         self._node = int(streams[0][0])
