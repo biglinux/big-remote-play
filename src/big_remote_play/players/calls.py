@@ -505,6 +505,7 @@ class CallClient:
         presenting = presenter == self._me
         if self.view.presenting and not presenting:
             self._media.stop_screen()
+            self._asked.clear()
         self._show(
             members=tuple(
                 CallMember(

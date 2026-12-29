@@ -384,6 +384,23 @@ def test_one_person_presents_at_a_time(in_call):
     assert bia.call.presenting and bia.media.screen
 
 
+def test_a_screen_shown_again_is_chosen_again(in_call):
+    ana, bia = in_call
+    ana.players.open_screen(list)
+    ana.players.present(None)
+    until(lambda: bia.call.presenter == ana.id)
+    bia.players.watch(True)
+    until(lambda: ana.media.viewers == {bia.id})
+    bia.players.open_screen(list)
+    bia.players.present(None)
+    until(lambda: bia.call.presenting and ana.call.presenter == bia.id)
+    ana.players.open_screen(list)
+    ana.players.present(None)
+    until(lambda: ana.call.presenting and bia.call.presenter == ana.id)
+    assert not bia.call.watching
+    assert ana.call.viewers == () and ana.media.viewers == frozenset()
+
+
 def test_a_capture_that_ends_by_itself_stops_presenting(in_call):
     ana, bia = in_call
     ana.players.open_screen(list)
