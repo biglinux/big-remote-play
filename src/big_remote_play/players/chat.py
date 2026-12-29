@@ -28,6 +28,8 @@ class Post(Protocol):
 
     def send(self, device: str, message: Message) -> bool: ...
 
+    def mark(self, device: str, mark: str) -> None: ...
+
 
 def now_ms() -> int:
     return time.time_ns() // 1_000_000
@@ -38,7 +40,7 @@ def _group_message(group: Group) -> Message:
 
 
 class Chat:
-    """Conversations of this device. ``changed(conversation)`` and ``arrived(message)`` tell the window."""
+    """Conversations of this device. ``changed(conversation)``, ``arrived(message)`` and ``no_room(conversation)`` tell the window."""
 
     def __init__(
         self,
@@ -48,6 +50,7 @@ class Chat:
         *,
         changed: Callable[[str], None],
         arrived: Callable[[ChatMessage], None],
+        no_room: Callable[[str], None],
         clock: Callable[[], int] = now_ms,
     ) -> None:
         self._me = me  # {"id", "name", "device"}
@@ -55,6 +58,7 @@ class Chat:
         self._post = post
         self._changed = changed
         self._arrived = arrived
+        self._no_room = no_room
         self._clock = clock
         self._backlog: dict[str, ChatMessage] = {}  # device -> the message whose confirmation brings the next batch
 
@@ -95,6 +99,8 @@ class Chat:
             state = store.WAITING if wanted else store.DELIVERED
         else:
             state = store.MISSED if recipients else store.FAILED
+        if state == store.FAILED:
+            self._no_room(conversation)
         now = self._clock()
         return self._store.add_message(ChatMessage(0, conversation, secrets.token_hex(16), "", "", text, now, now, reply_to, state), recipients)
 
@@ -114,6 +120,7 @@ class Chat:
         wanted = self._recipients(message.conversation)
         recipients = self._with_room(wanted)
         if not recipients:
+            self._no_room(message.conversation)
             return
         message = replace(message, state=store.WAITING if len(recipients) == len(wanted) else store.MISSED)
         self._store.retry(message, recipients)
@@ -157,6 +164,12 @@ class Chat:
                 self._post.send(device, {"t": "group.invite", "id": group.id, "name": group.name})
             elif group.owner == device and group.state == "joining":
                 self._post.send(device, {"t": "group.join", "id": group.id})
+        for group_id in self._store.refused(device):
+            known = self._store.group(group_id)
+            if known is not None and known.state != "ended":
+                self._store.end_refusal(group_id, device)  # an older version of this program took the invitation up
+            else:
+                self._tell_refusal(device, group_id)
         self._deliver_queued(device, 0)
 
     def _deliver_queued(self, device: str, after: int) -> None:
@@ -340,11 +353,27 @@ class Chat:
                 if member["id"] != self.my_id:
                     self._post.send(member["id"], {"t": "group.gone", "id": group_id})
         elif group.state != "ended":
-            self._post.send(group.owner, {"t": "group.leave", "id": group_id})
+            self._refuse(group)
         self._store.remove_group(group_id)
         self._changed(group_id)
 
+    def _refuse(self, group: Group) -> None:
+        """Out of ``group``, or never in it."""
+        if group.state != "joined":  # a member's keeper announces the group at each return, and hears it then
+            self._store.refuse(group.id, group.owner)
+        self._tell_refusal(group.owner, group.id)
+
+    def _tell_refusal(self, keeper: str, group_id: str) -> None:
+        self._post.send(keeper, {"t": "group.leave", "id": group_id})
+        self._post.mark(keeper, group_id)
+
+    def heard(self, device: str, group_id: str) -> None:
+        """``device`` knows of the refusal: an invitation from now on is a new one."""
+        self._store.end_refusal(group_id, device)
+
     def _invited(self, device: str, message: Message) -> None:
+        if message["id"] in self._store.refused(device):
+            return  # asked before it heard the refusal, which is on its way
         name, group = protocol.clean_name(message["name"]) or "?", self._store.group(message["id"])
         if group is None and len(self._store.groups()) < 200:
             group = Group(message["id"], name, device, 0, "invited", ())
@@ -361,7 +390,7 @@ class Chat:
         if group is None or group.state != "invited":
             return
         if not accept:
-            self._post.send(group.owner, {"t": "group.leave", "id": group_id})
+            self._refuse(group)
             self._turned_away(group)
         else:
             self._post.send(group.owner, {"t": "group.join", "id": group_id})
