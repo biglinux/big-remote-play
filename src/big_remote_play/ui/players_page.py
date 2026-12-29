@@ -848,6 +848,7 @@ class PlayersPage(Adw.Bin, session.Window):
     def _tell(self, text: str) -> None:
         self._told.set_title(text)
         self._told.set_revealed(True)
+        self.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
 
     def install_actions(self, application: Gio.Application) -> None:
         """What the notifications can do; each acts only on the call or conversation it was shown for."""

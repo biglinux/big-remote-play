@@ -92,6 +92,7 @@ class Conversation(Gtk.Box):
         self._players = players
         self.conversation = conversation
         self._messages: list[ChatMessage] = []
+        self._told: int | None = None  # the newest message when this was last read
         self._limit = PAGE
         self._names = False
         self._reply: ChatMessage | None = None
@@ -179,6 +180,12 @@ class Conversation(Gtk.Box):
         if messages != self._messages:
             self._messages = messages
             self._fill()
+        newest = messages[-1].seq if messages else 0
+        if self._told is not None and self.get_mapped():
+            for message in messages:
+                if message.seq > self._told and message.author:
+                    self.announce(f"{message.author_name}: {message.text}", Gtk.AccessibleAnnouncementPriority.MEDIUM)
+        self._told = newest
 
     def _fill(self) -> None:
         """Bring the rows to what was read, touching only those that changed."""

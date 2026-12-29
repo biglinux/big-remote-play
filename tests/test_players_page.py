@@ -16,6 +16,7 @@ from big_remote_play.host import firewall_check
 from big_remote_play.host.firewall_check import FirewallReport
 from big_remote_play.players.session import Players
 from big_remote_play.ui import players_page, players_present
+from big_remote_play.ui.players_conversation import Conversation
 from big_remote_play.ui.players_page import PlayersPage
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
@@ -181,6 +182,20 @@ def test_a_message_is_shown_as_it_was_written_and_answered(bench):
     bench.press("Send")
     wait_for(lambda: ana.arrived)
     assert ana.arrived[-1].text == "on my way"
+
+
+def test_only_what_arrives_in_the_open_conversation_is_announced(bench, monkeypatch):
+    said: list[str] = []
+    monkeypatch.setattr(Conversation, "announce", lambda _page, text, _priority: said.append(text))
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    ana.players.write(bench.page.my_id, "before")
+    wait_for(lambda: bench.page.unread == 1)
+    bench.page.open_conversation(ana.id)
+    wait_for(lambda: any(label.get_label() == "before" for label in widgets(bench.page, Gtk.Label)))
+    ana.players.write(bench.page.my_id, "after")
+    wait_for(lambda: said)
+    assert said == ["Ana: after"]
 
 
 def test_a_game_is_not_interrupted_and_a_notice_hides_the_text(bench, monkeypatch):

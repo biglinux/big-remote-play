@@ -341,7 +341,7 @@ class CallPanel(Gtk.Box):
         self._shown_words.set_label(words)
         self._watch.get_child().set_label(_("Stop watching") if view.watching else _("Watch"))
         if before.presenter != presenter:
-            self._shown_words.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+            self._page.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)
         sink = self._sinks.get((presenter, "screen"))
         paintable = sink.get_property("paintable") if sink is not None and view.watching else None
         self._screen.set_paintable(paintable)
@@ -365,7 +365,7 @@ class CallPanel(Gtk.Box):
         text = _("You are showing: {what}. Watching now: {names}.").format(what=self._page.presented_name, names=", ".join(names) if names else _("nobody"))
         self._mine_words.set_label(text)
         if set(view.viewers) - set(before.viewers):
-            self._mine_words.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+            self._page.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
         self._show_audience()
 
     def _show_audience(self) -> None:

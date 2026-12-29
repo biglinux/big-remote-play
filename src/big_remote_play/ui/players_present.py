@@ -104,6 +104,7 @@ class PresentDialog:
 
     def _problem(self, text: str) -> None:
         self._choices.prepend(Adw.Banner(title=text, revealed=True, use_markup=False))
+        self._page.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
 
     def _portal(self, kind: int, name: str) -> None:
         self._drop()

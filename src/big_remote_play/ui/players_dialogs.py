@@ -121,7 +121,7 @@ class AcceptInviteDialog:
         self._entry.connect("entry-activated", lambda _entry: self._begin())
         group.add(self._entry)
         self._box.append(group)
-        self._problem = _text("", "error", xalign=0, visible=False, accessible_role=Gtk.AccessibleRole.ALERT)
+        self._problem = _text("", "error", xalign=0, visible=False)
         self._box.append(self._problem)
         self._code = _text("", "title-1", "numeric", visible=False)
         self._told = _text("", visible=False, justify=Gtk.Justification.CENTER)
@@ -144,9 +144,9 @@ class AcceptInviteDialog:
 
     def _begin(self) -> None:
         text = self._entry.get_text().strip()
-        if not text:
+        if not text or not self._go.get_sensitive():
             return
-        self._entry.set_sensitive(False)
+        self._entry.set_editable(False)
         self._go.set_sensitive(False)
         self._told.set_label(_("Connecting…"))
         self._told.set_visible(True)
@@ -157,7 +157,7 @@ class AcceptInviteDialog:
         self._told.set_label(_("{name} must accept now. Check together that both screens show these digits:").format(name=name))
         self._code.set_label(spaced(code))
         self._code.set_visible(True)
-        self._told.announce(f"{self._told.get_label()} {' '.join(code)}", Gtk.AccessibleAnnouncementPriority.MEDIUM)
+        self._page.announce(f"{self._told.get_label()} {' '.join(code)}", Gtk.AccessibleAnnouncementPriority.MEDIUM)
 
     def _done(self, device: str, reason: str) -> None:
         if not self._open:
@@ -168,19 +168,26 @@ class AcceptInviteDialog:
             return
         self._told.set_visible(False)
         self._code.set_visible(False)
-        self._entry.set_sensitive(True)
+        self._entry.set_editable(True)
         self._go.set_sensitive(True)
         self._problem.set_label(pair_problem(reason))
         self._problem.set_visible(True)
         self._entry.grab_focus()
+        self._page.announce(self._problem.get_label(), Gtk.AccessibleAnnouncementPriority.MEDIUM)
 
 
 def pair_request_dialog(name: str, device: str, code: str, answer: Callable[[bool], object]) -> Adw.AlertDialog:
     """Someone uses an invitation made here: accept only the person who was invited."""
     # TRANSLATORS: {name} is the person's name and {device} their device, as they typed them.
     body = _("{name} ({device}) uses your invitation. Accept only if their screen shows the same digits.").format(name=name, device=device)
-    dialog = Adw.AlertDialog(heading=_("Accept this player?"), body=body, body_use_markup=False)
-    dialog.set_extra_child(_text(spaced(code), "title-1", "numeric"))
+    words, digits = _text(body, justify=Gtk.Justification.CENTER), _text(spaced(code), "title-1", "numeric")
+    digits.update_property([Gtk.AccessibleProperty.LABEL], [" ".join(code)])
+    column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+    column.append(words)
+    column.append(digits)
+    dialog = Adw.AlertDialog(heading=_("Accept this player?"), extra_child=column)
+    # A screen reader says the digits together with the question: they are what has to be compared.
+    dialog.update_relation([Gtk.AccessibleRelation.DESCRIBED_BY], [Gtk.AccessibleList.new_from_list([words, digits])])
     dialog.add_response("refuse", _("Reject"))
     dialog.add_response("accept", _("Accept"))
     dialog.set_response_appearance("accept", Adw.ResponseAppearance.SUGGESTED)

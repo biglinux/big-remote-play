@@ -69,6 +69,7 @@ def call_ended(reason: str) -> str:
         "elsewhere": _("The call was answered on another device."),
         "removed": _("You were removed from the call."),
         "full": _("The call is full."),
+        "ended": _("The call is over."),
         "unknown": _("The call is over."),
         "lost": _("The connection of the call was lost."),
     }.get(reason, "")
