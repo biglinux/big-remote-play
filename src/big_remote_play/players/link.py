@@ -283,7 +283,7 @@ class Link:
             return "no-route"  # another device has this address now
         except ssl.SSLError:
             return "refused"
-        except (OSError, TimeoutError):
+        except OSError:
             return "no-route"
         try:
             writer.write(protocol.encode(self._listener.my_hello()))
@@ -291,7 +291,7 @@ class Link:
         except ssl.SSLError:
             writer.transport.abort()
             return "removed"  # it no longer knows this device's certificate
-        except (OSError, TimeoutError, asyncio.IncompleteReadError, protocol.ProtocolError):
+        except (OSError, asyncio.IncompleteReadError, protocol.ProtocolError):
             writer.transport.abort()
             return "no-route"
         if hello["t"] == "bye":
@@ -324,7 +324,7 @@ class Link:
                 await self._answer_pair(reader, writer, first)
             else:
                 writer.transport.abort()
-        except (OSError, TimeoutError, asyncio.IncompleteReadError, protocol.ProtocolError) as error:
+        except (OSError, asyncio.IncompleteReadError, protocol.ProtocolError) as error:
             _log.info("[PLAYERS] A connection ended before it was accepted: %s", type(error).__name__)
             writer.transport.abort()
         finally:
@@ -490,11 +490,11 @@ class Link:
                 context = self.identity.client_context(certificate, anonymous=True)
                 async with asyncio.timeout(CONNECT_TIMEOUT):
                     reader, writer = await asyncio.open_connection(*target, ssl=context, server_hostname=PEER_NAME)
-            except (OSError, TimeoutError, ValueError):
+            except (OSError, ValueError):
                 continue
             try:
                 return await self._redeem(invite, certificate, address, reader, writer, waiting)
-            except (OSError, TimeoutError, asyncio.IncompleteReadError, protocol.ProtocolError):
+            except (OSError, asyncio.IncompleteReadError, protocol.ProtocolError):
                 reason = "interrupted"
             finally:
                 writer.close()
