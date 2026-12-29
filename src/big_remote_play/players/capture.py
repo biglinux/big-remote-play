@@ -130,9 +130,13 @@ class PortalPicture:
         self._failed(reason)
 
     def make(self) -> list[Any]:
-        from big_remote_play.players.media import make_element
+        from big_remote_play.players.media import Gst, make_element
 
-        return [make_element("pipewiresrc", fd=self._fd, path=str(self._node), do_timestamp=True, keepalive_time=_REPEAT_MS, always_copy=True)]
+        return [
+            make_element("pipewiresrc", fd=self._fd, path=str(self._node), do_timestamp=True, keepalive_time=_REPEAT_MS, always_copy=True),
+            # KWin names no pixel shape, and the source would settle for the narrowest one: a picture one pixel wide.
+            make_element("capsfilter", caps=Gst.Caps.from_string("video/x-raw,pixel-aspect-ratio=1/1")),
+        ]
 
     def close(self) -> None:
         """End the session; the desktop then stops the picture whoever still reads it."""

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 import pytest
-from gi.repository import Gio, GLib, GObject
+from gi.repository import Gio, GLib, GObject, Gst
 
 from big_remote_play.players import capture
 from test_sunshine_settings_page import wait_for
@@ -115,6 +115,14 @@ def test_a_virtual_screen_answers_a_screen(portal):
     portal.gives = 4  # VIRTUAL in the ScreenCast portal's SourceType
     picture, told = choose(capture.MONITOR)
     assert told == ["ready"]
+    picture.close()
+
+
+def test_a_desktop_that_names_no_pixel_shape_gets_square_ones(portal):
+    Gst.init(None)
+    picture, _told = choose(capture.WINDOW)
+    shape = picture.make()[-1].get_property("caps").get_structure(0).get_fraction("pixel-aspect-ratio")
+    assert shape == (True, 1, 1)
     picture.close()
 
 
