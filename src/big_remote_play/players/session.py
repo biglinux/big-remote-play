@@ -501,6 +501,9 @@ class Players:
     def player_said(self, device: str, message: Message) -> None:
         self._guarded(self._heard, device, message)
 
+    def player_heard(self, device: str, mark: str) -> None:
+        self._guarded(self._chat.heard, device, mark)
+
     def _heard(self, device: str, message: Message) -> None:
         kind = message["t"]
         if kind.startswith(("msg", "group")):

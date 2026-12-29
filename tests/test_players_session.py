@@ -260,44 +260,120 @@ def test_blocking_withdraws_an_invitation_to_a_group(pair):
     assert [member["id"] for member in ana.players.overview.group(party).members] == [ana.id]
 
 
+def invited(keeper, guest):
+    """A new group of ``keeper`` that asks ``guest`` to join."""
+    keeper.players.create_group("Friday", [guest.id])
+    until(lambda: guest.players.overview.groups)
+    return guest.players.overview.groups[0].id
+
+
+def apart(first, second):
+    """``first`` goes away and ``second`` notices."""
+    first.stop()
+    until(lambda: not second.online(first))
+
+
+def reach(sender, receiver):
+    """What was announced at the connection came before this message."""
+    sender.players.write(receiver.id, "still here?")
+    until(lambda: receiver.arrived, 15)
+    receiver.arrived.clear()
+
+
 def test_a_refused_group_does_not_ask_again(pair):
     ana, bia = pair
-    ana.players.create_group("Friday", [bia.id])
-    until(lambda: bia.players.overview.groups)
-    party = bia.players.overview.groups[0].id
-    ana.stop()
-    until(lambda: not bia.online(ana))
+    party = invited(ana, bia)
+    apart(ana, bia)
     bia.players.answer_group(party, False)
     until(lambda: not bia.players.overview.groups)
+    bia.stop()
+    bia.start()
     ana.start()
-    ana.players.write(bia.id, "after the invitation")
-    until(lambda: [message.state for message in ana.messages(bia.id)] == ["delivered"], 15)
+    reach(ana, bia)
     assert not bia.players.overview.groups
     ana.players.invite_to_group(party, [bia.id])
     until(lambda: bia.players.overview.group(party))
 
 
-def test_conversations_of_the_first_version_open(tmp_path):
-    path = tmp_path / "players.db"
-    store.Store(path).close()
-    with sqlite3.connect(path) as first:
-        first.execute("DROP TABLE refusals")
-    first.close()
-    kept = store.Store(path)
-    kept.refuse("group", "keeper")
-    assert [kept.take_refusal("group", "keeper") for _ in range(2)] == [True, False]
-    kept.close()
+def test_a_refusal_lost_on_the_way_is_told_again(pair):
+    ana, bia = pair
+    party = invited(ana, bia)
+    connection = bia.players._link._connections[ana.id]
+    connection.send = lambda _message: True  # the other computer sleeps and nobody noticed yet
+    bia.players.answer_group(party, False)
+    until(lambda: not bia.players.overview.groups)
+    bia.players._loop.call_soon_threadsafe(bia.players._link._drop, connection, "lost")
+    reach(ana, bia)
+    assert not bia.players.overview.groups
+    ana.players.invite_to_group(party, [bia.id])
+    until(lambda: bia.players.overview.group(party))
 
 
-def test_a_group_left_while_its_keeper_is_away_can_be_entered_again(group):
-    ana, bia, _caio, party = group
+def test_a_withdrawn_invitation_leaves_no_refusal(pair):
+    ana, bia = pair
+    party = invited(ana, bia)
+    apart(bia, ana)
     ana.stop()
-    until(lambda: not bia.online(ana))
+    bia.start()
+    bia.players.answer_group(party, False)
+    until(lambda: not bia.players.overview.groups)
+    bia.stop()
+    ana.start()
+    ana.players.block(bia.id, True)
+    ana.players.block(bia.id, False)
+    bia.start()
+    reach(ana, bia)
+    ana.players.invite_to_group(party, [bia.id])
+    until(lambda: bia.players.overview.group(party))
+
+
+def test_a_member_who_left_hears_of_a_new_invitation(group):
+    ana, bia, _caio, party = group
+    apart(ana, bia)
+    bia.players.leave_group(party)
+    until(lambda: not bia.players.overview.groups)
+    bia.stop()
+    ana.start()
+    ana.players.remove_from_group(party, bia.id)
+    ana.players.invite_to_group(party, [bia.id])
+    bia.start()
+    until(lambda: (known := bia.players.overview.group(party)) and known.state == "invited", 15)
+
+
+def test_a_group_left_while_its_keeper_is_away_loses_the_member(group):
+    ana, bia, _caio, party = group
+    apart(ana, bia)
     bia.players.leave_group(party)
     ana.start()
     until(lambda: len(ana.players.overview.group(party).members) == 2, 15)
-    ana.players.invite_to_group(party, [bia.id])
-    until(lambda: bia.players.overview.group(party))
+    assert not bia.players.overview.groups
+
+
+def test_a_group_entered_with_an_older_version_is_kept(group):
+    ana, bia, _caio, party = group
+    apart(bia, ana)
+    kept = store.Store(bia.players._folder / "players.db")
+    kept.refuse(party, ana.id)
+    kept.close()
+    bia.start()
+    reach(ana, bia)
+    assert bia.players.overview.group(party).state == "joined"
+    assert len(ana.players.overview.group(party).members) == 3
+
+
+def test_conversations_of_the_first_version_open(tmp_path):
+    path = tmp_path / "players.db"
+    first = store.Store(path)
+    first.save_group(store.Group("party", "Friday", "keeper", 1, "joined", ()))
+    first.close()
+    with sqlite3.connect(path) as file:
+        file.execute("DROP TABLE refusals")
+    file.close()
+    kept = store.Store(path)
+    kept.refuse("other", "keeper")
+    assert kept.group("party").name == "Friday"
+    assert kept.refused("keeper") == ["other"]
+    kept.close()
 
 
 def test_a_message_without_room_says_so_each_time(pair, monkeypatch):

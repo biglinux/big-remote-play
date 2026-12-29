@@ -14,6 +14,7 @@ import logging
 import random
 import socket
 import ssl
+from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -78,6 +79,10 @@ class Listener(Protocol):
 
     def player_said(self, device: str, message: Message) -> None: ...
 
+    def player_heard(self, device: str, mark: str) -> None:
+        """``device`` handled everything sent to it before :meth:`Link.mark`."""
+        ...
+
     def redeem(self, invite: str, secret: str, request: PairRequest) -> str:
         """``""`` when the invitation is good, else the reason to refuse it."""
         ...
@@ -137,6 +142,7 @@ class _Connection:
     heard: float
     allowance: float = RATE_BURST
     closing: bool = False
+    marks: deque[str] = field(default_factory=deque)  # of the pings without an answer; "" for a mere sign of life
     tasks: list[asyncio.Task] = field(default_factory=list)
 
     def send(self, message: Mapping[str, Any]) -> bool:
@@ -147,6 +153,10 @@ class _Connection:
             return False
         self.writer.write(protocol.encode(message))
         return True
+
+    def ping(self, mark: str = "") -> None:
+        if self.send({"t": "ping"}):
+            self.marks.append(mark)
 
 
 class Link:
@@ -220,6 +230,12 @@ class Link:
     def send(self, device: str, message: Mapping[str, Any]) -> bool:
         connection = self._connections.get(device)
         return connection is not None and connection.send(message)
+
+    def mark(self, device: str, mark: str) -> None:
+        """Report ``mark`` once ``device`` handled what was sent until now; never, when the connection ends first."""
+        connection = self._connections.get(device)
+        if connection is not None:
+            connection.ping(mark)
 
     def look_again(self, device: str | None = None, address: str = "") -> None:
         """The network changed, or ``device`` was seen at ``address``: try now instead of later."""
@@ -357,7 +373,7 @@ class Link:
                 self._refuse(writer, "duplicate")
                 # The other side dials only when it lost its end, or at the same moment as this one.
                 asked = asyncio.get_running_loop().time()
-                old.send({"t": "ping"})
+                old.ping()
                 asyncio.get_running_loop().call_later(DUPLICATE_PROBE, lambda: old.heard < asked and self._drop(old, "lost"))
                 return ""
             self._drop(old, "replaced")
@@ -379,9 +395,13 @@ class Link:
                 connection.heard = now
                 if connection.allowance < 0:
                     await asyncio.sleep(-connection.allowance / RATE_PER_SECOND)
-                if message is None or message["t"] == "pong":
+                if message is None:
                     continue
-                if message["t"] == "ping":
+                if message["t"] == "pong":
+                    mark = connection.marks.popleft() if connection.marks else ""
+                    if mark:
+                        self._listener.player_heard(connection.device, mark)
+                elif message["t"] == "ping":
                     connection.send({"t": "pong"})
                 elif message["t"] == "bye":
                     reason = message["reason"]
@@ -402,7 +422,7 @@ class Link:
             if loop.time() - connection.heard > SILENT_AFTER:
                 self._drop(connection, "lost")
                 return
-            connection.send({"t": "ping"})
+            connection.ping()
 
     def _drop(self, connection: _Connection, reason: str) -> None:
         if connection.closing:

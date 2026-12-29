@@ -260,6 +260,22 @@ def test_a_message_can_be_tried_again_only_where_it_can_be_written(bench):
     wait_for(lambda: bench.button("Try again"))
 
 
+def test_a_full_queue_is_told_until_the_next_attempt(bench, monkeypatch):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    ana.stop()
+    wait_for(lambda: not bench.page._overview.player(ana.id).online)
+    monkeypatch.setattr("big_remote_play.players.store.MAX_QUEUED", 0)
+    bench.page.open_conversation(ana.id)
+    bench.page.players.write(ana.id, "hello?")
+    banner = bench.page._told
+    wait_for(banner.get_revealed)
+    assert "Ana" in banner.get_title()
+    monkeypatch.setattr("big_remote_play.players.store.MAX_QUEUED", 1)
+    bench.press("Try again")
+    assert not banner.get_revealed()
+
+
 def test_a_call_that_was_given_up_is_told_as_missed(bench):
     bench.turn_on()
     ana = bench.friend("Ana")

@@ -167,8 +167,11 @@ class Store:
         """Remember that ``keeper`` still has to hear that this device is not in ``group``."""
         self._db.execute("INSERT OR IGNORE INTO refusals VALUES(?,?)", (group, keeper))
 
-    def take_refusal(self, group: str, keeper: str) -> bool:
-        return self._db.execute("DELETE FROM refusals WHERE group_id=? AND keeper=?", (group, keeper)).rowcount > 0
+    def refused(self, keeper: str) -> list[str]:
+        return [row[0] for row in self._db.execute("SELECT group_id FROM refusals WHERE keeper=?", (keeper,))]
+
+    def end_refusal(self, group: str, keeper: str) -> None:
+        self._db.execute("DELETE FROM refusals WHERE group_id=? AND keeper=?", (group, keeper))
 
     def remove_group(self, group: str) -> None:
         with self._together():

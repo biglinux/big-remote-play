@@ -29,16 +29,16 @@ só para quem mantém o grupo quer dizer que todos a receberam.
   não coloca a hora no futuro.
 - A fila guarda 500 mensagens por aparelho e só entrega a quem ainda está autorizado.
   Num grupo, quem ficou fora por tempo demais perde só as mensagens novas; os outros
-  continuam recebendo. Com a fila cheia, a mensagem aparece como *Não enviada* e um aviso
-  diz por quê, também a cada **Tentar de novo** sem espaço.
+  continuam recebendo. Quando a fila de todos os destinatários está cheia, a mensagem
+  aparece como *Não enviada* e um aviso diz por quê, também a cada **Tentar de novo**.
 - O texto só sai do campo depois de guardado neste computador.
 
 ## Grupos
 
 Até 16 pessoas. Quem cria convida; cada um aceita entrar. O convite espera quem está
 ausente, também depois de reiniciar, e quem saiu pode ser convidado de novo. Quem recusa
-ou sai enquanto o dono do grupo está ausente não é chamado outra vez por aquele convite:
-a resposta fica guardada e vai quando ele voltar.
+enquanto o dono do grupo está ausente não é chamado outra vez por aquele convite: a recusa
+fica guardada até o aparelho dele confirmar que a recebeu. Um convite feito depois aparece.
 Bloquear alguém encerra o que depende dessa pessoa: ela sai dos grupos deste aparelho,
 com convite pendente ou não, e nada é escrito nos grupos que ela mantém.
 Numa conversa de grupo os membros não ficam conhecidos entre si para conversas

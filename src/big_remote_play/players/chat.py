@@ -28,6 +28,8 @@ class Post(Protocol):
 
     def send(self, device: str, message: Message) -> bool: ...
 
+    def mark(self, device: str, mark: str) -> None: ...
+
 
 def now_ms() -> int:
     return time.time_ns() // 1_000_000
@@ -162,6 +164,12 @@ class Chat:
                 self._post.send(device, {"t": "group.invite", "id": group.id, "name": group.name})
             elif group.owner == device and group.state == "joining":
                 self._post.send(device, {"t": "group.join", "id": group.id})
+        for group_id in self._store.refused(device):
+            known = self._store.group(group_id)
+            if known is not None and known.state != "ended":
+                self._store.end_refusal(group_id, device)  # an older version of this program took the invitation up
+            else:
+                self._tell_refusal(device, group_id)
         self._deliver_queued(device, 0)
 
     def _deliver_queued(self, device: str, after: int) -> None:
@@ -350,14 +358,22 @@ class Chat:
         self._changed(group_id)
 
     def _refuse(self, group: Group) -> None:
-        """Out of ``group``, or never in it; a keeper who is away is told when it asks again."""
-        if not self._post.send(group.owner, {"t": "group.leave", "id": group.id}):
+        """Out of ``group``, or never in it."""
+        if group.state != "joined":  # a member's keeper announces the group at each return, and hears it then
             self._store.refuse(group.id, group.owner)
+        self._tell_refusal(group.owner, group.id)
+
+    def _tell_refusal(self, keeper: str, group_id: str) -> None:
+        self._post.send(keeper, {"t": "group.leave", "id": group_id})
+        self._post.mark(keeper, group_id)
+
+    def heard(self, device: str, group_id: str) -> None:
+        """``device`` knows of the refusal: an invitation from now on is a new one."""
+        self._store.end_refusal(group_id, device)
 
     def _invited(self, device: str, message: Message) -> None:
-        if self._store.take_refusal(message["id"], device):
-            self._post.send(device, {"t": "group.leave", "id": message["id"]})
-            return
+        if message["id"] in self._store.refused(device):
+            return  # asked before it heard the refusal, which is on its way
         name, group = protocol.clean_name(message["name"]) or "?", self._store.group(message["id"])
         if group is None and len(self._store.groups()) < 200:
             group = Group(message["id"], name, device, 0, "invited", ())
@@ -384,7 +400,6 @@ class Chat:
     def _group_changed(self, device: str, message: Message) -> None:
         group = self._store.group(message["id"])
         if group is None:
-            self._store.take_refusal(message["id"], device)
             self._post.send(device, {"t": "group.leave", "id": message["id"]})  # left while that device was away
             return
         if group.owner != device or group.state in ("invited", "ended") or message["rev"] <= group.rev:
