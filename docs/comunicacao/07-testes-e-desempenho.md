@@ -88,7 +88,7 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 
 | Caso | Estado | Evidência |
 |---|---|---|
-| Suíte do desktop | passou | 3.495 testes, em sessão gráfica isolada |
+| Suíte do desktop | passou | 3.496 testes, em sessão gráfica isolada |
 | Testes locais e lint do Android | passou | 52 testes, lint sem erros |
 | Testes no Android 16 | passou | 13 de 13, repetidos |
 | APK de distribuição, com o código reduzido pelo R8 | passou | conversa, chamadas e transmissão |
