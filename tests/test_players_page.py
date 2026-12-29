@@ -216,6 +216,24 @@ def test_a_game_is_not_interrupted_and_a_notice_hides_the_text(bench, monkeypatc
     assert said and "secret" not in str(said)
 
 
+def test_push_to_talk_never_opens_the_microphone_by_itself(bench):
+    opened: list[bool] = []
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    bench.page.save_setting("push_to_talk", True)
+    bench.page.open_conversation(ana.id)
+    media = FakeMedia.set_microphone
+    bench.page.players._media.set_microphone = lambda on: (opened.append(on), media(bench.media, on))
+    bench.press("Call")
+    wait_for(lambda: ana.call.state == "ringing")
+    ana.players.accept_call()
+    wait_for(lambda: bench.page.in_call and opened)
+    bench.page.save_setting("push_to_talk", False)
+    bench.press("Unmute")
+    wait_for(lambda: not bench.page._call.muted)
+    assert opened == [False, True]
+
+
 def test_only_who_started_a_call_of_three_removes_someone(bench):
     bench.turn_on()
     ana, bia = bench.friend("Ana"), bench.friend("Bia")
@@ -295,3 +313,18 @@ def test_a_closed_window_ends_what_is_shown_and_says_so(showing):
     wait_for(lambda: not showing.ana.call.presenter)
     assert not showing.media.screen and page._call.state == "active"
     assert page._told.get_revealed()
+
+
+def test_the_end_of_the_call_lets_go_of_a_window_being_looked_at(showing):
+    showing.page.leave_call()
+    wait_for(lambda: Picture.last.closed)
+    assert not showing.page._present
+    wait_for(lambda: not list(widgets(showing.window, Adw.Dialog)))
+
+
+def test_a_window_without_picture_leads_back_to_the_others(showing):
+    present = showing.page._present
+    showing.page.source_ended("screen", "failed")
+    wait_for(lambda: list(widgets(present.dialog, Adw.Banner)))
+    assert Picture.last.closed and present._navigation.get_visible_page().get_title() == "Show my screen"
+    assert not showing.page._told.get_revealed()

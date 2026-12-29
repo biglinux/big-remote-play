@@ -50,6 +50,7 @@ DEFAULTS: dict[str, Any] = {
     "push_to_talk": False,
 }
 _CALL_NOTICE = "players-call"
+_ATTENTION_NOTICE = "players-request"
 _PORTS = range(protocol.DEFAULT_PORT, protocol.DEFAULT_PORT + PORTS_TRIED)
 
 
@@ -78,7 +79,7 @@ class PlayersPage(Adw.Bin, session.Window):
         self._playing = False
         self._volume_timer = 0
         self._closed = False
-        self._notified: set[str] = set()
+        self._notified: set[str] = set()  # notifications that wait to be seen
         self._listeners: list[Callable[[], object]] = []
         self.presented_name = ""
         self.presented_to: frozenset[str] | None = None  # None: everyone in the call, also who joins later
@@ -133,7 +134,8 @@ class PlayersPage(Adw.Bin, session.Window):
         elif key in ("microphone", "speaker"):
             self._use_devices()
         elif key == "push_to_talk" and self._call.state == "active":
-            self.players.set_muted(bool(value))
+            if value:
+                self.players.set_muted(True)  # turned off, the microphone waits for the person to open it
             self._show_call()
 
     def _save_volume(self, value: float) -> bool:
@@ -201,8 +203,8 @@ class PlayersPage(Adw.Bin, session.Window):
             self._network_timer = 0
         self._stop_following_network()
         self._withdraw(_CALL_NOTICE)
-        for conversation in list(self._notified):
-            self._withdraw(f"players-{conversation}")
+        for key in list(self._notified):
+            self._notice_seen(key)
         self._let_go_of_screen()
         thread = self.players.stop()
         # The pictures of a call belong to this thread's main loop: it goes on, and stays here, until they ended.
@@ -338,6 +340,7 @@ class PlayersPage(Adw.Bin, session.Window):
         name_icon_button(self._video, _("Call with camera"))
         self._video.connect("clicked", weakly(self._start_call, True))
         self._menu = Gio.Menu()
+        self._menu_quiet: bool | None = None
         self._menu_button = Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=self._menu)
         self._menu_button.set_tooltip_text(_("More options"))
         self._menu_button.update_property([Gtk.AccessibleProperty.LABEL], [_("More options")])
@@ -412,7 +415,7 @@ class PlayersPage(Adw.Bin, session.Window):
         notice.set_default_action_and_target("app.players-open", GLib.Variant("s", conversation))
         notice.set_category("im.received")
         self._notify(f"players-{conversation}", notice)
-        self._notified.add(conversation)
+        self._notified.add(f"players-{conversation}")
 
     def storage_failed(self) -> None:
         self._tell(_("The conversations could not be read or saved. Check the free disk space."))
@@ -436,11 +439,8 @@ class PlayersPage(Adw.Bin, session.Window):
         elif view.state != "ringing" and self._incoming is not None:
             self._incoming.force_close()
             self._incoming = None
-        if view.state == "active" and before.state != "active":
-            if self.settings()["push_to_talk"] and not view.muted:
-                self.players.set_muted(True)
-            if view.video and before.state == "calling":
-                self.toggle_camera()  # who called with the camera chose it; who answers turns on their own
+        if view.state == "active" and view.video and before.state == "calling":
+            self.toggle_camera()  # who called with the camera chose it; who answers turns on their own
         if before.state == "idle":
             self._told.set_revealed(False)  # about the call before
         elif view.state == "idle" and before.state == "ringing" and view.ended == "missed":
@@ -450,7 +450,7 @@ class PlayersPage(Adw.Bin, session.Window):
             self._attention(missed)
         elif view.state == "idle" and call_ended(view.ended):
             self._tell(call_ended(view.ended))
-        if not view.presenting and before.presenting:
+        if view.state == "idle" or (before.presenting and not view.presenting):
             self._let_go_of_screen()
         self._show_call()
         self._show_head()
@@ -466,6 +466,9 @@ class PlayersPage(Adw.Bin, session.Window):
             self.waiting_for_preview(sink)
 
     def source_ended(self, kind: str, reason: str) -> None:
+        if kind == "screen" and reason != "call-over" and self._present is not None and self._present.looking:
+            self._present.failed()
+            return
         text = source_problem(kind, reason)
         if text:
             self._tell(text)
@@ -610,10 +613,13 @@ class PlayersPage(Adw.Bin, session.Window):
         ready = "voice" in overview.abilities and can_call and self._call.state == "idle"
         for button in (self._voice, self._video):
             button.set_sensitive(ready)
-        self._menu.remove_all()
-        self._menu.append(_("Details"), "players.details")
-        self._menu.append(_("Turn notifications on") if conversation in overview.quiet else _("Mute notifications"), "players.quiet")
-        self._menu.append(_("Clear messages…"), "players.clear")
+        quiet = conversation in overview.quiet
+        if quiet != self._menu_quiet:  # filling it again would close the menu the person has open
+            self._menu_quiet = quiet
+            self._menu.remove_all()
+            self._menu.append(_("Details"), "players.details")
+            self._menu.append(_("Turn notifications on") if quiet else _("Mute notifications"), "players.quiet")
+            self._menu.append(_("Clear messages…"), "players.clear")
         widget = self._conversations.get(conversation)
         if widget is not None:
             widget.show_state(group=group is not None, closed=closed)
@@ -626,12 +632,16 @@ class PlayersPage(Adw.Bin, session.Window):
     def _seen_now(self) -> None:
         if self._current and self._looking_at(self._current):
             self.players.mark_seen(self._current)
-            if self._current in self._notified:
-                self._notified.discard(self._current)
-                self._withdraw(f"players-{self._current}")
+            self._notice_seen(f"players-{self._current}")
+
+    def _notice_seen(self, key: str) -> None:
+        if key in self._notified:
+            self._notified.discard(key)
+            self._withdraw(key)
 
     def window_active_changed(self, active: bool) -> None:
         if active:
+            self._notice_seen(_ATTENTION_NOTICE)
             self._seen_now()
         else:
             self.panel.window_left()
@@ -685,6 +695,8 @@ class PlayersPage(Adw.Bin, session.Window):
             self.players.call_group(self._current, video=video)
         elif self._current:
             self.players.call(self._current, video=video)
+        if self.settings()["push_to_talk"]:
+            self.players.set_muted(True)
 
     def _ring(self, view: CallView) -> None:
         title = self._call_title()
@@ -843,7 +855,8 @@ class PlayersPage(Adw.Bin, session.Window):
         if isinstance(root, Gtk.Window) and not root.is_active():
             notice = Gio.Notification.new(words)
             notice.set_default_action_and_target("app.players-open", GLib.Variant("s", ""))
-            self._notify("players-request", notice)
+            self._notify(_ATTENTION_NOTICE, notice)
+            self._notified.add(_ATTENTION_NOTICE)
 
     def _tell(self, text: str) -> None:
         self._told.set_title(text)

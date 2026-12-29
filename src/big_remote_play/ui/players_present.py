@@ -199,6 +199,16 @@ class PresentDialog:
                 self._navigation.pop()
                 self._problem(_("Your screen is no longer shown: the window was closed or the permission ended."))
 
+    @property
+    def looking(self) -> bool:
+        """Whether the person still looks at their choice, and nobody else does."""
+        return self._open and not self._started
+
+    def failed(self) -> None:
+        """The choice gives no picture: back to the others."""
+        self._navigation.pop()
+        self._refused("failed")
+
     def _drop(self) -> None:
         """Give up the choice that was not started."""
         if self._picture is not None:
@@ -213,7 +223,9 @@ class PresentDialog:
             self._drop()
 
     def release(self) -> None:
-        """Presenting is over: let go of the window or of the desktop's permission."""
+        """Presenting or the call is over: let go of the window or of the desktop's permission."""
+        if self._open:
+            self.dialog.force_close()
         picture, self._picture = self._picture, None
         if picture is not None:
             picture.close()
