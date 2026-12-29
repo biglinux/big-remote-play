@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 22:43+0000\n"
+"POT-Creation-Date: 2026-12-29 08:57+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Simplified, China)\n"
@@ -123,6 +123,7 @@ msgid "3. Sign in"
 msgstr "3. 登录"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "30 days"
 msgstr "30 天"
 
@@ -159,6 +160,7 @@ msgid "720p · 60 FPS · 8 Mbps"
 msgstr "720p · 60 FPS · 8 Mbps"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "90 days"
 msgstr "90 天"
 
@@ -364,6 +366,14 @@ msgstr "API 令牌"
 #: src/big_remote_play/ui/main_window.py
 msgid "About"
 msgstr "关于"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept"
+msgstr "接受"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept this player?"
+msgstr "接受这位玩家吗？"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Accepts touch"
@@ -677,7 +687,8 @@ msgstr ""
 "Moonlight 设置。"
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -699,7 +710,8 @@ msgstr "允许慢速 HEVC 编码"
 msgid "Allow Sunshine through the firewall?"
 msgstr "允许 Sunshine 通过防火墙？"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "在防火墙中允许"
 
@@ -730,6 +742,10 @@ msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
 msgstr "只需允许一次。系统会要求输入密码；之后 Tailscale 无需密码即可工作。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "允许玩家通过防火墙？"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -849,6 +865,13 @@ msgstr ""
 msgid "Animation"
 msgstr "动画"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Announces this computer to the local network, without your name, so that "
+"your players find it when its address changes."
+msgstr ""
+"在本地网络中通告这台电脑（不含你的名字），以便地址变化时你的玩家仍能找到它。"
+
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
 msgstr "对服务器的另一项更改仍在进行中。"
@@ -867,6 +890,10 @@ msgstr ""
 "现在有另一台设备正在游玩，而 Moonlight 只能在无人游玩时配对，因此新设备会显"
 "示“The computer is currently in a game”。请先结束其他设备上的流媒体，配对新设"
 "备，然后再重新连接它们。只需配对一次。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Another device of someone here"
+msgstr "这里某人的另一台设备"
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -906,6 +933,11 @@ msgstr "另一台服务器"
 #: src/big_remote_play/ui/main_window.py
 msgid "Another way to connect distant PCs."
 msgstr "连接远距离电脑的另一种方式。"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Answer"
+msgstr "接听"
 
 #: src/big_remote_play/ui/main_window.py
 msgid ""
@@ -1224,7 +1256,7 @@ msgid "BW (target)"
 msgstr "带宽（目标）"
 
 #: src/big_remote_play/ui/headscale_wizard.py
-#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
 msgid "Back"
 msgstr "返回"
 
@@ -1249,6 +1281,10 @@ msgstr "返回主页"
 #: src/big_remote_play/ui/provider_page.py
 msgid "Back to Share"
 msgstr "返回“共享”"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Back to the conversations"
+msgstr "返回对话"
 
 #: src/big_remote_play/ui/main_window.py
 msgid "Back to the previous page"
@@ -1476,7 +1512,11 @@ msgstr "已找到 Big WM Virtual Keyboard"
 msgid "Bind Address"
 msgstr "绑定地址"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Block"
+msgstr "屏蔽"
+
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_words.py
 msgid "Blocked"
 msgstr "已阻止"
 
@@ -1515,6 +1555,12 @@ msgstr "两台电脑必须使用相同的方式。"
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "两台设备连接在同一个 Wi-Fi 或路由器上。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Both people see the same six digits before anything is accepted, and you "
+"confirm on this computer."
+msgstr "在接受之前，双方会看到相同的六位数字，并由你在这台电脑上确认。"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Browse files on this computer"
@@ -1572,9 +1618,43 @@ msgstr "Caddy 未能启动。"
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr "Caddy 会自动从 Let's Encrypt 获取 HTTPS 证书。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Call"
+msgstr "通话"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Call someone else in"
+msgstr "再叫一个人加入"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Call with camera"
+msgstr "开启摄像头通话"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Calling…"
+msgstr "正在呼叫…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Calls"
+msgstr "通话"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "不进入串流的通话"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"Calls need programs that are not installed: {packages}. Messages work "
+"without them."
+msgstr "通话需要尚未安装的程序：{packages}。没有它们也能收发消息。"
+
+#. TRANSLATORS: accessible name of the picture of a camera.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Camera of {name}"
+msgstr "{name} 的摄像头"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 242
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 449
@@ -1602,6 +1682,9 @@ msgstr "无需新 PIN 即可连接"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
@@ -1611,6 +1694,10 @@ msgstr "取消"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Cancel the request"
 msgstr "取消请求"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Cancel this invitation"
+msgstr "取消此邀请"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 253
 #: src/big_remote_play/ui/host_view.py
@@ -1649,6 +1736,10 @@ msgstr "此处的更改只影响下次连接，不会更改游戏电脑的显示
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr "更换路由器可能没有帮助。使用 VPS 才是可靠的方法。"
+
+#: src/big_remote_play/ui/components.py src/big_remote_play/ui/main_window.py
+msgid "Chat, calls and screens with your friends"
+msgstr "与朋友聊天、通话和展示屏幕"
 
 #: src/big_remote_play/host/health_checks.py
 msgctxt "check state"
@@ -1862,6 +1953,10 @@ msgstr "请选择“设置服务器”重试。"
 msgid "Choose a computer"
 msgstr "选择一台电脑"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Choose a conversation"
+msgstr "选择一个对话"
+
 #: src/big_remote_play/ui/preferences.py
 msgid "Choose a file created by “Create a backup”."
 msgstr "请选择由“创建备份”生成的文件。"
@@ -1870,9 +1965,17 @@ msgstr "请选择由“创建备份”生成的文件。"
 msgid "Choose a password for sharing"
 msgstr "为共享设置密码"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a screen…"
+msgstr "选择屏幕…"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Choose a source, then start sharing."
 msgstr "选择来源，然后开始共享。"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a window…"
+msgstr "选择窗口…"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Choose another option"
@@ -1967,6 +2070,10 @@ msgstr "清除日志"
 msgid "Clear history"
 msgstr "清除历史记录"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Clear messages…"
+msgstr "清空消息…"
+
 #: src/big_remote_play/ui/connection_history.py
 #: src/big_remote_play/ui/history_dialog.py
 msgid "Clear the connection history?"
@@ -1987,6 +2094,7 @@ msgstr "在 Cloudflare 中点击橙色云朵，使其变为灰色（DNS only）�
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1306
 #: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/touch_controls.py usr/bin/big-remote-play
 msgid "Close"
 msgstr "关闭"
@@ -2353,7 +2461,8 @@ msgstr "正在连接网络…"
 msgid "Connecting to {name}…"
 msgstr "正在连接到 {name}…"
 
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/task_activity.py
@@ -2399,6 +2508,11 @@ msgstr "连接历史"
 #: src/big_remote_play/ui/host_view.py
 msgid "Connection information"
 msgstr "连接信息"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_words.py
+msgid "Connection lost. Trying again…"
+msgstr "连接已断开，正在重试…"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Connection methods"
@@ -2468,6 +2582,7 @@ msgstr "正在联系服务…"
 
 #: src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Continue"
 msgstr "继续"
 
@@ -2528,7 +2643,12 @@ msgstr "控制每秒发送的视频数据量。数值越高，画面可能越清
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "控制 Alt+Tab 和 Super 键等快捷键。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Conversations"
+msgstr "对话"
+
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Copied"
 msgstr "已复制"
 
@@ -2570,6 +2690,10 @@ msgstr "复制代码"
 #: src/big_remote_play/ui/host_view.py
 msgid "Copy connection information"
 msgstr "复制连接信息"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Copy invitation"
+msgstr "复制邀请"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
@@ -2750,6 +2874,10 @@ msgstr "创建一次性密钥"
 msgid "Create a one-time sign-in key that expires in one hour."
 msgstr "创建一个一小时后过期的一次性登录密钥。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Create group"
+msgstr "创建群组"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Create invitation"
 msgstr "创建邀请"
@@ -2900,12 +3028,18 @@ msgstr ""
 "Debian 12、Ubuntu 24.04 及更高版本自带 Caddy。在较旧的系统上，请先添加 Caddy "
 "官方的软件源（caddyserver.com）。"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Decline"
+msgstr "拒绝"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
 msgstr "默认麦克风"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1263
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete"
 msgstr "删除"
@@ -2922,9 +3056,18 @@ msgstr "全部删除"
 msgid "Delete entry?"
 msgstr "删除条目？"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Delete these messages?"
+msgstr "删除这些消息吗？"
+
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete this saved network"
 msgstr "删除此已保存网络"
+
+#. TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Delivered"
+msgstr "已送达"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Desktop"
@@ -2957,6 +3100,7 @@ msgid "Detailed Logs"
 msgstr "详细日志"
 
 #: src/big_remote_play/ui/connection_cards.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Details"
 msgstr "详情"
 
@@ -2967,6 +3111,10 @@ msgstr "详细信息和声音测试位于“偏好设置”中。"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Detected automatically"
 msgstr "自动检测"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Device"
+msgstr "设备"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Device approved"
@@ -3134,6 +3282,14 @@ msgstr "显示模式"
 msgid "Displays latency, frame rate, and decoding information over the stream."
 msgstr "在流媒体画面上显示延迟、帧率和解码信息。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Do not disturb during the game"
+msgstr "游戏时勿扰"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Do not reply"
+msgstr "不回复"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Do you already have a domain?"
 msgstr "你已经有域名了吗？"
@@ -3203,6 +3359,10 @@ msgid ""
 "Each finger touches this computer's screen, where the desktop accepts touch."
 msgstr "每个手指都会触碰此电脑的屏幕（需桌面支持触控）。"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Earlier message"
+msgstr "较早的消息"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "更简单、更安全。例如：headscale.example.com"
@@ -3249,6 +3409,10 @@ msgstr "电子邮件"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Email (optional)"
 msgstr "电子邮件（可选）"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Emoji"
+msgstr "表情符号"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 327
@@ -3337,6 +3501,10 @@ msgstr "要为所有人结束串流吗？"
 #: src/big_remote_play/ui/host_view.py
 msgid "Ending the stream and restoring this computer's settings…"
 msgstr "正在结束串流并恢复这台电脑的设置…"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Enlarge"
+msgstr "放大"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Enter Sunshine password"
@@ -3519,6 +3687,10 @@ msgstr "没有它，其他功能也都能正常使用。"
 msgid "Everything is ready"
 msgstr "一切就绪"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Everything on it is seen, also messages and passwords that appear."
+msgstr "屏幕上的一切都会被看到，包括弹出的消息和密码。"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Example: headscale.example.com"
 msgstr "例如：headscale.example.com"
@@ -3537,7 +3709,7 @@ msgid "Excellent"
 msgstr "极佳"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 863
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "执行失败或已取消。"
 
@@ -3713,6 +3885,10 @@ msgstr "为了使用屏幕手柄，Big Remote Play 会在询问一次密码后�
 msgid "Form filled for {name}"
 msgstr "为{name}填写的表单"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Found by your players on this network"
+msgstr "允许你的玩家在此网络中找到你"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 48
@@ -3754,7 +3930,7 @@ msgstr "完整桌面"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 74
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 140
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
 msgid "Fullscreen"
 msgstr "全屏幕"
 
@@ -3897,6 +4073,10 @@ msgstr "显卡 / 编码器"
 #, python-brace-format
 msgid "Graphics card: {value}"
 msgstr "显卡：{value}"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Group"
+msgstr "群组"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guest control resumes after"
@@ -4124,6 +4304,10 @@ msgstr "单指按住半秒，然后移动"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Hold one finger, then tap with a second"
 msgstr "单指按住，再用另一根手指轻点"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Hold to talk"
+msgstr "按住说话"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 54
 #: src/big_remote_play/ui/main_window.py
@@ -4465,6 +4649,10 @@ msgstr ""
 "在 ZeroTier Central 中打开该网络，并在 Members 下允许每台电脑。在此之前它会一"
 "直等待批准。"
 
+#: src/big_remote_play/ui/main_window.py
+msgid "In a call"
+msgstr "通话中"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
@@ -4688,6 +4876,7 @@ msgid "Invalid port"
 msgstr "端口无效"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Invitation"
 msgstr "邀请"
 
@@ -4698,6 +4887,19 @@ msgstr "邀请已创建"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Invitation link"
 msgstr "邀请链接"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Invitation to a group"
+msgstr "群组邀请"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Invite someone"
+msgstr "邀请他人"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Is calling you"
+msgstr "正在呼叫你"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -4891,6 +5093,10 @@ msgstr "加入网络"
 msgid "Join or create a network first"
 msgstr "请先加入或创建网络"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Join the group"
+msgstr "加入群组"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Join this network"
 msgstr "加入此网络"
@@ -4928,6 +5134,10 @@ msgstr "在后台保持控制器输入"
 msgid "Keep history"
 msgstr "保留历史记录"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keep messages"
+msgstr "保留消息"
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
@@ -4961,6 +5171,10 @@ msgstr "流媒体期间保持此屏幕开启"
 #: src/big_remote_play/ui/host_view.py
 msgid "Keep this screen's resolution"
 msgstr "保持此屏幕的分辨率"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keeps the group on this device"
+msgstr "在此设备上维持群组"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Keeps your screen choice and video bitrate ceiling."
@@ -5065,6 +5279,15 @@ msgstr "正在启动{game}…"
 msgid "Least privilege"
 msgstr "最小权限"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave"
+msgstr "离开"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Leave call"
+msgstr "离开通话"
+
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave network"
@@ -5078,6 +5301,10 @@ msgstr "将当前密码留空即可使用已保存的密码。"
 msgid "Leave the game. It keeps running on the game PC."
 msgstr "离开游戏。游戏会继续在游戏电脑上运行。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave the group"
+msgstr "离开群组"
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave this ZeroTier network"
 msgstr "离开此 ZeroTier 网络"
@@ -5089,6 +5316,11 @@ msgstr "离开此 ZeroTier 网络？"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Leave this network?"
 msgstr "离开此网络？"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid "Leave {name}?"
+msgstr "离开 {name} 吗？"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leaving"
@@ -5189,6 +5421,7 @@ msgstr "正在加载已配对设备…"
 # line: 712
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Loading…"
 msgstr "加载中…"
 
@@ -5218,6 +5451,10 @@ msgstr "日志文件路径"
 #: src/big_remote_play/ui/host_view.py
 msgid "Look again for open games"
 msgstr "重新查找已打开的游戏"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Look first"
+msgstr "先看一看"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -5350,9 +5587,34 @@ msgstr "测量次数：{count}"
 msgid "Measuring…"
 msgstr "正在测量…"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Members"
+msgstr "成员"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Message"
+msgstr "消息"
+
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Messages"
+msgstr "消息"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Messages arrive in silence while a game is shared or played here. Calls "
+"still show a notification."
+msgstr "在这里共享或玩游戏时，消息会静默送达。来电仍会显示通知。"
+
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Microphone"
 msgstr "麦克风"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Microphone on"
+msgstr "麦克风已开启"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Microphone sent to Sunshine"
@@ -5373,6 +5635,12 @@ msgid ""
 "Minimum capture refresh target. Zero lets Sunshine choose it. This does not "
 "set the stream frame rate."
 msgstr "捕获的最低刷新频率。设为零时由 Sunshine 决定。此项不设置串流帧率。"
+
+#. TRANSLATORS: {name} is the person who called, or a group.
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "Missed call from {name}"
+msgstr "{name} 的未接来电"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 312
@@ -5527,6 +5795,7 @@ msgstr "更多操作"
 msgid "More exposed than a private VPN"
 msgstr "比专用 VPN 暴露更多"
 
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "More options"
 msgstr "更多选项"
@@ -5574,11 +5843,20 @@ msgstr "鼠标、键盘、触摸屏和控制器"
 msgid "Move the pointer"
 msgstr "移动指针"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute"
+msgstr "静音"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute notifications"
+msgstr "关闭通知"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "Mute when Moonlight is not the active window"
 msgstr "Moonlight 不是活动窗口时静音"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_call.py
 msgid "Muted"
 msgstr "已静音"
 
@@ -5611,6 +5889,10 @@ msgstr "名称"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Name found"
 msgstr "已找到名称"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Name of the group"
+msgstr "群组名称"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Name on the network"
@@ -5646,6 +5928,10 @@ msgstr ""
 #: src/big_remote_play/ui/main_window.py
 msgid "Needs a quick installation"
 msgstr "需要简单安装"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Needs an update of Big Remote Play"
+msgstr "需要更新 Big Remote Play"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
@@ -5763,6 +6049,15 @@ msgstr ""
 "in a game”。请为所有人结束串流，然后在新设备上重新开始配对。已配对的设备随后"
 "可以立即重新连接。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "New group"
+msgstr "新建群组"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "New message"
+msgstr "新消息"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "New passwords do not match."
 msgstr "两次新密码不一致。"
@@ -5773,6 +6068,7 @@ msgstr "下一步"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "No"
 msgstr "否"
 
@@ -5810,6 +6106,10 @@ msgstr "端口 {port} 没有响应。可能被防火墙或路由器拦截了。"
 #: src/big_remote_play/ui/host_view.py
 msgid "No call app is playing into the shared sound"
 msgstr "没有通话应用正在播放到共享的声音中"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "No camera was found on this computer."
+msgstr "在这台电脑上未找到摄像头。"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "No client is receiving sound right now"
@@ -5895,6 +6195,10 @@ msgstr ""
 msgid "No devices to show"
 msgstr "没有可显示的设备"
 
+#: src/big_remote_play/ui/players_call.py
+msgid "No direct connection. You both need to be on the same network or VPN."
+msgstr "没有直接连接。你们两人需要在同一网络或 VPN 中。"
+
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "No free local port was found for Headscale. Nothing was changed."
 msgstr "未找到可供 Headscale 使用的空闲本地端口。未做任何更改。"
@@ -5947,6 +6251,10 @@ msgstr "无限制"
 #: src/big_remote_play/ui/host_view.py
 msgid "No logs available (Sunshine not running or no credentials)."
 msgstr "没有可用日志（Sunshine 未运行或缺少凭据）。"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "No messages yet"
+msgstr "还没有消息"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "No network code?"
@@ -6053,6 +6361,21 @@ msgstr ""
 msgid "No video bitrate ceiling"
 msgstr "无视频比特率上限"
 
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"No window can be shown by itself now: this desktop only offers whole "
+"screens, and no open window of this kind was found."
+msgstr ""
+"现在无法单独展示窗口：此桌面只提供整个屏幕，也没有找到符合条件的已打开窗口。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Nobody answered the call."
+msgstr "无人接听。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Nobody is here yet. Invite someone, or use the invitation you received."
+msgstr "这里还没有人。邀请他人，或使用你收到的邀请。"
+
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Nobody is playing now. The line starts when a device plays."
 msgstr "现在没有人在玩。有设备开始游玩时，曲线就会出现。"
@@ -6106,6 +6429,10 @@ msgstr "未配置"
 msgid "Not connected"
 msgstr "未连接"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Not connected now"
+msgstr "当前未连接"
+
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
@@ -6139,6 +6466,10 @@ msgstr "暂不"
 msgid "Not public, ignored: {addresses}"
 msgstr "非公网地址，已忽略：{addresses}"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Not reachable from this network"
+msgstr "无法从此网络访问"
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "尚未就绪"
@@ -6169,6 +6500,10 @@ msgstr ""
 #: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "最近未出现"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Not sent"
+msgstr "未发送"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -6276,6 +6611,10 @@ msgstr "未做任何更改。请等待一分钟后重试。"
 msgid "Nothing was enabled. See the technical details."
 msgstr "未启用任何内容。请查看技术详情。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Notifications"
+msgstr "通知"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 295
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -6327,6 +6666,7 @@ msgstr "已关闭：手指作为鼠标使用"
 # line: 1560
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Offline"
 msgstr "离线"
@@ -6507,6 +6847,14 @@ msgstr "一次只用一个手柄"
 msgid "One entry per screen"
 msgstr "每个屏幕一个条目"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "One of the two devices needs an update of Big Remote Play."
+msgstr "其中一台设备需要更新 Big Remote Play。"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "One window"
+msgstr "一个窗口"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
 msgid "One-time key"
@@ -6517,6 +6865,7 @@ msgstr "一次性密钥"
 # line: 1560
 # line: 1603
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Online"
 msgstr "在线"
@@ -6542,9 +6891,18 @@ msgstr ""
 msgid "Only in fullscreen"
 msgstr "仅全屏时"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Only listen"
+msgstr "只听"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Only needed when reporting a problem."
 msgstr "仅在报告问题时需要。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Only on this computer."
+msgstr "仅限这台电脑。"
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid ""
@@ -6668,6 +7026,10 @@ msgstr "打开 ZeroTier Central"
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Open ZeroTier to search this network for computers that share games."
 msgstr "打开 ZeroTier，即可在此网络中搜索正在共享游戏的电脑。"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Open call"
+msgstr "打开通话"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Open console"
@@ -6837,6 +7199,10 @@ msgstr ""
 "否则请不要信任它：可能是另一个程序，或使用这台电脑的其他人，在代替你的 "
 "Sunshine 响应。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Otherwise notifications only say who wrote."
+msgstr "否则通知只显示是谁发的消息。"
+
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
 "Over a private network the streaming ports must be allowed on the VPN "
@@ -6979,6 +7345,10 @@ msgstr "把代码粘贴到此页面并加入网络。把同一个代码发给对
 msgid "Paste the credential first."
 msgstr "请先粘贴凭据。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Paste the invitation you received."
+msgstr "粘贴你收到的邀请。"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "粘贴另一台电脑上显示的完整登录链接。"
@@ -7088,6 +7458,20 @@ msgstr "无论身在何处都能一起玩"
 #: src/big_remote_play/ui/guest_view.py
 msgid "Playback on this computer"
 msgstr "在此电脑上播放"
+
+#. TRANSLATORS: sidebar entry and page: the people this person plays, writes and talks with.
+#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Players"
+msgstr "玩家"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players could not start"
+msgstr "无法启动“玩家”"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players settings"
+msgstr "玩家设置"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Playing a short tone…"
@@ -7307,6 +7691,10 @@ msgstr "公网 IPv6"
 msgid "Push these settings to Sunshine and restart it (no manual stop)."
 msgstr "将这些设置应用到 Sunshine 并重启（无需手动停止）。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Push to talk"
+msgstr "按键通话"
+
 #: src/big_remote_play/ui/network_common.py
 msgid "QR code"
 msgstr "二维码"
@@ -7315,6 +7703,10 @@ msgstr "二维码"
 #, python-brace-format
 msgid "QR code for {name}"
 msgstr "{name} 的二维码"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "QR code of the invitation"
+msgstr "邀请的二维码"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "QR code of the server address for the Tailscale app"
@@ -7540,6 +7932,8 @@ msgid "Refresh logs"
 msgstr "刷新日志"
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Reject"
 msgstr "拒绝"
 
@@ -7580,7 +7974,9 @@ msgid "Remote mouse, keyboard and controllers cannot work"
 msgstr "远程鼠标、键盘和控制器无法工作"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Remove"
 msgstr "移除"
@@ -7657,11 +8053,18 @@ msgstr "从历史中删除此网络吗？"
 msgid "Remove {name} from Moonlight"
 msgstr "从 Moonlight 中移除 {name}"
 
+#. TRANSLATORS: {name} is someone in the call.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Remove {name} from the call"
+msgstr "将 {name} 移出通话"
+
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format
 msgid "Remove {name} from the network"
 msgstr "将 {name} 从网络中移除"
 
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Remove {name}?"
@@ -7671,6 +8074,10 @@ msgstr "要移除 {name} 吗？"
 #, python-brace-format
 msgid "Remove “{name}”? It will need to pair again with a new PIN."
 msgstr "移除“{name}”？之后需要使用新的 PIN 重新配对。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Removed you from their players"
+msgstr "已将你从其玩家中移除"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
@@ -7707,6 +8114,16 @@ msgstr "用已保存的文件替换当前设置"
 #: src/big_remote_play/ui/preferences.py
 msgid "Replace the current settings?"
 msgstr "要替换当前设置吗？"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Reply"
+msgstr "回复"
+
+#. TRANSLATORS: above the text being written: {text} is the message that is answered.
+#: src/big_remote_play/ui/players_conversation.py
+#, python-brace-format
+msgid "Reply to: {text}"
+msgstr "回复：{text}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Request cancelled"
@@ -7881,6 +8298,10 @@ msgstr "撤销访问权限？"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Right click"
 msgstr "右键点击"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Ringing…"
+msgstr "正在响铃…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Route not measured"
@@ -8072,6 +8493,11 @@ msgstr "安全连接（HTTPS）"
 msgid "Security and access"
 msgstr "安全与访问"
 
+#. TRANSLATORS: six digits that are the same on both devices when nobody is in between.
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Security digits"
+msgstr "安全数字"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "See details"
 msgstr "查看详情"
@@ -8122,7 +8548,12 @@ msgstr "选择要捕获的显示器"
 msgid "Select, on controllers without that button"
 msgstr "Select（适用于没有该按键的控制器）"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Send"
+msgstr "发送"
+
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Send invitation"
 msgstr "发送邀请"
 
@@ -8143,6 +8574,14 @@ msgid ""
 "Send them these commands; the first is needed only once. This page continues "
 "by itself once they run them."
 msgstr "把这些命令发给对方；第一条只需运行一次。对方运行后，此页面会自动继续。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Send this invitation to one person, or let their phone scan it. It works "
+"once, for 15 minutes, while Big Remote Play is open here."
+msgstr ""
+"将此邀请发给一个人，或让对方用手机扫描。Big Remote Play 在这里打开期间，15 分"
+"钟内可使用一次。"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -8176,6 +8615,11 @@ msgstr "将您的游戏发送到另一台电脑。"
 #: src/big_remote_play/utils/dependencies.py
 msgid "Sends your game to the other computer."
 msgstr "将您的游戏发送到另一台电脑。"
+
+#. TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Sent"
+msgstr "已发送"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -8363,6 +8807,14 @@ msgstr "共享"
 msgid "Share a game and approve devices with their PIN"
 msgstr "共享游戏，并用 PIN 批准设备"
 
+#: src/big_remote_play/ui/players_call.py
+msgid ""
+"Share also sends this computer's microphone with the game, so your friend "
+"can hear you twice. Turn off Microphone in Share while you talk here."
+msgstr ""
+"“共享”也会随游戏发送这台电脑的麦克风，因此朋友可能会听到你的声音两次。在这里"
+"说话时，请关闭“共享”中的“麦克风”。"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Share from this PC"
 msgstr "从这台电脑共享"
@@ -8494,11 +8946,20 @@ msgstr "在每个已连接的屏幕上显示编号"
 msgid "Show all open windows"
 msgstr "显示所有已打开的窗口"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Show earlier messages"
+msgstr "显示较早的消息"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 296
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Show icon in system tray and display desktop notifications"
 msgstr "在系统托盘中显示图标并显示桌面通知"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Show my screen"
+msgstr "展示我的屏幕"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show or hide the connection statistics"
@@ -8526,6 +8987,10 @@ msgstr "流媒体期间显示性能统计信息"
 #: src/big_remote_play/ui/host_view.py
 msgid "Show the mouse pointer"
 msgstr "显示鼠标指针"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Show the text of messages"
+msgstr "显示消息内容"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show this computer's mouse pointer"
@@ -8719,6 +9184,11 @@ msgid ""
 msgstr ""
 "来自游戏电脑的声音在传输途中丢失。使用有线连接或较空闲的连接会有所改善。"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Sound of the call"
+msgstr "通话的声音"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Source"
 msgstr "来源"
@@ -8728,6 +9198,11 @@ msgstr "来源"
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Spatial AQ"
 msgstr "空间AQ"
+
+#. TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
+#: src/big_remote_play/ui/players_call.py
+msgid "Speaking"
+msgstr "正在说话"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Stable"
@@ -8756,10 +9231,12 @@ msgid "Start it to play with your other devices."
 msgstr "开启后即可与其他设备一起玩。"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over"
 msgstr "重新开始"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over?"
 msgstr "要重新开始吗？"
 
@@ -8799,6 +9276,10 @@ msgstr "开始共享以显示已配对设备"
 msgid "Start sharing, then press Check again."
 msgstr "开始共享，然后按“重新检查”。"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Start showing"
+msgstr "开始展示"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Start the shared game on this computer now"
 msgstr "立即在这台电脑上启动共享的游戏"
@@ -8835,12 +9316,17 @@ msgstr "开启它会关闭 {other}：两者都使用这台电脑上的 Tailscale
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing starts.
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/input_priority.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 #: src/big_remote_play/ui/task_activity.py
 msgid "Starting…"
 msgstr "正在启动…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "State"
+msgstr "状态"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 241
@@ -8935,6 +9421,11 @@ msgstr "静态图像"
 msgid "Stop"
 msgstr "停止"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Stop presenting"
+msgstr "停止展示"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing"
 msgstr "停止共享"
@@ -8950,6 +9441,10 @@ msgstr "请先停止共享游戏窗口。"
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
 msgstr "不再随会话启动"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Stop watching"
+msgstr "停止观看"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -9532,6 +10027,10 @@ msgstr "系统音频不可用：未找到输出设备。"
 msgid "System audio unavailable: there is no output to test."
 msgstr "系统音频不可用：没有可测试的输出。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "System choice"
+msgstr "系统选择"
+
 #: src/big_remote_play/host/health_checks.py
 msgid "System keyring"
 msgstr "系统密钥环"
@@ -9610,6 +10109,14 @@ msgid ""
 msgstr ""
 "Tailscale、ZeroTier 或 Headscale 通常可以在任何路由器（包括 CGNAT）之后工作，"
 "无需开放端口，也不会将 Sunshine 暴露到互联网。"
+
+#: src/big_remote_play/ui/components.py
+msgid "Talk with the other person"
+msgstr "与对方交谈"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Talk with the people you play with"
+msgstr "与你一起玩的人交谈"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Tap with one finger"
@@ -9840,6 +10347,26 @@ msgstr ""
 msgid "The base port must be between 6 and 65514."
 msgstr "基础端口必须介于 6 和 65514 之间。"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is full."
+msgstr "通话人数已满。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is over."
+msgstr "通话已结束。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was answered on another device."
+msgstr "已在另一台设备上接听。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was declined."
+msgstr "通话被拒绝。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The camera could not be used. Another program may have it open."
+msgstr "无法使用摄像头。可能有其他程序正在使用它。"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 240
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -9893,6 +10420,10 @@ msgstr "无法读取连接历史"
 msgid "The connection is slow"
 msgstr "连接很慢"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The connection of the call was lost."
+msgstr "通话连接已断开。"
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The connection request from {name} expired."
@@ -9913,6 +10444,11 @@ msgstr "无法确定连接类型。"
 #: src/big_remote_play/ui/controls_help.py
 msgid "The controller's guide (home) button"
 msgstr "控制器的导航（主页）键"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The conversations could not be read or saved. Check the free disk space."
+msgstr "无法读取或保存对话。请检查磁盘可用空间。"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The credential could not be saved."
@@ -10026,6 +10562,22 @@ msgstr "防火墙允许其他电脑连接"
 #: src/big_remote_play/ui/host_view.py
 msgid "The firewall now allows Sunshine's ports."
 msgstr "防火墙现在允许 Sunshine 的端口。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr "这台电脑的防火墙阻止了其他玩家：你的邀请将无法使用。"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"防火墙将允许传入的 TCP {port}，你邀请的玩家通过它连接到这台电脑。该规则通常在"
+"重启后仍然保留，并适用于所有网络接口。未受你邀请的人仍会被拒绝。"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -10233,6 +10785,16 @@ msgstr "无法读取日志。你的用户可能需要加入 systemd-journal 组�
 msgid "The main configuration file for Sunshine."
 msgstr "Sunshine的主配置文件。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"The microphone is open only while you hold the button of the call, or the "
+"space bar on it."
+msgstr "只有按住通话按钮，或在按钮上按住空格键时，麦克风才会开启。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The microphone stopped working. Check it and turn it on again."
+msgstr "麦克风停止工作。请检查后重新开启。"
+
 #: src/big_remote_play/ui/support_center.py
 msgid "The mouse pointer is missing"
 msgstr "鼠标指针不见了"
@@ -10343,6 +10905,18 @@ msgstr ""
 "另一台电脑的控制器已到达 Sunshine，但 Sunshine 无法在此处创建控制器。安装或更"
 "新 Sunshine 后，请重启此电脑一次，然后重新连接。"
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The other device could not be reached. Both must be on the same network or "
+"private network, with Big Remote Play open."
+msgstr ""
+"无法连接到另一台设备。两台设备必须在同一网络或专用网络中，并打开 Big Remote "
+"Play。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other device is answering another request. Try again in a moment."
+msgstr "另一台设备正在处理其他请求。请稍后重试。"
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "The other device is in another house, city or network."
 msgstr "另一台设备在别的家、城市或网络中。"
@@ -10369,11 +10943,27 @@ msgid ""
 "you can try again here."
 msgstr "另一个安装没有完成。技术详情中会说明发生了什么；你可以在这里重试。"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person cannot be reached now."
+msgstr "现在无法联系到对方。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person did not accept."
+msgstr "对方没有接受。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person is in another call."
+msgstr "对方正在另一个通话中。"
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "The other person picks this computer under Connect. If it is not listed, "
 "send them the connection information."
 msgstr "对方在“连接”中选择这台电脑。如果列表中没有，请把连接信息发给对方。"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "The others see only this window. This is the safest choice."
+msgstr "其他人只能看到这个窗口。这是最安全的选择。"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid ""
@@ -10838,7 +11428,14 @@ msgstr ""
 "这台电脑上 Sunshine 的用户和密码，即其网页面板使用的用户和密码。只会询问一"
 "次。"
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The voices of the call stopped. Check the speaker, then leave the call and "
+"enter it again."
+msgstr "通话中的声音已中断。请检查扬声器，然后离开通话并重新进入。"
+
 #: src/big_remote_play/ui/game_library_dialog.py
+#: src/big_remote_play/ui/players_present.py
 msgid "The whole screen"
 msgstr "整个屏幕"
 
@@ -10853,6 +11450,10 @@ msgstr "在系统对话框中选择的窗口不是所选游戏。请重试并选
 #, python-brace-format
 msgid "The {platform} games could not be read"
 msgstr "无法读取 {platform} 游戏"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Their devices ring together, and the first to answer takes the call."
+msgstr "对方的设备会同时响铃，最先接听的设备接入通话。"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -10884,6 +11485,11 @@ msgstr ""
 msgid "These checks run on this computer and do not change the game PC."
 msgstr "这些检查在此电脑上运行，不会更改游戏电脑。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"These choices are only for the call. The sound of the game does not change."
+msgstr "这些选择仅用于通话。游戏的声音不会改变。"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "These choices control how sound is played during this connection."
 msgstr "这些选项控制本次连接期间声音的播放方式。"
@@ -10894,7 +11500,7 @@ msgstr "这些选项控制本次连接期间声音的播放方式。"
 msgid "These could not be put back: {items}"
 msgstr "无法恢复以下项目：{items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "这些规则在这台电脑重启前一直有效。"
 
@@ -10903,6 +11509,22 @@ msgid ""
 "These settings either send a request to the game PC or check the connection. "
 "The game PC can ignore requests it does not support."
 msgstr "这些设置会向游戏电脑发送请求或检查连接。游戏电脑可以忽略不支持的请求。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "They are deleted from this computer. The other devices keep theirs."
+msgstr "它们会从这台电脑上删除。其他设备上的消息会保留。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"They can no longer write, call or see your screen. The messages with them "
+"are deleted from this computer. A new invitation is needed to talk again."
+msgstr ""
+"此人将无法再发消息、通话或观看你的屏幕。与其往来的消息会从这台电脑上删除。要"
+"再次交谈，需要新的邀请。"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "They hear you"
+msgstr "对方能听到你"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "This PC did not appear in the list?"
@@ -11005,6 +11627,10 @@ msgstr "无法检查这台电脑。"
 msgid "This computer could not join."
 msgstr "此电脑无法加入。"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This computer could not start the sound of the call."
+msgstr "这台电脑无法启动通话的声音。"
+
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "This computer has no system keyring running (KWallet or GNOME Keyring), so "
@@ -11062,6 +11688,19 @@ msgstr "此电脑未连接到此网络。"
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "这台电脑还不在 Tailscale 的设备列表中。"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"This computer is not on a network that others can reach. Connect it to a "
+"network or open Connect your devices."
+msgstr ""
+"这台电脑不在他人可以访问的网络中。请将其连接到网络，或打开“连接你的设备”。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer is not on a network that others can reach. Messages are sent "
+"when it is."
+msgstr "这台电脑不在他人可以访问的网络中。连接后消息会自动发送。"
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This computer is not on the network"
 msgstr "此电脑不在该网络中"
@@ -11115,6 +11754,14 @@ msgid ""
 "This computer stops using this network. The network itself is not deleted."
 msgstr "此电脑将停止使用此网络。网络本身不会被删除。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer will be new to your friends: they need an invitation again, "
+"and your groups end. Your messages stay here."
+msgstr ""
+"对你的朋友来说，这台电脑将是新的：他们需要重新获得邀请，你的群组也会结束。你"
+"的消息会保留在这里。"
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "This computer will no longer see devices on this network until it joins "
@@ -11152,6 +11799,10 @@ msgstr ""
 "这控制速率控制方法，以确保我们不超过客户端比特率目标。'cqp'不适合比特率目标，"
 "除了'vbr_latency'之外的其他选项依赖于HRD强制执行来帮助限制比特率溢出。"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "This could not be captured. Choose another window or screen."
+msgstr "无法捕获。请选择其他窗口或屏幕。"
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential could not be saved."
 msgstr "无法保存此凭据。"
@@ -11176,6 +11827,12 @@ msgid ""
 "This desktop cannot share a single window. Update KDE Plasma, or choose Full "
 "Desktop."
 msgstr "此桌面无法共享单个窗口。请更新 KDE Plasma，或选择“完整桌面”。"
+
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"This desktop does not let programs show windows or screens. Install its xdg-"
+"desktop-portal."
+msgstr "此桌面不允许程序展示窗口或屏幕。请安装对应的 xdg-desktop-portal。"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 316
@@ -11241,6 +11898,26 @@ msgstr ""
 "置 → 图像和捕获”中关闭自动设置，将显卡选为“Software (CPU)”，然后重新开始共"
 "享。"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation expired. Ask for a new one."
+msgstr "此邀请已过期。请索取新的邀请。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation needs a newer version of Big Remote Play."
+msgstr "此邀请需要更新版本的 Big Remote Play。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was cancelled. Ask for a new one."
+msgstr "此邀请已取消。请索取新的邀请。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was made on this computer. Send it to the other person."
+msgstr "此邀请是在这台电脑上创建的。请将它发给对方。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was used already. Ask for a new one."
+msgstr "此邀请已被使用。请索取新的邀请。"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "This is a request. It only works when the game PC supports it."
 msgstr "这是一项请求。只有游戏电脑支持时才会生效。"
@@ -11260,6 +11937,10 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "This is not a code from the other device."
 msgstr "这不是来自另一台设备的代码。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This is not a complete invitation. Copy all of it and try again."
+msgstr "邀请不完整。请完整复制后重试。"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This is not a domain."
@@ -11296,6 +11977,10 @@ msgstr "这台电脑将运行游戏。"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This key adds one computer; it is not an API key."
 msgstr "此密钥用于添加一台电脑；它不是 API 密钥。"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "This message is too long"
+msgstr "这条消息太长"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This name does not lead to a server yet."
@@ -11349,6 +12034,10 @@ msgid ""
 "This only finds the computer; it does not pair it. Use an address if the "
 "network blocks discovery."
 msgstr "此功能仅查找电脑，不进行配对。如果网络阻止发现，请使用地址连接。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "This player is blocked. Nothing can be sent or received."
+msgstr "此玩家已被屏蔽。无法发送或接收任何内容。"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -11528,6 +12217,8 @@ msgstr "受信任的 Web UI 来源"
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -11573,6 +12264,18 @@ msgid ""
 "Tuning options, which are applied after the preset. Defaults to zerolatency."
 msgstr "调优选项，在预设之后应用。默认为零延迟。"
 
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera off"
+msgstr "关闭摄像头"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera on"
+msgstr "开启摄像头"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Turn notifications on"
+msgstr "开启通知"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn off"
 msgstr "关闭"
@@ -11581,6 +12284,11 @@ msgstr "关闭"
 msgid "Turn off ZeroTier?"
 msgstr "要关闭 ZeroTier 吗？"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Turn off players"
+msgstr "关闭“玩家”"
+
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn on"
 msgstr "开启"
@@ -11688,6 +12396,10 @@ msgstr "不可用"
 msgid "Unavailable: {device}"
 msgstr "不可用：{device}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Unblock"
+msgstr "取消屏蔽"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 215
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 226
@@ -11734,6 +12446,11 @@ msgstr "解除比特率限制"
 msgid "Unlock the system keyring if it asks, then press Save."
 msgstr "如果系统密钥环要求解锁，请先解锁，然后按“保存”。"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Unmute"
+msgstr "取消静音"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Unnamed device"
 msgstr "未命名设备"
@@ -11746,6 +12463,10 @@ msgstr "不稳定"
 #: src/big_remote_play/ui/host_view.py
 msgid "Unstable network mode"
 msgstr "不稳定网络模式"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Until I delete them"
+msgstr "直到我删除它们"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid ""
@@ -11827,6 +12548,11 @@ msgid ""
 msgstr ""
 "使用现有域名或注册一个域名。DigitalPlat 等服务会根据可用性、续订规则和条款提"
 "供免费的公共域名。这是可选项：可访问的公网 IP 无需域名也能使用。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Use an invitation"
+msgstr "使用邀请"
 
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
@@ -12072,6 +12798,14 @@ msgstr "虚拟手柄"
 msgid "Voice calls"
 msgstr "语音通话"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Voices play on"
+msgstr "语音播放设备"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Volume of the voices"
+msgstr "语音音量"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Vulkan (experimental)"
 msgstr "Vulkan（实验性）"
@@ -12127,13 +12861,26 @@ msgstr "等待授权"
 msgid "Waiting for data…"
 msgstr "等待数据…"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting for others"
+msgstr "正在等待其他人"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Waiting for the game to open again…"
 msgstr "正在等待游戏重新打开…"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Waiting for the person who keeps the group."
+msgstr "正在等待维持群组的人。"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Waiting for the server owner"
 msgstr "正在等待服务器所有者"
+
+#. TRANSLATORS: state of a chat message: the other device is offline, it will be sent later.
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting to be sent"
+msgstr "等待发送"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Warn when connection quality drops"
@@ -12146,6 +12893,10 @@ msgstr "当防火墙或网络规则可能阻止连接时发出警告。"
 #: src/big_remote_play/ui/host_view.py
 msgid "Washed out on devices without HDR"
 msgstr "在不支持 HDR 的设备上会显得发白"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Watch"
+msgstr "观看"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "We are still waiting for DNS"
@@ -12219,6 +12970,10 @@ msgid ""
 "What the other device's own controller is on this computer. Applies the next "
 "time sharing starts."
 msgstr "另一台设备自身的手柄在这台电脑上成为哪种手柄。下次开始共享时生效。"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "What the others would see"
+msgstr "其他人将看到的内容"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "What the server recorded, for troubleshooting"
@@ -12334,9 +13089,21 @@ msgstr ""
 "指针是否出现在画面中取决于 Sunshine 使用的屏幕捕获方式，而这只有在共享时才能"
 "知道。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Which camera?"
+msgstr "使用哪个摄像头？"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Which computer shows this code?"
 msgstr "哪台电脑显示了这个代码？"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"While Big Remote Play is open, it then waits for your players on your own "
+"networks. No server and no account are used."
+msgstr ""
+"Big Remote Play 打开期间，会在你自己的网络中等待你的玩家。不使用服务器，也不"
+"需要账号。"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -12360,6 +13127,15 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "Who is the other computer for?"
 msgstr "另一台电脑是给谁用的？"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Who may watch"
+msgstr "谁可以观看"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Who to invite"
+msgstr "邀请谁"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -12457,6 +13233,21 @@ msgstr ""
 "适用于官方 Moonlight：在其设置中开启显示屏幕按键。按键绘制在手机上，可同时按"
 "下多个。"
 
+#: build-aux/i18n/br.com.biglinux.remoteplay.metainfo.xml.in
+msgid ""
+"Write, call and show a window or screen to the people you invited, also "
+"without a game"
+msgstr "给你邀请的人发消息、通话并展示窗口或屏幕，没有游戏也可以"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Write, call and show each other a window or a screen, also without a game. "
+"Only people you invite can reach you, and nobody controls your computer from "
+"here."
+msgstr ""
+"互相发消息、通话并展示窗口或屏幕，没有游戏也可以。只有你邀请的人才能联系你，"
+"任何人都无法从这里控制你的电脑。"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "X11 screen capture"
 msgstr "X11 屏幕捕获"
@@ -12495,6 +13286,37 @@ msgstr "昨天"
 msgid "Yesterday at {time}"
 msgstr "昨天 {time}"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You"
+msgstr "你"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "You are no longer in this group"
+msgstr "你已不在此群组中"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"You are no longer in this group. Its messages stay here until you clear them."
+msgstr "你已不在此群组中。其消息会保留在这里，直到你清空。"
+
+#. TRANSLATORS: {what} is the window or screen this person shows, {names} who is watching it.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "You are showing: {what}. Watching now: {names}."
+msgstr "你正在展示：{what}。正在观看：{names}。"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"You blocked {name}, who keeps this group. Nothing can be sent or received."
+msgstr "你已屏蔽维持此群组的 {name}。无法发送或接收任何内容。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You can come back only with a new invitation."
+msgstr "只有收到新的邀请才能回来。"
+
 #: src/big_remote_play/ui/input_priority.py
 msgid "You can control the mouse and keyboard again"
 msgstr "你可以再次控制鼠标和键盘"
@@ -12503,6 +13325,10 @@ msgstr "你可以再次控制鼠标和键盘"
 msgid ""
 "You can use a domain you already own or register one with a domain provider."
 msgstr "你可以使用已有的域名，或在域名提供商处注册一个。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You keep this group: leaving ends it for everyone."
+msgstr "此群组由你维持：你离开后，群组将对所有人结束。"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -12514,6 +13340,10 @@ msgstr ""
 "您需要可访问的公网 IPv4 地址或正常工作的 IPv6，并且有权限配置路由器和防火墙。"
 "域名无法绕过 CGNAT 或双重 NAT。如果入站连接被阻止，请联系互联网服务提供商或使"
 "用 VPN。"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "You were removed from the call."
+msgstr "你已被移出通话。"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "You're controlling this PC"
@@ -12573,6 +13403,14 @@ msgid ""
 msgstr ""
 "您的朋友安装 Tailscale，打开链接，并用自己的账户登录。他们只会看到此电脑。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your friends know this computer by a key that is not in this keyring. Open "
+"the desktop session where you turned Players on, or start over."
+msgstr ""
+"你的朋友通过一个密钥识别这台电脑，而该密钥不在这个密钥环中。请打开你当初启用"
+"“玩家”的桌面会话，或者重新开始。"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Your games. Any screen. Anywhere."
 msgstr "您的游戏。任意屏幕。随时随地。"
@@ -12588,6 +13426,11 @@ msgstr "你的网络运营商拦截了传入连接。"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your internet provider may block incoming connections."
 msgstr "你的网络运营商可能会拦截传入连接。"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Your name for other players"
+msgstr "你向其他玩家显示的名字"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your other device is connected"
@@ -12611,6 +13454,12 @@ msgstr "你自己的专用网络服务器。"
 msgid "Your own {names} was kept as it is."
 msgstr "你自己的 {names} 已保持原样。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your password keyring did not open. If a window asks for its password, "
+"answer it, then try again."
+msgstr "密码密钥环没有打开。如果有窗口要求输入密钥环的密码，请输入后重试。"
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Your password may be requested."
 msgstr "可能会要求输入密码。"
@@ -12626,6 +13475,17 @@ msgstr "您最近的会话会显示在这里。"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your router needs one more step"
 msgstr "你的路由器还需要一步"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Your screen is being shown."
+msgstr "你的屏幕正在展示。"
+
+#: src/big_remote_play/ui/players_present.py
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"Your screen is no longer shown: the window was closed or the permission "
+"ended."
+msgstr "你的屏幕已停止展示：窗口已关闭或许可已结束。"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Your secure connection is turned off"
@@ -12726,6 +13586,10 @@ msgstr "journalctl -u headscale"
 msgctxt "screen"
 msgid "main"
 msgstr "主屏幕"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "nobody"
+msgstr "无人"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
@@ -12842,6 +13706,13 @@ msgid "{count} game found on this computer."
 msgid_plural "{count} games found on this computer."
 msgstr[0] "在此电脑上找到 {count} 个游戏。"
 
+#. TRANSLATORS: how many people take part in the call, including this person.
+#: src/big_remote_play/ui/players_words.py
+#, python-brace-format
+msgid "{count} in the call"
+msgid_plural "{count} in the call"
+msgstr[0] "{count} 人在通话中"
+
 #. TRANSLATORS: tooltip and accessible text of the exclamation next to Share in the sidebar; {count} is how many checks need attention.
 #: src/big_remote_play/ui/main_window.py
 #, python-brace-format
@@ -12867,11 +13738,23 @@ msgid "{count} more paired device"
 msgid_plural "{count} more paired devices"
 msgstr[0] "还有 {count} 台已配对设备"
 
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} new message"
+msgid_plural "{count} new messages"
+msgstr[0] "{count} 条新消息"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{count} online"
 msgid_plural "{count} online"
 msgstr[0] "{count} 台在线"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} 人"
 
 #: src/big_remote_play/ui/input_priority.py
 #, python-brace-format
@@ -12949,6 +13832,14 @@ msgstr "{name}（未连接）"
 msgid "{name} (this computer)"
 msgstr "{name}（此电脑）"
 
+#. TRANSLATORS: {name} is the person's name and {device} their device, as they typed them.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} ({device}) uses your invitation. Accept only if their screen shows "
+"the same digits."
+msgstr "{name}（{device}）正在使用你的邀请。仅当对方屏幕显示相同数字时才接受。"
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "{name} can now play on this computer."
@@ -12977,6 +13868,16 @@ msgstr "无法启动 {name}。"
 #, python-brace-format
 msgid "{name} could not be stopped."
 msgstr "无法停止 {name}。"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} invited you to this group."
+msgstr "{name} 邀请你加入此群组。"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} is calling"
+msgstr "{name} 来电"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -13010,6 +13911,18 @@ msgstr "{name} 已关闭"
 msgid "{name} is on"
 msgstr "{name} 已开启"
 
+#. TRANSLATORS: only one person of a call shows a screen at a time.
+#: src/big_remote_play/ui/players_present.py
+#, python-brace-format
+msgid "{name} is showing a screen now. Yours takes its place."
+msgstr "{name} 正在展示屏幕。你的屏幕将取而代之。"
+
+#. TRANSLATORS: {name} is the person of the call who shows a window or a whole screen.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "{name} is showing their screen"
+msgstr "{name} 正在展示屏幕"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{name} is using the Tailscale app now"
@@ -13019,6 +13932,13 @@ msgstr "{name} 正在使用 Tailscale 应用"
 #, python-brace-format
 msgid "{name} is waiting. Type the PIN it shows."
 msgstr "{name} 正在等待。请输入它显示的 PIN。"
+
+#. TRANSLATORS: {name} is the person who made the invitation.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} must accept now. Check together that both screens show these digits:"
+msgstr "现在需要 {name} 接受。请一起核对两个屏幕是否都显示这些数字："
 
 #. TRANSLATORS: one line of the text copied for the other person; {provider} is Tailscale, ZeroTier or Headscale.
 #: src/big_remote_play/ui/host_view.py
@@ -13047,6 +13967,7 @@ msgid "{name} stopped waiting."
 msgstr "{name} 已停止等待。"
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_page.py
 #, python-brace-format
 msgid "{name} wants to connect"
 msgstr "{name} 想要连接"

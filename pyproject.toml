@@ -27,7 +27,7 @@ Issues = "https://github.com/biglinux/big-remote-play/issues"
 big-remote-play = "big_remote_play.app:main"
 
 [build-system]
-requires = ["uv_build>=0.11.16,<0.13"]
+requires = ["uv_build>=0.11.16,<1"]
 build-backend = "brp_build_backend"
 backend-path = ["tools/release"]
 [tool.uv.build-backend]

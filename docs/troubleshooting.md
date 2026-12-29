@@ -117,6 +117,30 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 - **The delay reached hundreds of milliseconds**: the stream asks for more than the network between the two computers carries. Over ZeroTier, Tailscale or Headscale that is the internet connection of both places, not the Wi-Fi to the router, so the automatic bitrate can be too high. **Lower quality and connect again** halves the bitrate and keeps it as a manual value; repeat until the stream holds. A screen share or video call running at the same time uses the same connection.
 - **The network stopped answering**: both computers lost each other for several seconds. A computer with cable and Wi-Fi both connected to the same router can make ZeroTier switch between the two; when it uses the Wi-Fi one and that adapter pauses, everything stops. Turn off the connection it does not use, or tell ZeroTier to ignore it: add `{"settings": {"interfacePrefixBlacklist": ["wlp"]}}` to `/var/lib/zerotier-one/local.conf` (merge it with what is there) and restart `zerotier-one`.
 
+## Players: the other device cannot be reached
+
+- **Not reachable from this network**: the two devices see no way to each other. They must be on the same local network or the same private network, and Big Remote Play must be open on both. Some Wi-Fi networks, mostly guest and public ones, keep their devices apart: use a private network there.
+- **A firewall on the computer**: Players receives connections on TCP port 48210 (or one of the nine after it). When ufw or firewalld blocks it, the page says so and offers **Allow in firewall**, which opens that one port after you confirm and type your password; people you did not invite are still refused. Whoever sends the invitation needs the port open. Afterwards one open side is enough, and the UDP ports of a call need no rule. Big Remote Play never opens router ports for Players. In the Flatpak the firewall cannot be read: run `sudo ufw allow 48210/tcp`.
+- **No direct connection** (in a call): messages arrive but sound cannot. The two devices reach each other's port and no other: use the same local or private network, without a filter between them.
+- **Removed you from their players**: the person removed you. Ask for a new invitation.
+- **Needs an update of Big Remote Play**: the two versions do not understand each other. Update the one that says so.
+
+## Players: "Your friends know this computer by a key that is not in this keyring"
+
+Friends recognize a computer by a key kept in the desktop's keyring. KDE Plasma and GNOME each have their own, so a session of the other desktop does not find it. Big Remote Play never replaces the key by itself, because every friend would be lost.
+
+- Open the desktop session where you turned **Players** on: everything is there as before.
+- If that keyring no longer exists, choose **Start over**. The messages stay on the computer, each friend needs a new invitation, and the groups you were in end: create them again.
+
+## Players: a call has no sound, camera or screen
+
+- **Calls need programs that are not installed**: install the packages the page names and open Big Remote Play again. Messages work without them.
+- **Nobody hears you**: check **Mute**, then **Sound of the call → Microphone**. With **Push to talk** on, the microphone is open only while you hold the button.
+- **Your friend hears you twice**: turn off **Microphone** in **Share → Preferences → Sound** during the call.
+- **No window or screen can be chosen**: on Wayland the desktop needs its own `xdg-desktop-portal` with ScreenCast.
+- **A window is not in the list**: some Wayland desktops, Window Maker for Wayland among them, let programs show whole screens but not one window. Then only windows that use X11 are listed, which includes most games. To show another program alone, start it under X11 when it allows that.
+- **On Android, calls do not arrive with the app closed**: turn on **Stay reachable behind other apps** in **Players settings**. Android can still delay them while the phone rests.
+
 ## Several people cannot play at the same time
 
 Sunshine sends each device its own stream and, from the 2025 releases on, sets no limit on how many. An older one refuses the second Moonlight: update Sunshine. What runs out first is the game PC's video encoder or its upload: lower the quality or the resolution on each device. Each player's controller becomes its own virtual controller on the game PC; games made for several players give each one the next player.

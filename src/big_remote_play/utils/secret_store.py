@@ -216,9 +216,14 @@ class LibsecretBackend:
     def lookup(self, key: SecretKey) -> str | None:
         secret = self._require_secret()
         try:
-            return secret.password_lookup_sync(self._schema, key.attributes, None)
+            value = secret.password_lookup_sync(self._schema, key.attributes, None)
+            # A dismissed unlock prompt reads as "not there" and reports no error.
+            locked = value is None and secret.password_search_sync(self._schema, key.attributes, secret.SearchFlags.ALL, None)
         except Exception as exc:
             raise _unavailable("Cannot read credentials from the system keyring", exc) from exc
+        if locked:
+            raise SecretStoreUnavailable("The system keyring stayed locked")
+        return value
 
     def _clear(self, attributes: dict[str, str]) -> bool:
         secret = self._require_secret()
@@ -291,9 +296,13 @@ class SecretStore:
     long: run them on a worker thread, never on the GTK main loop.
     """
 
-    def __init__(self, backend: SecretBackend | None = None, *, timeout: float = KEYRING_TIMEOUT_SECONDS) -> None:
+    def __init__(self, backend: SecretBackend | None = None, *, timeout: float = KEYRING_TIMEOUT_SECONDS, on_late: Callable[[], object] | None = None) -> None:
         self._backend = backend or default_backend_factory()
         self._timeout = timeout
+        self._on_late = on_late  # called, on a helper thread, when a lookup or save succeeds only after the timeout
+
+    def _late(self, on_late: Callable[[], object] | None) -> Callable[[object], object] | None:
+        return None if on_late is None else lambda _result: on_late()
 
     def is_available(self) -> bool:
         return self._backend.is_available()
@@ -303,10 +312,10 @@ class SecretStore:
         if not value:
             self.clear(key)
             return
-        _bounded(lambda: self._backend.store(key, value, label), self._timeout, None if on_late is None else (lambda _result: on_late()))
+        _bounded(lambda: self._backend.store(key, value, label), self._timeout, self._late(on_late or self._on_late))
 
     def lookup(self, key: SecretKey) -> str:
-        value = _bounded(lambda: self._backend.lookup(key), self._timeout)
+        value = _bounded(lambda: self._backend.lookup(key), self._timeout, self._late(self._on_late))
         return value or ""
 
     def clear(self, key: SecretKey) -> bool:

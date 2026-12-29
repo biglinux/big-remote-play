@@ -2,6 +2,7 @@
 # Explicit, user-authorized firewall setup. Never expose Sunshine's Web/API port.
 # Sunshine uses TCP base-5,base,base+21 and UDP base+9..base+11.
 # 5353/udp is mDNS; 48011/udp is Big Remote Play's optional search-code lookup.
+# --players opens instead the one TCP port where invited players reach this computer.
 set -euo pipefail
 
 export TEXTDOMAIN=big-remote-play
@@ -15,8 +16,10 @@ fi
 
 dry_run=false
 if [[ ${1:-} == --dry-run ]]; then dry_run=true; shift; fi
+players=false
+if [[ ${1:-} == --players && $# -eq 2 ]]; then players=true; shift; fi
 base=${1:-47989}
-if [[ $# -gt 1 || $base != +([0-9]) || ${#base} -gt 5 ]]; then
+if [[ $# -gt 1 || $base != +([0-9]) || ${#base} -gt 5 ]] || { $players && ((10#$base < 48210 || 10#$base > 48219)); }; then
     printf '%s\n' "$(gettext 'Usage: configure_firewall.sh [--dry-run] [Sunshine base port]')" >&2
     exit 2
 fi
@@ -25,10 +28,15 @@ if ((base < 6 || base > 65514)); then
     printf '%s\n' "$(gettext 'The base port must be between 6 and 65514.')" >&2
     exit 2
 fi
-tcp_ports=("$((base - 5))" "$base" "$((base + 21))")
-udp_ports=("$((base + 9))" "$((base + 10))" "$((base + 11))" 5353 48011)
+if $players; then
+    tcp_ports=("$base")
+    udp_ports=()
+else
+    tcp_ports=("$((base - 5))" "$base" "$((base + 21))")
+    udp_ports=("$((base + 9))" "$((base + 10))" "$((base + 11))" 5353 48011)
+fi
 printf '%s: %s\n' "$(gettext 'TCP ports')" "${tcp_ports[*]}"
-printf '%s: %s\n' "$(gettext 'UDP ports')" "${udp_ports[*]}"
+if ((${#udp_ports[@]})); then printf '%s: %s\n' "$(gettext 'UDP ports')" "${udp_ports[*]}"; fi
 if $dry_run; then exit 0; fi
 
 if command -v firewall-cmd &>/dev/null && firewall-cmd --state &>/dev/null; then

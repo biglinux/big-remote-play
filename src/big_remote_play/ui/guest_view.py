@@ -26,7 +26,7 @@ from big_remote_play.utils.i18n import _, pgettext
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 
-from .components import action_row, content_dialog, icon_tile, name_icon_button, note, physical_size, preferences_dialog, set_row_icon
+from .components import action_row, content_dialog, icon_tile, name_icon_button, note, physical_size, players_row, preferences_dialog, set_row_icon
 from .network_common import RowGroup, Worker, confirm, path_summary
 
 PRIVATE_PROVIDER_NAMES = {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}
@@ -650,6 +650,7 @@ class GuestView(Gtk.Box):
         for row in (self.image_row, self.audio_settings_row, self.input_settings_row, self.host_connection_row, help_row):
             settings.add(row)
         content.append(self.connect_card)
+        content.append(players_row())
         # Everything a first connection does not need lives one tab away.
         advanced = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         self.advanced_page = advanced

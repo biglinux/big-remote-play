@@ -208,3 +208,23 @@ list.brp-service-list > row.brp-service-card.error .brp-service-state { color: @
 @media (prefers-reduced-motion: reduce) {
     .role-card, .brp-computer-card { transition: none; }
 }
+
+/* ── Players: conversations and the call ─────────────────────────────── */
+.brp-messages { background: none; padding: 6px 12px; }
+.brp-message { background: none; padding: 3px 0; }
+.brp-bubble { padding: 8px 12px; border-radius: 14px; background-color: alpha(@window_fg_color, 0.07); }
+.brp-bubble.mine { background-color: alpha(@accent_bg_color, 0.2); }
+.brp-bubble button { min-height: 24px; min-width: 24px; padding: 0 4px; }
+.brp-quote { padding: 0 8px; border-left: 3px solid @accent_color; }
+.brp-quote:dir(rtl) { border-left: none; border-right: 3px solid @accent_color; }
+.brp-entry, .brp-entry text { background: none; }
+.brp-unread { min-width: 14px; padding: 1px 6px; border-radius: 9999px; font-weight: 700; color: @accent_fg_color; background-color: @accent_bg_color; }
+.brp-call-panel { padding: 14px 16px; background-color: @card_bg_color; box-shadow: inset 0 -1px @borders; }
+.brp-call-bar { padding: 6px 12px; background-color: alpha(@accent_bg_color, 0.15); }
+.brp-call-action { min-width: 76px; padding: 8px 6px; }
+.brp-call-person { padding: 6px 12px 6px 6px; border-radius: 9999px; background-color: alpha(@window_fg_color, 0.06); }
+.brp-call-person.speaking { box-shadow: inset 0 0 0 2px @success_color; }
+.brp-camera { border-radius: 12px; }
+.brp-shared-screen { background-color: black; border-radius: 6px; }
+.high-contrast .brp-bubble, .high-contrast .brp-call-person { box-shadow: inset 0 0 0 1px @window_fg_color; }
+.high-contrast .brp-call-person.speaking { box-shadow: inset 0 0 0 3px @window_fg_color; }

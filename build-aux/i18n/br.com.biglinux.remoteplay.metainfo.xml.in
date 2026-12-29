@@ -17,6 +17,7 @@
       <li>Play over the internet through Tailscale, ZeroTier, or Headscale</li>
       <li>On KDE Plasma, share only the game window and keep the rest of the desktop private</li>
       <li>Approve a new device by typing the PIN that Moonlight shows; several people can play at once</li>
+      <li>Write, call and show a window or screen to the people you invited, also without a game</li>
     </ul>
   </description>
   <screenshots>
@@ -31,6 +32,10 @@
     <screenshot>
       <caption>Connect computers in different places with a private network</caption>
       <image>https://raw.githubusercontent.com/biglinux/big-remote-play/main/docs/screenshots/private-network.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Chat, calls and screens with your friends</caption>
+      <image>https://raw.githubusercontent.com/biglinux/big-remote-play/main/docs/screenshots/players-call.png</image>
     </screenshot>
   </screenshots>
   <launchable type="desktop-id">br.com.biglinux.remoteplay.desktop</launchable>
@@ -49,13 +54,12 @@
   <releases>
     <release version="0.0.0" date="1970-01-01">
       <description translate="no">
-        <p>The Flatpak now works with the programs installed on the computer.</p>
+        <p>Players is new: talk with the people you play with, with or without a game running.</p>
         <ul>
-          <li>Programs are shown as installed only when the computer has them</li>
-          <li>A running Sunshine is seen and can be stopped after the app is reopened</li>
-          <li>Added games reach the library Sunshine shows</li>
-          <li>Disconnecting closes Moonlight, also when it is a Flatpak</li>
-          <li>Sharing sound no longer needs pactl on the computer</li>
+          <li>Messages with one person or a group, delivered when the other device comes back</li>
+          <li>Voice and video calls with up to four people</li>
+          <li>Show one window or a whole screen, and choose who may watch</li>
+          <li>Directly between your devices and encrypted, with no server and no account</li>
         </ul>
       </description>
     </release>

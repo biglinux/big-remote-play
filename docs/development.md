@@ -38,7 +38,7 @@ Use the system Python as the base because its GI bindings are native packages. K
 ```bash
 uv venv --python /usr/bin/python3 --system-site-packages ../brp-dev-venv
 uv pip install --python ../brp-dev-venv/bin/python \
-  pytest ruff pyright build installer 'uv_build>=0.11.16,<0.13'
+  pytest ruff pyright build installer 'uv_build>=0.11.16,<1'
 uv pip install --python ../brp-dev-venv/bin/python --no-deps -e .
 export PATH="$(realpath ../brp-dev-venv/bin):$PATH"
 ```

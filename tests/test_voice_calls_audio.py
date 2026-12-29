@@ -556,6 +556,19 @@ def test_voice_calls_on_are_sent_like_any_other_program(tmp_path):
     assert pulse.writes == [] and status.calls_kept_out == () and status.send_calls
 
 
+def test_the_players_own_call_stays_out_even_with_voice_calls_on(tmp_path):
+    pulse = FakePipeWire()
+    pulse.playback = [Stream(HDMI, dict(GAME)), Stream(HDMI, {**CALL, "node.name": "players", "big-remote-play.players": "call"})]
+    routing = session(pulse, tmp_path, send_calls=True)
+    routing.begin(AudioManager(runner=pulse).snapshot())
+    pulse.sunshine_starts_session(host_audio=True)
+
+    routing.reconcile()
+
+    assert pulse.capture[0].target == f"{CALL_MIX_SINK}.monitor"
+    assert {output.partition(":")[0] for output, _input in pulse.mix_inputs()} == {"game"}
+
+
 def test_turning_voice_calls_on_during_a_call_sends_it(tmp_path):
     pulse = FakePipeWire()
     call_through_effects(pulse)

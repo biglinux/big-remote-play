@@ -460,6 +460,10 @@ class OffscreenWindow:
         """Whether the redirection still stands (the X connection is open and healthy)."""
         return self.held and self._session is not None and not self._libs.xcb_connection_has_error(self._connection)
 
+    def managed(self) -> bool:
+        """Whether the window manager still has the window."""
+        return self._session is not None and self.xid in self._session.client_list()
+
     def release(self) -> None:
         if self._session is not None:
             self._session.close()  # the X server drops the redirection with the connection
