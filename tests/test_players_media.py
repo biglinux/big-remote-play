@@ -1,8 +1,10 @@
 """The real GStreamer engine: two of them in one process, with test signals for devices."""
 
+import os
 import queue
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -195,3 +197,28 @@ def test_a_connection_can_be_made_again_and_again(room):
         assert b.pictures["a", CAMERA] is None
     a.engine.end()
     assert not any(a.engine.sending().values())
+
+
+def threads():
+    return sorted(Path("/proc/self/task", thread, "comm").read_text().strip() for thread in os.listdir("/proc/self/task"))
+
+
+def test_the_router_is_never_asked_to_open_a_port(room):
+    connect(room)
+    assert not [name for name in threads() if name.startswith("gupnp")]
+
+
+def test_a_call_that_ended_leaves_nothing_open(room):
+    left = []
+    for gen in range(1, 5):
+        a, b = connect(room, gen)
+        a.engine.set_microphone(True)
+        a.engine.open_screen(pattern)
+        a.engine.set_viewers(frozenset({"b"}))
+        room.run(lambda b=b: rendered(b.pictures.get(("a", SCREEN))) > 2)
+        for side in (a, b):
+            side.engine.end()
+            side.pictures.clear()
+        room.run(room.work.empty)
+        left.append(len(os.listdir("/proc/self/fd")))
+    assert left[-1] == left[1], left

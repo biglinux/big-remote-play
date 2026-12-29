@@ -14,6 +14,7 @@ missing plugin must not keep anyone from playing.
 
 from __future__ import annotations
 
+import ctypes
 import itertools
 import logging
 import os
@@ -76,6 +77,21 @@ def make_element(factory: str, **properties: Any) -> Gst.Element:
     for name, value in properties.items():
         element.set_property(name.replace("_", "-"), value)
     return element
+
+
+def _never_ask_the_router(webrtc: Gst.Element) -> None:
+    """libnice asks the router to open its ports (UPnP) unless told not to.
+
+    Through GObject itself: ``ice-agent`` is a floating object, and PyGObject
+    would take over the only reference ``webrtcbin`` has to it.
+    """
+    library = ctypes.CDLL("libgobject-2.0.so.0")
+    end, ice, agent = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p()
+    library.g_object_get(ctypes.c_void_p(hash(webrtc)), b"ice-agent", ctypes.byref(ice), end)
+    library.g_object_get(ice, b"agent", ctypes.byref(agent), end)
+    library.g_object_set(agent, b"upnp", ctypes.c_int(0), end)
+    for each in (agent, ice):
+        library.g_object_unref(each)
 
 
 def _stream_properties(name: str) -> Gst.Structure | None:
@@ -156,6 +172,7 @@ class _Peer:
     bin: Gst.Bin
     webrtc: Gst.Element
     inputs: dict[str, Gst.Element]
+    handlers: list[int] = field(default_factory=list)
     speech: Speech = field(default_factory=Speech)
     mixer_pad: Gst.Pad | None = None
     remote_set: bool = False
@@ -269,12 +286,16 @@ class MediaEngine:
         if self._call is not None:
             self._stop_pipeline(self._call)
             self._call = self._mixer = self._volume = None
+            # The C library keeps the pictures' memory for itself, up to 200 MB of it, unless asked.
+            self._schedule(2.0, lambda: ctypes.CDLL(None).malloc_trim(0))
         self._speech = Speech()
 
     @staticmethod
     def _stop_pipeline(pipeline: Gst.Pipeline) -> None:
         pipeline.set_state(Gst.State.NULL)
-        pipeline.get_bus().set_sync_handler(None, None)
+        bus = pipeline.get_bus()
+        bus.set_sync_handler(None, None)
+        bus.set_flushing(True)
 
     def set_voice_volume(self, volume: float) -> None:
         self.voice_volume = max(0.0, min(volume, 2.0))
@@ -302,6 +323,7 @@ class MediaEngine:
         if peer in self._peers:
             self.remove_peer(peer)
         webrtc = make_element("webrtcbin", bundle_policy=GstWebRTC.WebRTCBundlePolicy.MAX_BUNDLE, latency=JITTER_MS)
+        _never_ask_the_router(webrtc)
         holder = Gst.Bin.new(None)
         holder.set_property("message-forward", True)
         holder.add(webrtc)
@@ -317,9 +339,11 @@ class MediaEngine:
             inputs[kind] = source
         known = _Peer(peer, gen, holder, webrtc, inputs)
         webrtc.get_by_name("rtpbin").connect("new-jitterbuffer", self._on_jitterbuffer)
-        webrtc.connect("on-ice-candidate", self._on_candidate, known)
-        webrtc.connect("notify::connection-state", self._on_connection, known)
-        webrtc.connect("pad-added", self._on_pad, known)
+        known.handlers = [
+            webrtc.connect("on-ice-candidate", self._on_candidate, known),
+            webrtc.connect("notify::connection-state", self._on_connection, known),
+            webrtc.connect("pad-added", self._on_pad, known),
+        ]
         with self._lock:
             self._peers[peer] = known
         self._call.add(holder)
@@ -335,6 +359,9 @@ class MediaEngine:
         if known is None or self._call is None:
             return
         known.bin.set_state(Gst.State.NULL)
+        # The handlers hold ``known``, which holds the connection: its sockets would stay open.
+        for handler in known.handlers:
+            known.webrtc.disconnect(handler)
         if known.mixer_pad is not None and self._mixer is not None:
             self._mixer.release_request_pad(known.mixer_pad)
         self._call.remove(known.bin)
@@ -723,7 +750,11 @@ class MediaEngine:
 
     # Messages of the pipelines, on whatever thread posts them
 
-    def _on_message(self, _bus: Gst.Bus, message: Gst.Message, pipeline: str) -> Gst.BusSyncReply:
+    def _on_message(self, bus: Gst.Bus, message: Gst.Message, pipeline: str) -> Gst.BusSyncReply:
+        # Answering DROP makes the handler the message's owner, which Python cannot
+        # be: it would keep the whole call alive. It is queued and taken out next time.
+        while bus.pop() is not None:
+            pass
         if message.type == Gst.MessageType.ELEMENT:
             details = message.get_structure()
             name = message.src.get_name() if message.src is not None else ""
@@ -737,7 +768,7 @@ class MediaEngine:
                 self._post(self._source_failed, pipeline.removeprefix("source-"), "failed")
         elif message.type == Gst.MessageType.EOS and pipeline.startswith("source-"):
             self._post(self._source_failed, pipeline.removeprefix("source-"), "closed")
-        return Gst.BusSyncReply.DROP
+        return Gst.BusSyncReply.PASS
 
     def _heard(self, peer: str, decibels: float) -> None:
         known = self._peers.get(peer)
