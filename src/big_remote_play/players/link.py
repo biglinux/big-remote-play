@@ -253,7 +253,7 @@ class Link:
                 if reason in ("version", "removed"):
                     break
             # What the other side said stands until it says something else.
-            said = self.problems.get(device) in ("version", "removed") and reason == "no-route"
+            said = self.problems.get(device) in ("version", "removed") and reason in ("no-route", "refused")
             if not said and device not in self._connections and self.problems.get(device) != reason:
                 self.problems[device] = reason
                 self._listener.player_unreachable(device)
