@@ -82,8 +82,8 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 |---|---|---|
 | Suíte do desktop | passou | 3.463 testes, em sessão gráfica isolada |
 | Testes locais e lint do Android | passou | sem erros |
-| Testes no Android 16 | passou | 9 de 9 |
-| Testes no Android 8.0 | passou | 8 de 8; o da transmissão simulada pede Android 10 |
+| Testes no Android 16 | passou | 9 de 9, repetidos 80 vezes |
+| Testes no Android 8.0 | passou | 8 de 8; sala de três e transmissão simulada pedem Android 10 |
 | Android 5.0 | passou | abre; Jogadores explica que pede Android 8 |
 | Falta de complementos do GStreamer | passou | o programa abre e as conversas funcionam |
 | Teclado, nomes e papéis no desktop | passou | auditoria AT-SPI sem erros |
