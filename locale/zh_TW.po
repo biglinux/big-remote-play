@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 08:41+0000\n"
+"POT-Creation-Date: 2026-12-29 08:57+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Traditional, Taiwan)\n"
@@ -11781,11 +11781,11 @@ msgstr "這台電腦將停止使用此網路。網路本身不會被刪除。"
 
 #: src/big_remote_play/ui/players_page.py
 msgid ""
-"This computer will be new to your friends: they need an invitation again. "
-"Your messages stay here."
+"This computer will be new to your friends: they need an invitation again, "
+"and your groups end. Your messages stay here."
 msgstr ""
-"對你的朋友來說，這台電腦將是新的：他們需要重新取得邀請。你的訊息會保留在這"
-"裡。"
+"對你的朋友來說，這台電腦將是新的：他們需要重新取得邀請，你的群組也會結束。你"
+"的訊息會保留在這裡。"
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
@@ -13335,6 +13335,12 @@ msgstr "你已不在此群組中。其訊息會保留在這裡，直到你清空
 #, python-brace-format
 msgid "You are showing: {what}. Watching now: {names}."
 msgstr "你正在展示：{what}。正在觀看：{names}。"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"You blocked {name}, who keeps this group. Nothing can be sent or received."
+msgstr "你已封鎖維持此群組的 {name}。無法傳送或接收任何內容。"
 
 #: src/big_remote_play/ui/players_dialogs.py
 msgid "You can come back only with a new invitation."

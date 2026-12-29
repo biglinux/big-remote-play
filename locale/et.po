@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 08:41+0000\n"
+"POT-Creation-Date: 2026-12-29 08:57+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Estonian\n"
@@ -12280,11 +12280,11 @@ msgstr "See arvuti lõpetab selle võrgu kasutamise. Võrku ennast ei kustutata.
 
 #: src/big_remote_play/ui/players_page.py
 msgid ""
-"This computer will be new to your friends: they need an invitation again. "
-"Your messages stay here."
+"This computer will be new to your friends: they need an invitation again, "
+"and your groups end. Your messages stay here."
 msgstr ""
-"Sinu sõprade jaoks on see arvuti siis uus: nad vajavad uuesti kutset. Sinu "
-"sõnumid jäävad siia."
+"Sinu sõprade jaoks on see arvuti siis uus: nad vajavad uuesti kutset ja sinu "
+"rühmad lõpevad. Sinu sõnumid jäävad siia."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
@@ -13901,6 +13901,14 @@ msgstr ""
 #, python-brace-format
 msgid "You are showing: {what}. Watching now: {names}."
 msgstr "Näitad: {what}. Praegu vaatavad: {names}."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"You blocked {name}, who keeps this group. Nothing can be sent or received."
+msgstr ""
+"Sa blokeerisid mängija {name}, kes seda rühma hoiab. Midagi ei saa saata ega "
+"vastu võtta."
 
 #: src/big_remote_play/ui/players_dialogs.py
 msgid "You can come back only with a new invitation."
