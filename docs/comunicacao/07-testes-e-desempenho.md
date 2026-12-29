@@ -126,7 +126,8 @@ A memória não cresceu durante a chamada. Atraso de ida e volta de 1,5 ms e var
 
 ### Antes e depois
 
-Com **Jogadores** desligado nada escuta na rede e nada do GStreamer é carregado. O APK
+Com **Jogadores** desligado nada escuta na rede, e os complementos de som e imagem só são
+carregados na primeira chamada. O APK
 de teste passou de 17,9 MB para 49,5 MB, quase tudo do WebRTC para quatro
 arquiteturas; o de distribuição também cresce por isso.
 
