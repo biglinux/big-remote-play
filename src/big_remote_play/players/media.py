@@ -20,7 +20,8 @@ import logging
 import os
 import threading
 import time
-from collections.abc import Callable
+from collections import defaultdict, deque
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -55,6 +56,8 @@ SCREEN_STEPS = ((1920, 1080, 15, 2_500_000), (1280, 720, 15, 1_400_000), (1280, 
 CAMERA_STEPS = ((640, 480, 20, 600_000), (480, 360, 15, 350_000), (320, 240, 10, 160_000))
 LOSS_DOWN, LOSS_UP = 0.08, 0.02
 STEADY_REPORTS = 6  # good reports before trying the next better step
+LOSS_COUNTS = 4  # the last counts of packets sent and lost that are compared: a report can be lost too
+LOSS_PACKETS = 30  # one packet lost out of a few says nothing
 
 
 def _caps(kind: str, ssrc: int) -> Gst.Caps | None:
@@ -70,6 +73,12 @@ def candidate_host(candidate: str) -> str:
     """The address of a UDP candidate, ``""`` for anything else."""
     parts = candidate.removeprefix("candidate:").split()
     return parts[4] if len(parts) >= 8 and parts[2].lower() == "udp" and parts[6] == "typ" else ""
+
+
+def lost_share(counts: Sequence[tuple[int, int]]) -> float:
+    """How much was lost between the first and the last count, each the packets sent and lost until then."""
+    (sent_before, lost_before), (sent, lost) = counts[0], counts[-1]
+    return min(max(lost - lost_before, 0) / max(sent - sent_before, LOSS_PACKETS), 1.0)
 
 
 def make_element(factory: str, **properties: Any) -> Gst.Element:
@@ -181,6 +190,7 @@ class _Peer:
     early_candidates: list[tuple[int, str]] = field(default_factory=list)
     connected: bool = False
     gone: bool = False
+    counts: defaultdict[str, deque[tuple[int, int]]] = field(default_factory=lambda: defaultdict(lambda: deque(maxlen=LOSS_COUNTS)))  # by kind, see lost_share
 
 
 class Reports:
@@ -576,6 +586,8 @@ class MediaEngine:
     def set_viewers(self, viewers: frozenset[str]) -> None:
         source = self._sources[SCREEN]
         new = viewers - source.receivers
+        for viewer in new & self._peers.keys():
+            self._peers[viewer].counts[SCREEN].clear()
         with self._lock:
             source.receivers = viewers
         self._encode(source, bool(viewers))
@@ -730,28 +742,38 @@ class MediaEngine:
         self._schedule(STATS_SECONDS, self._ask_stats)
         for source in sending:
             peers = [peer for peer in self._peers.values() if "*" in source.receivers or peer.id in source.receivers]
-            losses: list[float] = []
+            counts: list[tuple[_Peer, int, int]] = []
             for peer in peers:
-                peer.webrtc.emit("get-stats", None, Gst.Promise.new_with_change_func(self._on_stats, source, losses, len(peers)))
+                peer.webrtc.emit("get-stats", None, Gst.Promise.new_with_change_func(self._on_stats, source, peer, counts, len(peers)))
 
-    def _on_stats(self, promise: Gst.Promise, source: _Source, losses: list[float], expected: int) -> None:
+    def _on_stats(self, promise: Gst.Promise, source: _Source, peer: _Peer, counts: list[tuple[_Peer, int, int]], expected: int) -> None:
         reply = promise.get_reply()
-        loss = 0.0
-        if reply is not None:
-            for index in range(reply.n_fields()):
-                entry = reply.get_value(reply.nth_field_name(index))
-                if isinstance(entry, Gst.Structure) and entry.has_field("fraction-lost") and entry.has_field("ssrc") and entry.get_value("ssrc") == source.ssrc:
-                    loss = max(loss, float(entry.get_value("fraction-lost")))
-        losses.append(loss)
-        if len(losses) == expected:
-            self._post(self._judge, source, max(losses))
+        sent = lost = 0
+        for index in range(reply.n_fields() if reply is not None else 0):
+            entry = reply.get_value(reply.nth_field_name(index))
+            if isinstance(entry, Gst.Structure) and entry.has_field("ssrc") and entry.get_value("ssrc") == source.ssrc:
+                if entry.has_field("packets-sent"):
+                    sent = entry.get_value("packets-sent")
+                if entry.has_field("packets-lost"):
+                    lost = entry.get_value("packets-lost")
+        counts.append((peer, sent, lost))
+        if len(counts) == expected:
+            self._post(self._judge, source, counts)
 
     def _show_step(self, source: _Source) -> None:
         if source.pipeline is not None and source.quality is not None:
             self._apply_step(source.quality, *(source.pipeline.get_by_name(name) for name in ("pace", "size", "encoder")))
 
-    def _judge(self, source: _Source, loss: float) -> None:
-        if source.pipeline is not None and source.quality is not None and source.quality.report(loss):
+    def _judge(self, source: _Source, counts: list[tuple[_Peer, int, int]]) -> None:
+        if source.pipeline is None or source.quality is None:
+            return
+        for peer, sent, lost in counts:
+            peer.counts[source.kind].append((sent, lost))
+        loss = max(lost_share(peer.counts[source.kind]) for peer, _sent, _lost in counts)
+        if source.quality.report(loss):
+            # What was lost at the step before says nothing about this one.
+            for peer in self._peers.values():
+                peer.counts[source.kind].clear()
             self._show_step(source)
             _log.info("[PLAYERS] %s quality step %d (loss %.0f%%)", source.kind, source.quality.step, loss * 100)
 

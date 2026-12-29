@@ -38,6 +38,21 @@ def test_pictures_leave_the_best_quality_to_the_game():
     assert quality.step == 1
 
 
+@pytest.mark.parametrize(
+    ("counts", "share"),
+    [
+        ([(500, -1)], 0.0),
+        ([(100, 0), (200, 0), (300, 20)], 0.1),
+        ([(100, 5), (200, 5)], 0.0),
+        ([(100, 0), (102, 1)], 1 / media.LOSS_PACKETS),
+        ([(100, 1), (200, 0)], 0.0),
+        ([(100, 0), (150, 400)], 1.0),
+    ],
+)
+def test_the_loss_is_what_the_last_counts_add_up_to(counts, share):
+    assert media.lost_share(counts) == pytest.approx(share)
+
+
 def test_short_pauses_do_not_end_speech():
     speech = Speech()
     assert speech.update(-20.0)
