@@ -25,7 +25,7 @@ from big_remote_play.players import protocol, requirements
 from big_remote_play.players.calls import CallClient, Callee, CallHost, CallView, Media, new_call
 from big_remote_play.players.chat import Chat, now_ms
 from big_remote_play.players.discovery import NAME_LENGTH, Discovery
-from big_remote_play.players.identity import Identity
+from big_remote_play.players.identity import Identity, KeyMissing
 from big_remote_play.players.link import SECOND_DIALER_WAITS, Contact, Link, PairError, PairRequest
 from big_remote_play.players.store import ChatMessage, Group, Player, Store
 from big_remote_play.utils.network import is_virtual_interface
@@ -38,6 +38,7 @@ MAX_INVITES = 8
 DAY_MS = 24 * 60 * 60 * 1000
 ON, OFF, STARTING, FAILED = "on", "off", "starting", "failed"
 KEYRING = "keyring"  # Overview.error: the keyring is locked, waits for its password or refused
+KEY_MISSING = "key-missing"  # Overview.error: the keyring answered without the key of this device
 
 Message = dict[str, Any]
 
@@ -260,19 +261,28 @@ class Players:
     def _load_identity(self, folder: Path) -> Identity:
         return Identity.load(folder, self._make_keyring(on_late=lambda: self._to_window(self._start_again)))
 
+    def start_over(self) -> None:
+        """Start as a device that nobody knows yet, after :data:`KEY_MISSING`."""
+        if not self.running:
+            Identity.start_over(self._folder)
+            self.start()
+
     def _start_again(self) -> None:
         """The person answered the keyring after this gave up on it."""
         if self.overview.state == FAILED:
             self.start()
 
-    def _do(self, work: Callable[..., object], *arguments: Any) -> None:
-        """Run ``work`` on the asyncio thread; nothing before it is ready or once it stopped."""
+    def _do(self, work: Callable[..., object], *arguments: Any) -> bool:
+        """Run ``work`` on the asyncio thread; ``False`` before it is ready or once it stopped."""
         loop = self._loop
-        if loop is not None and self.overview.state == ON:
-            try:
-                loop.call_soon_threadsafe(self._guarded, work, *arguments)
-            except RuntimeError:
-                _log.debug("[PLAYERS] Asked for something after the end")
+        if loop is None or self.overview.state != ON:
+            return False
+        try:
+            loop.call_soon_threadsafe(self._guarded, work, *arguments)
+        except RuntimeError:
+            _log.debug("[PLAYERS] Asked for something after the end")
+            return False
+        return True
 
     def _guarded(self, work: Callable[..., object], *arguments: Any) -> None:
         try:
@@ -284,6 +294,7 @@ class Players:
     async def _main(self) -> None:
         self._loop = asyncio.get_running_loop()
         self._stop = asyncio.Event()
+        self._announcing = asyncio.Lock()  # guards _discovery while an earlier one still ends
         self._publish(Overview(state=STARTING))
         try:
             identity, addresses, missing = await asyncio.gather(asyncio.to_thread(self._load_identity, self._folder), asyncio.to_thread(self._find_addresses), asyncio.to_thread(self._find_missing))
@@ -291,7 +302,8 @@ class Players:
         except (OSError, RuntimeError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
             _log.error("[PLAYERS] Not started: %s: %s", type(error).__name__, error)
             self._loop = None
-            self._publish(Overview(state=FAILED, error=KEYRING if isinstance(error, SecretStoreUnavailable) else str(error)))
+            reason = KEY_MISSING if isinstance(error, KeyMissing) else KEYRING if isinstance(error, SecretStoreUnavailable) else str(error)
+            self._publish(Overview(state=FAILED, error=reason))
             return
         self.call_addresses, self._missing = addresses, tuple(missing)
         self._id = identity.id
@@ -332,20 +344,29 @@ class Players:
         task.add_done_callback(self._tasks.discard)
         return task
 
+    def _expire(self) -> None:
+        days = self._profile_now().keep_days
+        if days and self._store.expire(now_ms() - days * DAY_MS):
+            for conversation in self.overview.last:
+                self._to_window(self._window.conversation_changed, conversation)
+            self._refresh()
+
     async def _expire_daily(self) -> None:
         while True:
-            days = self._profile_now().keep_days
-            if days and self._store.expire(now_ms() - days * DAY_MS):
-                self._refresh()
+            self._guarded(self._expire)
             await asyncio.sleep(DAY_MS / 1000)
 
+    def keep_days_changed(self) -> None:
+        self._do(self._expire)
+
     async def _announce(self) -> None:
-        if self._discovery is not None:
-            await self._discovery.stop()
-            self._discovery = None
-        if self._profile_now().discoverable:
-            self._discovery = Discovery(self._id, self._link.port, self._found)
-            self._discovery.start()
+        async with self._announcing:
+            if self._discovery is not None:
+                await self._discovery.stop()
+                self._discovery = None
+            if self._profile_now().discoverable:
+                self._discovery = Discovery(self._id, self._link.port, self._found)
+                self._discovery.start()
 
     def _found(self, start: str, address: str) -> None:
         for player in self._store.players():
@@ -564,7 +585,7 @@ class Players:
             return
         going_on = self._host.group_call(group.id)
         if going_on:
-            if not self._host.add(going_on, self._callee(device)):
+            if not self._host.enter(going_on, self._callee(device)):
                 self._from_host(device, {"t": "call.end", "call": message["call"], "reason": "full"})
             return
         others = [each for each in members if each != device and (each == self._id and not self._missing or self._can_call(each))]
@@ -667,14 +688,24 @@ class Players:
             self._client.stop_presenting()
         elif kind == "camera":
             self._client.set_camera(False)
-        else:
+        elif kind == "voice":
             self._client.set_muted(True)
         self._to_window(self._window.source_ended, kind, reason)
 
     # Messages
 
-    def write(self, conversation: str, text: str, reply_to: str = "") -> None:
-        self._do(lambda: self._chat.write(conversation, text, reply_to))
+    def write(self, conversation: str, text: str, reply_to: str = "", kept: Callable[[bool], object] = lambda _kept: None) -> None:
+        """Send ``text``; ``kept`` hears whether it is in the conversation, also when it could not be sent."""
+
+        def send() -> None:
+            message = None
+            try:
+                message = self._chat.write(conversation, text, reply_to)
+            finally:
+                self._to_window(kept, message is not None)
+
+        if not self._do(send):
+            self._to_window(kept, False)
 
     def write_again(self, seq: int) -> None:
         self._do(lambda: self._chat.write_again(seq))
@@ -753,7 +784,7 @@ class Players:
         for group in self._store.groups():
             if group.owner == self._id and any(member["id"] == device for member in group.members):
                 self._chat.remove_member(group.id, device)
-        self._store.stop_delivery(device)
+        self._chat.stop_delivery(device)
         self._link.distrust(device)
         self._refresh()
 

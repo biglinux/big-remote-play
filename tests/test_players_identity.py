@@ -7,7 +7,8 @@ import threading
 
 import pytest
 
-from big_remote_play.players.identity import PEER_NAME, Identity, _new_pem, peer_id
+from big_remote_play.players.identity import PEER_NAME, Identity, KeyMissing, _new_pem, peer_id
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretServiceMissing, SecretStore
 
 
 def shown_to(server: ssl.SSLContext, client: ssl.SSLContext) -> str:
@@ -71,3 +72,36 @@ def shown_quietly(server: Identity, connection: socket.socket) -> None:
         server.server_context([]).wrap_socket(connection, server_side=True)
     except (ssl.SSLError, OSError):
         pass
+
+
+class NoKeyring(InMemorySecretBackend):
+    def store(self, key, value, label) -> None:
+        raise SecretServiceMissing("no Secret Service")
+
+    def lookup(self, key) -> str:
+        raise SecretServiceMissing("no Secret Service")
+
+
+@pytest.mark.parametrize("other", [NoKeyring, InMemorySecretBackend])
+def test_a_session_with_another_keyring_never_replaces_the_key(tmp_path, other):
+    keyring = SecretStore(InMemorySecretBackend())
+    first = Identity.load(tmp_path, keyring).id
+    with pytest.raises(KeyMissing):
+        Identity.load(tmp_path, SecretStore(other()))
+    assert Identity.load(tmp_path, keyring).id == first
+
+
+def test_starting_over_makes_a_new_key(tmp_path):
+    first = Identity.load(tmp_path, SecretStore(InMemorySecretBackend())).id
+    keyring = SecretStore(InMemorySecretBackend())
+    Identity.start_over(tmp_path)
+    second = Identity.load(tmp_path, keyring).id
+    assert second != first
+    assert Identity.load(tmp_path, keyring).id == second
+
+
+def test_a_key_kept_in_a_file_moves_to_a_keyring(tmp_path):
+    first = Identity.load(tmp_path, SecretStore(NoKeyring())).id
+    keyring = SecretStore(InMemorySecretBackend())
+    assert Identity.load(tmp_path, keyring).id == first
+    assert not (tmp_path / "secrets.json").exists()

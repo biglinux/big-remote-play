@@ -17,7 +17,8 @@ from typing import ClassVar
 
 from big_remote_play.players.protocol import device_id
 from big_remote_play.private_network.credentials import KeyringOrFile
-from big_remote_play.utils.secret_store import SecretKey, SecretStore
+from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreUnavailable
+from big_remote_play.utils.secure_io import secure_write_text
 
 # The name in every player's certificate: TLS checks a name, and only the key tells devices apart.
 PEER_NAME = "player.big-remote-play.invalid"
@@ -39,6 +40,10 @@ def _new_pem() -> str:
     return found[0] + "\n"
 
 
+class KeyMissing(SecretStoreUnavailable):
+    """This keyring does not have the key that the friends of this device know, as in another desktop session."""
+
+
 class Identity:
     """The key pair in memory; :meth:`load` may wait for the keyring, so never on the GTK thread."""
 
@@ -52,13 +57,31 @@ class Identity:
 
     @classmethod
     def load(cls, folder: Path, keyring: SecretStore | None = None) -> Identity:
+        """The key of this device, made the first time. Another one never takes its place by itself: every friend would be lost."""
         secrets = KeyringOrFile(keyring or SecretStore(), folder / "secrets.json")
+        known = folder / "device-id"
+        try:
+            expected = known.read_text(encoding="ascii").strip()
+        except FileNotFoundError:
+            expected = ""
         pem = secrets.lookup(_KEY)
+        if not pem and expected:
+            raise KeyMissing("the key of this device is not in this keyring")
         if not pem:
             pem = cls._unsaved.setdefault(folder, _new_pem())
             secrets.store(_KEY, pem, "Big Remote Play: this device among players")
         cls._unsaved.pop(folder, None)
-        return cls(pem)
+        identity = cls(pem)
+        if expected and identity.id != expected:
+            raise KeyMissing("this keyring has the key of another device")
+        if not expected:
+            secure_write_text(str(known), identity.id, durable=True)
+        return identity
+
+    @staticmethod
+    def start_over(folder: Path) -> None:
+        """Let :meth:`load` take the key of this keyring, or make a new one."""
+        (folder / "device-id").unlink(missing_ok=True)
 
     def _present(self, context: ssl.SSLContext) -> None:
         # OpenSSL reads a key only from a path; this one never reaches a disk.

@@ -18,6 +18,7 @@ from pathlib import Path
 SCHEMA = 1
 MAX_QUEUED = 500  # messages waiting for one device
 WAITING, SENT, DELIVERED, FAILED = "waiting", "sent", "delivered", "failed"
+PARTLY = "partly"  # some people of the group have it, others still wait
 UNREAD, SEEN = "unread", "seen"
 
 _TABLES = """
@@ -25,6 +26,8 @@ CREATE TABLE players(id TEXT PRIMARY KEY, name TEXT NOT NULL, device TEXT NOT NU
   person TEXT NOT NULL, certificate BLOB NOT NULL, addresses TEXT NOT NULL, blocked INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE groups(id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL, rev INTEGER NOT NULL,
   state TEXT NOT NULL, members TEXT NOT NULL);
+CREATE TABLE invitations(group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE, device TEXT NOT NULL,
+  PRIMARY KEY(group_id, device));
 CREATE TABLE messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, conversation TEXT NOT NULL, id TEXT NOT NULL,
   author TEXT NOT NULL, author_name TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL, stored INTEGER NOT NULL,
   reply_to TEXT NOT NULL, state TEXT NOT NULL, UNIQUE(conversation, author, id));
@@ -127,6 +130,7 @@ class Store:
                     self._forget_group(group.id)
             self._forget_conversation(device)
             self._db.execute("DELETE FROM outbox WHERE device=?", (device,))
+            self._db.execute("DELETE FROM invitations WHERE device=?", (device,))
         self._empty_log()
 
     # Groups
@@ -143,6 +147,16 @@ class Store:
             "INSERT INTO groups VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, rev=excluded.rev, state=excluded.state, members=excluded.members",
             (group.id, group.name, group.owner, group.rev, group.state, json.dumps(group.members)),
         )
+
+    def invite(self, group: str, device: str) -> None:
+        """Remember that ``device`` may join ``group``, until it answers."""
+        self._db.execute("INSERT OR IGNORE INTO invitations VALUES(?,?)", (group, device))
+
+    def invited(self, group: str, device: str) -> bool:
+        return self._db.execute("SELECT 1 FROM invitations WHERE group_id=? AND device=?", (group, device)).fetchone() is not None
+
+    def end_invitation(self, group: str, device: str) -> None:
+        self._db.execute("DELETE FROM invitations WHERE group_id=? AND device=?", (group, device))
 
     def remove_group(self, group: str) -> None:
         with self._together():
@@ -182,10 +196,6 @@ class Store:
         row = self._db.execute("SELECT * FROM messages WHERE seq=?", (seq,)).fetchone()
         return ChatMessage(*row) if row else None
 
-    def find_message(self, conversation: str, message: str) -> ChatMessage | None:
-        row = self._db.execute("SELECT * FROM messages WHERE conversation=? AND id=? ORDER BY seq LIMIT 1", (conversation, message)).fetchone()
-        return ChatMessage(*row) if row else None
-
     def last_messages(self) -> dict[str, ChatMessage]:
         rows = self._db.execute("SELECT * FROM messages WHERE seq IN (SELECT MAX(seq) FROM messages GROUP BY conversation)")
         return {message.conversation: message for message in (ChatMessage(*row) for row in rows)}
@@ -221,9 +231,12 @@ class Store:
         self._db.executemany("INSERT OR IGNORE INTO outbox VALUES(?,?)", [(device, seq) for device in recipients])
         self.set_state(seq, WAITING)
 
-    def stop_delivery(self, device: str, conversation: str | None = None) -> None:
-        """No longer authorized: nothing more leaves for ``device`` (in ``conversation``)."""
-        self._db.execute("DELETE FROM outbox WHERE device=? AND (? IS NULL OR seq IN (SELECT seq FROM messages WHERE conversation=?))", (device, conversation, conversation))
+    def stop_delivery(self, device: str, conversation: str | None = None) -> list[int]:
+        """No longer authorized: nothing more leaves for ``device`` (in ``conversation``). The messages it will not get."""
+        rows = self._db.execute(
+            "DELETE FROM outbox WHERE device=? AND (? IS NULL OR seq IN (SELECT seq FROM messages WHERE conversation=?)) RETURNING seq", (device, conversation, conversation)
+        ).fetchall()
+        return [seq for (seq,) in rows]
 
     # Housekeeping
 

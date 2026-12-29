@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from big_remote_play.players.calls import CallView
 from big_remote_play.players.session import Overview, PlayerView
-from big_remote_play.players.store import DELIVERED, FAILED, SENT, WAITING, ChatMessage
+from big_remote_play.players.store import DELIVERED, FAILED, PARTLY, SENT, WAITING, ChatMessage
 from big_remote_play.utils.i18n import _, ngettext
 
 
@@ -39,6 +39,7 @@ def message_state(message: ChatMessage) -> str:
         WAITING: _("Waiting to be sent"),
         # TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
         SENT: _("Sent"),
+        PARTLY: _("Sent"),
         # TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
         DELIVERED: _("Delivered"),
         FAILED: _("Not sent"),
@@ -83,6 +84,7 @@ def source_problem(kind: str, reason: str) -> str:
         "camera": _("The camera could not be used. Another program may have it open."),
         "screen": _("Your screen is no longer shown: the window was closed or the permission ended."),
         "call": _("This computer could not start the sound of the call."),
+        "speaker": _("The voices of the call stopped. Check the speaker, then leave the call and enter it again."),
     }.get(kind, "")
 
 

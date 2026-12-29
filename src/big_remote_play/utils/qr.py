@@ -1,8 +1,8 @@
 """A small, dependency-free QR Code (Model 2) encoder.
 
 Scope is deliberately narrow: byte mode, error-correction level M, versions
-1–18 (up to 560 bytes). That covers what Big Remote Play shows as a QR code —
-a ZeroTier Network ID, an invitation link or a server address — without
+1–18 (up to 560 bytes). That covers what Big Remote Play shows as a QR code:
+a ZeroTier Network ID, an invitation link or a server address, without
 adding a runtime dependency. Administrative credentials are never encoded.
 
 The algorithm follows ISO/IEC 18004: Reed–Solomon over GF(256) with the

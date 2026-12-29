@@ -108,6 +108,13 @@ class CallHost:
         self._settle(hosted)
         return rang
 
+    def enter(self, call: str, callee: Callee) -> bool:
+        """Let ``callee`` in at its own wish. It takes part in no call now: a place it still has is from before it was lost."""
+        hosted = self._calls.get(call)
+        if hosted is not None and callee.id in hosted.members:
+            self._remove(hosted, hosted.members[callee.id], "", settle=False)
+        return self.add(call, callee)
+
     def hosts(self, call: str) -> bool:
         return call in self._calls
 
@@ -411,6 +418,7 @@ class CallClient:
         """Ask to show this screen, already chosen and running, to ``audience`` (``None``: everyone in the call)."""
         if self.view.state == "active":
             self._audience = None if audience is None else frozenset(audience)
+            self._update_viewers()  # at once, also when the host cannot be reached
             self._tell_host("call.stage", on=True)
 
     def stop_presenting(self) -> None:

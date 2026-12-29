@@ -57,7 +57,6 @@ class Chat:
         self._arrived = arrived
         self._clock = clock
         self._backlog: dict[str, ChatMessage] = {}  # device -> the message whose confirmation brings the next batch
-        self._invitations: set[tuple[str, str]] = set()  # (group, device) asked since this program started
 
     @property
     def my_id(self) -> str:
@@ -71,19 +70,27 @@ class Chat:
             return [member["id"] for member in group.members if member["id"] != self.my_id]
         return [group.owner]
 
+    def _may_write(self, conversation: str) -> bool:
+        group = self._store.group(conversation)
+        if group is not None:
+            return group.state == "joined"
+        player = self._store.player(conversation)
+        return player is not None and not player.blocked
+
+    def _with_room(self, devices: list[str]) -> list[str]:
+        """A device that has been away for too long misses what is new; the others do not wait for it."""
+        return [device for device in devices if not self._store.queue_full(device)]
+
     # Sending
 
     def write(self, conversation: str, text: str, reply_to: str = "") -> ChatMessage | None:
         """Send ``text``; the message as shown, or ``None`` when there is nothing to send or nobody to send it to."""
         text = protocol.clean_text(text)
-        group = self._store.group(conversation)
-        player = self._store.player(conversation)
-        if not text or (group is None and (player is None or player.blocked)) or (group is not None and group.state != "joined"):
+        if not text or not self._may_write(conversation):
             return None
-        recipients = self._recipients(conversation)
-        state = store.WAITING if recipients else store.DELIVERED
-        if any(self._store.queue_full(device) for device in recipients):
-            state, recipients = store.FAILED, []
+        wanted = self._recipients(conversation)
+        recipients = self._with_room(wanted)
+        state = store.WAITING if recipients else store.FAILED if wanted else store.DELIVERED
         now = self._clock()
         message = self._store.add_message(ChatMessage(0, conversation, secrets.token_hex(16), "", "", text, now, now, reply_to, state), recipients)
         if message is None:
@@ -95,10 +102,10 @@ class Chat:
 
     def write_again(self, seq: int) -> None:
         message = self._store.message(seq)
-        if message is None or message.state != store.FAILED or message.author:
+        if message is None or message.state != store.FAILED or message.author or not self._may_write(message.conversation):
             return
-        recipients = self._recipients(message.conversation)
-        if any(self._store.queue_full(device) for device in recipients):
+        recipients = self._with_room(self._recipients(message.conversation))
+        if not recipients:
             return
         self._store.retry(seq, recipients)
         for device in recipients:
@@ -128,7 +135,7 @@ class Chat:
         for group in self._store.groups():
             if group.owner == self.my_id and any(member["id"] == device for member in group.members):
                 self._post.send(device, _group_message(group))
-            elif group.owner == self.my_id and (group.id, device) in self._invitations:
+            elif group.owner == self.my_id and self._store.invited(group.id, device):
                 self._post.send(device, {"t": "group.invite", "id": group.id, "name": group.name})
             elif group.owner == device and group.state == "joining":
                 self._post.send(device, {"t": "group.join", "id": group.id})
@@ -153,10 +160,10 @@ class Chat:
             self._message(device, message)
         elif kind == "msg.ok":
             for item in message["ids"]:
-                self._settled(device, item, store.DELIVERED)
+                self._settle(self._store.delivered(device, item), stored=True)
                 self._go_on(device, item)
         elif kind == "msg.no":
-            for conversation in self._settled(device, message["id"], store.FAILED):
+            for conversation in self._settle(self._store.delivered(device, message["id"]), stored=False):
                 self._ended(device, conversation)
             self._go_on(device, message["id"])
         elif kind == "group.invite":
@@ -173,25 +180,37 @@ class Chat:
         group = self._store.group(group_id)
         if group is None or group.owner != owner:
             return
-        if group.state == "invited":
-            self._store.remove_group(group_id)
-        else:
-            self._store.stop_delivery(owner, group_id)
-            self._store.save_group(replace(group, state="ended"))
-        self._changed(group_id)
+        self.stop_delivery(owner, group_id)
+        self._turned_away(group)
 
-    def _settled(self, device: str, item: str, state: str) -> list[str]:
-        """The conversations whose messages reached ``state``."""
-        conversations = []
-        for seq in self._store.delivered(device, item):
+    def _turned_away(self, group: Group) -> None:
+        """Not in the group: what was said while this device was in it stays, a mere invitation does not."""
+        if group.members:
+            self._store.save_group(replace(group, state="ended"))
+        else:
+            self._store.remove_group(group.id)
+        self._changed(group.id)
+
+    def stop_delivery(self, device: str, conversation: str | None = None) -> None:
+        """Nothing more leaves for ``device`` (in ``conversation``), and what waited for it says so."""
+        self._settle(self._store.stop_delivery(device, conversation), stored=False)
+
+    def _settle(self, messages: list[int], *, stored: bool) -> list[str]:
+        """One device stored these messages, or never will: the conversations of those written here."""
+        conversations = set()
+        for seq in messages:
             message = self._store.message(seq)
             if message is None or message.author:
                 continue
-            if state == store.FAILED or not self._store.still_queued(seq):
-                self._store.set_state(seq, state)
-            conversations.append(message.conversation)
-            self._changed(message.conversation)
-        return conversations
+            reached = stored or message.state == store.PARTLY
+            if not self._store.still_queued(seq):
+                self._store.set_state(seq, store.DELIVERED if reached else store.FAILED)
+            elif reached:
+                self._store.set_state(seq, store.PARTLY)
+            conversations.add(message.conversation)
+        for conversation in conversations:
+            self._changed(conversation)
+        return list(conversations)
 
     def _go_on(self, device: str, answered: str) -> None:
         last = self._backlog.get(device)
@@ -218,7 +237,7 @@ class Chat:
             return
         now = self._clock()
         at = message["at"] if message["at"] <= now + CLOCK_TOLERANCE_MS else now
-        others = [member["id"] for member in group.members if member["id"] not in (self.my_id, author)] if group is not None and group.owner == self.my_id else []
+        others = self._with_room([member["id"] for member in group.members if member["id"] not in (self.my_id, author)]) if group is not None and group.owner == self.my_id else []
         text = protocol.clean_text(message["text"])
         stored = self._store.add_message(ChatMessage(0, conversation, message["id"], author, name, text, at, now, message.get("re", ""), store.UNREAD), others) if text else None
         self._post.send(device, {"t": "msg.ok", "ids": [message["id"]]})
@@ -250,7 +269,7 @@ class Chat:
         group = self._store.group(group_id)
         if group is None or group.owner != self.my_id or player.blocked or self._is_member(group, player.id) or len(group.members) >= protocol.MAX_MEMBERS:
             return False
-        self._invitations.add((group.id, player.id))
+        self._store.invite(group.id, player.id)
         self._post.send(player.id, {"t": "group.invite", "id": group.id, "name": group.name})
         return True
 
@@ -260,13 +279,13 @@ class Chat:
         if group is None or group.owner != self.my_id or player is None:
             return
         if joined and not self._is_member(group, device):
-            if (group_id, device) not in self._invitations or len(group.members) >= protocol.MAX_MEMBERS:
+            if not self._store.invited(group_id, device) or len(group.members) >= protocol.MAX_MEMBERS:
                 self._post.send(device, {"t": "group.gone", "id": group_id})
                 return
             self._change_members(group, (*group.members, {"id": device, "name": player.name, "device": player.device}))
         elif not joined and self._is_member(group, device):
             self.remove_member(group_id, device)
-        self._invitations.discard((group_id, device))
+        self._store.end_invitation(group_id, device)
 
     def _change_members(self, group: Group, members: tuple[dict, ...]) -> None:
         group = replace(group, members=members, rev=group.rev + 1)
@@ -280,7 +299,7 @@ class Chat:
         group = self._store.group(group_id)
         if group is None or group.owner != self.my_id or device == self.my_id:
             return
-        self._store.stop_delivery(device, group_id)
+        self.stop_delivery(device, group_id)
         self._post.send(device, {"t": "group.gone", "id": group_id})
         self._change_members(group, tuple(member for member in group.members if member["id"] != device))
 
@@ -299,9 +318,15 @@ class Chat:
         self._changed(group_id)
 
     def _invited(self, device: str, message: Message) -> None:
-        if self._store.group(message["id"]) is None and len(self._store.groups()) < 200:
-            self._store.save_group(Group(message["id"], protocol.clean_name(message["name"]) or "?", device, 0, "invited", ()))
-            self._changed(message["id"])
+        name, group = protocol.clean_name(message["name"]) or "?", self._store.group(message["id"])
+        if group is None and len(self._store.groups()) < 200:
+            group = Group(message["id"], name, device, 0, "invited", ())
+        elif group is not None and group.owner == device and group.state == "ended":
+            group = replace(group, name=name, rev=0, state="invited")
+        else:
+            return
+        self._store.save_group(group)
+        self._changed(group.id)
 
     def answer_invitation(self, group_id: str, accept: bool) -> None:
         group = self._store.group(group_id)
@@ -309,8 +334,7 @@ class Chat:
             return
         if not accept:
             self._post.send(group.owner, {"t": "group.leave", "id": group_id})
-            self._store.remove_group(group_id)
-            self._changed(group_id)
+            self._turned_away(group)
         else:
             self._post.send(group.owner, {"t": "group.join", "id": group_id})
             self._store.save_group(replace(group, state="joining"))

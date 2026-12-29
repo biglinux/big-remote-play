@@ -298,23 +298,22 @@ class CallPanel(Gtk.Box):
         self._show_people()
 
     def _show_people(self) -> None:
-        me = self._page.my_id
         members = {member.id: member for member in self._view.members if self._view.state == "active"}
         for device in [device for device in self._people if device not in members]:
             self._crowd.remove(self._people.pop(device))
         for device, member in members.items():
             person = self._people.get(device)
             if person is None:
-                person = self._people[device] = _Person(_("You") if device == me else member.name, partial(self._players.remove_from_call, device))
+                person = self._people[device] = _Person(member.name, partial(self._players.remove_from_call, device))
                 self._crowd.append(person)
-            speaking = ("" if device == me else device) in self._speaking and not member.muted
+            speaking = device in self._speaking and not member.muted
             if not member.joined:
                 text = _("Ringing…")
-            elif member.away or (device != me and member.link == "failed"):
+            elif member.away or member.link == "failed":
                 text = _("Connection lost. Trying again…")
-            elif device != me and member.link == "unreachable":
+            elif member.link == "unreachable":
                 text = _("No direct connection. You both need to be on the same network or VPN.")
-            elif device != me and member.link != "connected":
+            elif member.link != "connected":
                 text = _("Connecting…")
             elif member.muted:
                 text = _("Muted")
@@ -322,7 +321,7 @@ class CallPanel(Gtk.Box):
                 # TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
                 text = _("Speaking") if speaking else _("Microphone on")
             # With one other person, Leave call says it better.
-            person.show_state(text, speaking, removable=self._view.host == me != device and len(members.keys() - {me}) > 1)
+            person.show_state(text, speaking, removable=self._view.host == self._page.my_id and len(members) > 1)
 
     def _name(self, device: str) -> str:
         return next((member.name for member in self._view.members if member.id == device), "")
@@ -410,10 +409,6 @@ class CallPanel(Gtk.Box):
             picture.brp_device = device
             self._cameras.append(picture)
         self._cameras.set_visible(self._cameras.get_first_child() is not None)
-
-    def preview(self) -> Any:
-        """The sink of this person's own screen, before and while it is shown."""
-        return self._sinks.get(("", "screen"))
 
     def _toggle_watch(self) -> None:
         self._players.watch(not self._view.watching)

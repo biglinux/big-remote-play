@@ -95,7 +95,13 @@ class PlayersPage(Adw.Bin, session.Window):
         again = Gtk.Button(label=_("Try again"), halign=Gtk.Align.CENTER)
         again.add_css_class("pill")
         again.connect("clicked", weakly(self._try_again))
-        failed.set_child(again)
+        self._start_over = Gtk.Button(label=_("Start over"), halign=Gtk.Align.CENTER)
+        self._start_over.add_css_class("pill")
+        self._start_over.connect("clicked", weakly(self._ask_start_over))
+        choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        choices.append(again)
+        choices.append(self._start_over)
+        failed.set_child(choices)
         self._failed = failed
         self._stack.add_named(failed, "failed")
         self._stack.add_named(self._main(), "on")
@@ -129,7 +135,9 @@ class PlayersPage(Adw.Bin, session.Window):
             self._volume_timer = GLib.timeout_add(500, self._save_volume, value)
             return
         self._config.set("players", {**self.settings(), key: value})
-        if key in ("name", "discoverable"):
+        if key == "keep_days":
+            self.players.keep_days_changed()
+        elif key in ("name", "discoverable"):
             self.players.profile_changed()
         elif key in ("microphone", "speaker"):
             self._use_devices()
@@ -183,6 +191,15 @@ class PlayersPage(Adw.Bin, session.Window):
     def _try_again(self) -> None:
         retry_keyring()
         self.turn_on()
+
+    def _ask_start_over(self) -> None:
+        dialogs.confirm(
+            self,
+            _("Start over?"),
+            _("This computer will be new to your friends: they need an invitation again. Your messages stay here."),
+            _("Start over"),
+            self.players.start_over,
+        )
 
     def turn_off(self) -> None:
         self._config.set("players", {**self.settings(), "enabled": False})
@@ -384,11 +401,17 @@ class PlayersPage(Adw.Bin, session.Window):
     # What the session tells (session.Window)
 
     def overview_changed(self, overview: Overview) -> None:
+        began = overview.state == session.ON != self._overview.state
         self._overview = overview
+        if began:
+            self._use_devices()
+            self.players.set_playing(self._playing)
         self._stack.set_visible_child_name({session.ON: "on", session.STARTING: "starting", session.FAILED: "failed"}.get(overview.state, "off"))
         if overview.state == session.FAILED:
             locked = _("Your password keyring did not open. If a window asks for its password, answer it, then try again.")
-            self._failed.set_description(GLib.markup_escape_text(locked if overview.error == session.KEYRING else overview.error))
+            missing = _("Your friends know this computer by a key that is not in this keyring. Open the desktop session where you turned Players on, or start over.")
+            self._failed.set_description(GLib.markup_escape_text({session.KEYRING: locked, session.KEY_MISSING: missing}.get(overview.error, overview.error)))
+            self._start_over.set_visible(overview.error == session.KEY_MISSING)
         if overview.state != session.ON:
             self._clear_conversations()
         else:
@@ -443,7 +466,7 @@ class PlayersPage(Adw.Bin, session.Window):
             self.toggle_camera()  # who called with the camera chose it; who answers turns on their own
         if before.state == "idle":
             self._told.set_revealed(False)  # about the call before
-        elif view.state == "idle" and before.state == "ringing" and view.ended == "missed":
+        elif view.state == "idle" and before.state == "ringing" and view.ended in ("missed", "cancelled"):
             # TRANSLATORS: {name} is the person who called, or a group.
             missed = _("Missed call from {name}").format(name=before.with_name)
             self._tell(missed)
@@ -723,7 +746,6 @@ class PlayersPage(Adw.Bin, session.Window):
         dialog.present(self)
 
     def answer_call(self, microphone: bool = True) -> None:
-        self._use_devices()
         self._open_page()
         self.players.accept_call(microphone=microphone and not self.settings()["push_to_talk"])
 
@@ -784,7 +806,7 @@ class PlayersPage(Adw.Bin, session.Window):
             present.release()
 
     def can_add_to_call(self, view: CallView) -> bool:
-        return view.host == self.my_id and len(view.members) < protocol.MAX_IN_CALL and bool(self._callable(view))
+        return view.host == self.my_id and len(view.members) + 1 < protocol.MAX_IN_CALL and bool(self._callable(view))
 
     def _callable(self, view: CallView) -> list[PlayerView]:
         inside = {member.id for member in view.members}

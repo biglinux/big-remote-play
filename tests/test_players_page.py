@@ -14,6 +14,8 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from big_remote_play.host import firewall_check
 from big_remote_play.host.firewall_check import FirewallReport
+from big_remote_play.players import protocol
+from big_remote_play.players.calls import CallView
 from big_remote_play.players.session import Players
 from big_remote_play.ui import players_page, players_present
 from big_remote_play.ui.players_conversation import Conversation
@@ -32,8 +34,8 @@ class Bench:
         self.folder = folder
         self.friends: list[Device] = []
         self.notices: dict[str, object] = {}
-        keyring = SecretStore(InMemorySecretBackend())
-        make = partial(Players, make_media=self._media, make_keyring=lambda **_: keyring, addresses=lambda: ("127.0.0.1",), missing=list, port=0)
+        self.keyring = SecretStore(InMemorySecretBackend())
+        make = partial(Players, make_media=self._media, make_keyring=lambda **_: self.keyring, addresses=lambda: ("127.0.0.1",), missing=list, port=0)
         self.page = PlayersPage(Config(), open_page=lambda: None, sending_microphone=lambda: False, folder=folder / "me", make_players=make)
         self.page._notify = self.notices.__setitem__
         self.page._withdraw = lambda key: self.notices.pop(key, None)
@@ -137,6 +139,19 @@ def test_an_answered_keyring_starts_players_by_itself(bench):
     assert len(set(keyring.saved)) == 1, "the key in use is the one that was saved"
 
 
+def test_another_keyring_offers_to_start_over(bench):
+    bench.turn_on()
+    first = bench.page.my_id
+    bench.page.turn_off()
+    bench.keyring = SecretStore(InMemorySecretBackend())
+    bench.press("Turn on")
+    bench.press("Start over")
+    asked = lambda: next(iter(widgets(bench.window, Adw.AlertDialog)), None)
+    wait_for(asked)
+    asked().emit("response", "go")
+    wait_for(lambda: bench.page.my_id not in ("", first))
+
+
 def test_a_closed_firewall_is_told_and_opened_only_when_asked(bench, monkeypatch):
     asked: list[tuple[str, ...]] = []
     monkeypatch.setattr(players_page, "_PORTS", range(65536))
@@ -204,6 +219,60 @@ def test_a_message_is_shown_as_it_was_written_and_answered(bench):
     bench.press("Send")
     wait_for(lambda: ana.arrived)
     assert ana.arrived[-1].text == "on my way"
+
+
+def test_a_message_that_could_not_be_stored_stays_in_the_field(bench, monkeypatch):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    bench.page.open_conversation(ana.id)
+    field = next(view for view in widgets(bench.page, Gtk.TextView) if view.get_mapped())
+    chat = bench.page.players._chat
+    write = chat.write
+    refused = threading.Event()
+
+    def refuse(*_message):
+        refused.set()
+        raise OSError("disk full")
+
+    monkeypatch.setattr(chat, "write", refuse)
+    field.get_buffer().set_text("worth keeping 🎮")
+    bench.press("Send")
+    wait_for(lambda: refused.is_set() and bench.button("Send"))
+    monkeypatch.setattr(chat, "write", write)
+    bench.press("Send")
+    field.get_buffer().insert(field.get_buffer().get_end_iter(), " next")
+    wait_for(lambda: ana.arrived)
+    assert ana.arrived[0].text == "worth keeping 🎮"
+    wait_for(lambda: field.get_buffer().props.text == " next")
+
+
+def test_a_call_that_was_given_up_is_told_as_missed(bench):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    ana.players.call(bench.page.my_id)
+    wait_for(lambda: bench.page._call.state == "ringing")
+    ana.players.leave_call()
+    wait_for(lambda: any(label.get_label() == "Missed call from Ana" for label in widgets(bench.page, Gtk.Label)))
+
+
+def test_a_call_made_here_uses_the_chosen_devices(bench, monkeypatch):
+    used: list[tuple[str, str]] = []
+    monkeypatch.setattr(FakeMedia, "use_devices", lambda _media, microphone, speaker: used.append((microphone, speaker)))
+    bench.page.save_setting("microphone", "headset")
+    bench.page.save_setting("speaker", "monitor")
+    bench.turn_on()
+    bench.call(bench.friend("Ana"))
+    assert used[-1] == ("headset", "monitor")
+
+
+def test_a_full_call_offers_no_more_places(bench, monkeypatch):
+    bench.turn_on()
+    ana, bia = bench.friend("Ana"), bench.friend("Bia")
+    bench.call(ana)
+    view: CallView = bench.page._call
+    assert bench.page.can_add_to_call(view)
+    monkeypatch.setattr(protocol, "MAX_IN_CALL", 2)
+    assert bia.id and not bench.page.can_add_to_call(view)
 
 
 def test_only_what_arrives_in_the_open_conversation_is_announced(bench, monkeypatch):

@@ -251,7 +251,6 @@ class MediaEngine:
         self._probe = f"brp-voices-{os.getpid()}-{ssrc}"
         self.microphone_device = ""
         self.speaker_device = ""
-        self.clean_microphone = True  # False when the chosen microphone is already processed by the system
         self.voice_volume = 1.0
         self._camera: Callable[[], Gst.Element] | None = None
         self._watching_quality = False
@@ -262,7 +261,6 @@ class MediaEngine:
     def begin(self) -> None:
         if self._call is not None:
             return
-        self._addresses = frozenset(self._local_addresses())
         self._base_time = self._clock.get_time()
         call = Gst.Pipeline.new("call")
         # Silence keeps the mix running while nobody speaks, and is what
@@ -337,6 +335,7 @@ class MediaEngine:
             return
         if peer in self._peers:
             self.remove_peer(peer)
+        self._addresses = frozenset(self._local_addresses())  # the network may have changed since the last connection
         webrtc = make_element("webrtcbin", bundle_policy=GstWebRTC.WebRTCBundlePolicy.MAX_BUNDLE, latency=JITTER_MS)
         _never_ask_the_router(webrtc)
         holder = Gst.Bin.new(None)
@@ -553,15 +552,20 @@ class MediaEngine:
             make_element("audioresample"),
             make_element("capsfilter", caps=Gst.Caps.from_string("audio/x-raw,format=S16LE,rate=48000,channels=1")),
         ]
-        if self.clean_microphone and Gst.ElementFactory.find("webrtcdsp") and Gst.ElementFactory.find("webrtcechoprobe"):
-            chain.append(make_element("webrtcdsp", probe=self._probe, noise_suppression_level=2, gain_control=True, voice_detection=False))
         chain += [
+            *self._cleaning(),
             meter,
             make_element("opusenc", bitrate=32_000, frame_size=20, audio_type=2048, dtx=True, inband_fec=True, packet_loss_percentage=5),
             make_element("rtpopuspay", pt=_PAYLOADS[VOICE], ssrc=source.ssrc, seqnum_offset=source.next_sequence, timestamp_offset=0),
         ]
         self._run_source(source, chain)
         self._send_voice_to_everyone()
+
+    def _cleaning(self) -> list[Gst.Element]:
+        """Takes the others' voices and the noise of the room out of the microphone."""
+        if Gst.ElementFactory.find("webrtcdsp") is None or Gst.ElementFactory.find("webrtcechoprobe") is None:
+            return []
+        return [make_element("webrtcdsp", probe=self._probe, noise_suppression_level=2, gain_control=True, voice_detection=False)]
 
     def _send_voice_to_everyone(self) -> None:
         self._sources[VOICE].receivers = frozenset({"*"})
@@ -811,6 +815,8 @@ class MediaEngine:
             _log.warning("[PLAYERS] %s: %s (%s)", pipeline, error.message, (detail or "").splitlines()[-1:] or "")
             if pipeline.startswith("source-"):
                 self._post(self._source_failed, pipeline.removeprefix("source-"), "failed")
+            elif message.src is not None and message.src.get_name() == "voices":
+                self._post(self._reports.source_ended, "speaker", "failed")
         elif message.type == Gst.MessageType.LATENCY and pipeline == "call":
             self._post(self._settle_latency)
         elif message.type == Gst.MessageType.EOS and pipeline.startswith("source-"):

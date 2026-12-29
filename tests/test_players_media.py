@@ -97,9 +97,9 @@ class _Side(media.Reports):
             local_addresses=lambda: list(ADDRESSES),
             picture_sink=lambda: Gst.ElementFactory.make("fakesink"),
             voice_source=lambda: media.make_element("audiotestsrc", is_live=True, wave=5, volume=0.8),
-            voice_sink=lambda: media.make_element("fakesink", sync=True),
+            voice_sink=lambda: media.make_element("fakesink", name="voices", sync=True),
         )
-        self.engine.clean_microphone = False  # noise is what the test speaks
+        self.engine._cleaning = list  # noise is what the test speaks
 
     @property
     def other(self):
@@ -255,6 +255,21 @@ def test_a_capture_that_closes_is_reported(room):
     room.run(lambda: a.ended)
     assert a.ended == [(SCREEN, "closed")]
     assert not a.engine.sending()[SCREEN]
+
+
+def test_a_speaker_that_fails_is_reported(room):
+    a, _b = connect(room)
+    voices = a.engine._call.get_by_name("voices")
+    voices.message_full(Gst.MessageType.ERROR, Gst.ResourceError.quark(), Gst.ResourceError.NOT_FOUND, "gone", None, "", "", 0)
+    room.run(lambda: a.ended)
+    assert a.ended == [("speaker", "failed")]
+
+
+def test_each_connection_uses_the_addresses_of_now(room, monkeypatch):
+    a, _b = connect(room)
+    monkeypatch.setattr(a.engine, "_local_addresses", lambda: ["192.0.2.7"])
+    a.engine.add_peer("c", offer=False, gen=1)
+    assert a.engine._addresses == {"192.0.2.7"}
 
 
 def test_a_connection_can_be_made_again_and_again(room):

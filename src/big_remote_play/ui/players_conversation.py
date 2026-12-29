@@ -97,6 +97,7 @@ class Conversation(Gtk.Box):
         self._names = False
         self._reply: ChatMessage | None = None
         self._stick = True
+        self._sending = False
 
         self._older = Gtk.Button(label=_("Show earlier messages"), halign=Gtk.Align.CENTER, margin_top=6, visible=False)
         self._older.add_css_class("flat")
@@ -252,7 +253,7 @@ class Conversation(Gtk.Box):
     def _typed(self) -> None:
         text = self._current().strip()
         long = len(text) > protocol.MAX_TEXT
-        self._send.set_sensitive(bool(text) and not long)
+        self._send.set_sensitive(bool(text) and not long and not self._sending)
         self._send.set_tooltip_text(_("This message is too long") if long else _("Send"))
 
     def _insert(self, text: str) -> None:
@@ -283,9 +284,20 @@ class Conversation(Gtk.Box):
         if not text.strip() or not self._send.get_sensitive():
             return
         self._stick = True
-        self._players.write(self.conversation, text, self._reply.id if self._reply is not None else "")
-        self._text.get_buffer().set_text("")
-        self.reply(None)
+        self._sending = True
+        self._typed()
+        reference = self.weak_ref()
+        self._players.write(self.conversation, text, self._reply.id if self._reply is not None else "", lambda kept: (alive := reference()) and alive._sent(text, kept))
+
+    def _sent(self, text: str, kept: bool) -> None:
+        """Take what was sent out of the field, but not what was typed after it; keep all of it when it is stored nowhere."""
+        self._sending = False
+        buffer = self._text.get_buffer()
+        if kept:
+            self.reply(None)
+            if self._current().startswith(text):
+                buffer.delete(buffer.get_start_iter(), buffer.get_iter_at_offset(len(text)))
+        self._typed()
 
     def write_again(self, seq: int) -> None:
         self._players.write_again(seq)

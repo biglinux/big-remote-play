@@ -215,6 +215,82 @@ def test_a_removed_member_neither_reads_nor_writes(group):
     assert [message.text for message in ana.arrived] == ["without Caio"]
 
 
+def test_a_removed_member_can_be_invited_again(group):
+    ana, bia, caio, party = group
+    bia.players.write(party, "before")
+    until(lambda: caio.arrived)
+    ana.players.remove_from_group(party, caio.id)
+    until(lambda: caio.players.overview.group(party).state == "ended")
+    ana.players.invite_to_group(party, [caio.id])
+    until(lambda: caio.players.overview.group(party).state == "invited")
+    caio.players.answer_group(party, False)
+    until(lambda: caio.players.overview.group(party).state == "ended")
+    ana.players.invite_to_group(party, [caio.id])
+    until(lambda: caio.players.overview.group(party).state == "invited")
+    caio.players.answer_group(party, True)
+    until(lambda: caio.players.overview.group(party).state == "joined")
+    assert caio.texts(party) == ["before"], "what was said while in the group stays"
+
+
+def test_an_invitation_to_a_group_outlives_a_restart(pair):
+    ana, bia = pair
+    ana.players.create_group("Friday", [bia.id])
+    until(lambda: bia.players.overview.groups)
+    party = bia.players.overview.groups[0].id
+    ana.stop()
+    bia.players.answer_group(party, True)
+    ana.start()
+    until(lambda: bia.players.overview.group(party).state == "joined", 15)
+
+
+def test_a_member_away_for_too_long_does_not_silence_the_group(group, monkeypatch):
+    ana, bia, caio, party = group
+    caio.stop()
+    until(lambda: not ana.online(caio))
+    monkeypatch.setattr("big_remote_play.players.store.MAX_QUEUED", 2)
+    for number in range(3):
+        ana.players.write(party, f"ana {number}")
+        bia.players.write(party, f"bia {number}")
+        until(lambda number=number: len(bia.arrived) == len(ana.arrived) == number + 1)
+    until(lambda: [message.state for message in ana.messages(party) if not message.author][-1] == "delivered")
+    caio.start()
+    until(lambda: len(caio.arrived) == 2, 15)
+
+
+def test_what_a_removed_member_did_not_get_is_settled(group):
+    ana, bia, caio, party = group
+    caio.stop()
+    until(lambda: not ana.online(caio))
+    ana.players.write(party, "to both")
+    until(lambda: bia.arrived)
+    until(lambda: ana.messages(party)[0].state == "partly")
+    ana.players.remove_from_group(party, caio.id)
+    until(lambda: ana.messages(party)[0].state == "delivered")
+
+
+def test_what_waited_for_a_blocked_player_was_not_sent(pair):
+    ana, bia = pair
+    bia.stop()
+    until(lambda: not ana.online(bia))
+    ana.players.write(bia.id, "are you there?")
+    ana.players.block(bia.id, True)
+    until(lambda: ana.messages(bia.id)[0].state == "failed")
+    ana.players.block(bia.id, False)
+    ana.players.write_again(ana.messages(bia.id)[0].seq)
+    bia.start()
+    until(lambda: bia.arrived, 15)
+
+
+def test_a_shorter_time_to_keep_messages_counts_at_once(pair, monkeypatch):
+    ana, bia = pair
+    ana.players.write(bia.id, "old")
+    until(lambda: bia.arrived)
+    monkeypatch.setattr("big_remote_play.players.session.now_ms", lambda: time.time_ns() // 1_000_000 + 31 * 86_400_000)
+    bia.players._profile_now = lambda: session.Profile("Bia", "device", keep_days=30, discoverable=False)
+    bia.players.keep_days_changed()
+    until(lambda: not bia.messages(ana.id))
+
+
 # Calls
 
 
@@ -315,6 +391,20 @@ def test_group_members_enter_and_leave_the_same_call(group):
     assert not caio.media.began
 
 
+def test_a_member_whose_program_restarted_enters_the_call_again(group):
+    ana, bia, caio, party = group
+    ana.players.call_group(party)
+    for each in (bia, caio):
+        until(lambda each=each: each.call.state == "ringing")
+        each.players.accept_call()
+    until(lambda: len(ana.call.members) == 2 and all(member.joined for member in ana.call.members))
+    going_on = ana.call.call
+    ana.players._loop.call_soon_threadsafe(bia.players._loop.call_soon_threadsafe, bia.players._client._finish, "lost")
+    until(lambda: bia.call.state == "idle")
+    bia.players.call_group(party)
+    until(lambda: bia.call.state == "active" and bia.call.call == going_on)
+
+
 def test_a_silent_connection_is_reported_and_tried_again(pair, monkeypatch):
     ana, bia = pair
     monkeypatch.setattr(calls, "CONNECT_SECONDS", 0.5)
@@ -367,6 +457,18 @@ def test_who_was_left_out_cannot_watch(in_call):
     bia.players.watch(True)
     time.sleep(0.2)
     assert ana.media.viewers == frozenset()
+
+
+def test_someone_is_left_out_while_the_host_cannot_be_reached(in_call):
+    ana, bia = in_call
+    bia.players.open_screen(list)
+    bia.players.present(None)
+    until(lambda: ana.call.presenter == bia.id)
+    ana.players.watch(True)
+    until(lambda: bia.media.viewers == {ana.id})
+    bia.players._link.send = lambda _device, _message: False
+    bia.players.present([])
+    until(lambda: bia.media.viewers == frozenset())
 
 
 def test_one_person_presents_at_a_time(in_call):
