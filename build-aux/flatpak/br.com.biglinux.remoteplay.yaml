@@ -4,9 +4,10 @@
 ###       build-aux/flatpak/.build build-aux/flatpak/br.com.biglinux.remoteplay.yaml
 ###
 ### The application is pure Python on top of the GNOME runtime's GTK 4,
-### libadwaita and PyGObject, so nothing is compiled here. It is installed in the
-### same private layout the native package uses: code in <prefix>/lib, data in
-### <prefix>/share, and the direct launcher deriving both from its own location.
+### libadwaita and PyGObject. Only the GStreamer plugin the runtime leaves out is
+### compiled. The application is installed in the same private layout the native
+### package uses: code in <prefix>/lib, data in <prefix>/share, and the direct
+### launcher deriving both from its own location.
 id: br.com.biglinux.remoteplay
 runtime: org.gnome.Platform
 runtime-version: '50'
@@ -59,6 +60,24 @@ finish-args:
   - --env=BIG_REMOTE_PLAY_LOCALEDIR=/app/share/locale
 
 modules:
+  # The one GStreamer plugin the runtime lacks: showing players a window or the
+  # screen on X11, where the desktop portal has no screen sharing. Its version
+  # is the runtime's own GStreamer.
+  - name: gst-ximagesrc
+    buildsystem: meson
+    config-opts:
+      - -Dauto_features=disabled
+      - -Dximagesrc=enabled
+      - -Dximagesrc-xshm=enabled
+      - -Dximagesrc-xfixes=enabled
+      - -Dximagesrc-xdamage=enabled
+    sources:
+      - type: archive
+        url: https://gstreamer.freedesktop.org/src/gst-plugins-good/gst-plugins-good-1.26.11.tar.xz
+        sha256: 001deb0876d5d743cd3448abf74a27adec3fd850012fcb1b00994861bd6c1145
+    cleanup:
+      - /share
+
   - name: big-remote-play
     buildsystem: simple
     sources:
