@@ -57,6 +57,9 @@ class WaitingSignIn:
         self.cancelled.set()
         return self.stoppable
 
+    def list_tailscale_profiles(self):
+        return SimpleNamespace(selected=None)
+
 
 @pytest.fixture
 def sign_in(ui, monkeypatch, tmp_path):
@@ -140,7 +143,7 @@ def test_the_focus_returns_to_the_sign_in_button(sign_in):
     assert wait(page._btn_connect.get_mapped)
     page.get_root().set_focus(None)
     sign_in.manager.go_on.set()
-    assert wait(lambda: page._btn_connect.has_focus())
+    assert wait(lambda: page.get_root().get_focus() is page._btn_connect)
 
 
 def test_cancel_has_the_focus_while_signing_in(ui, sign_in):
@@ -148,9 +151,9 @@ def test_cancel_has_the_focus_while_signing_in(ui, sign_in):
     ui.present()
     assert wait(page._btn_cancel.get_mapped)
     page._show_signing_in(False)
-    assert page._btn_connect.grab_focus() and page._btn_connect.has_focus()
+    assert page._btn_connect.grab_focus() and ui.get_focus() is page._btn_connect
     page._show_signing_in(True)
-    assert page._btn_cancel.has_focus()
+    assert ui.get_focus() is page._btn_cancel
 
 
 def test_a_refused_permission_is_the_reason_given(sign_in):
