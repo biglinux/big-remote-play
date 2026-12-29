@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Big Remote Play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -636,7 +636,8 @@ msgid ""
 msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -656,7 +657,8 @@ msgstr ""
 msgid "Allow Sunshine through the firewall?"
 msgstr ""
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr ""
 
@@ -686,6 +688,10 @@ msgstr ""
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
+msgstr ""
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
 msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -3362,7 +3368,7 @@ msgstr ""
 msgid "Excellent"
 msgstr ""
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr ""
 
@@ -9692,6 +9698,20 @@ msgstr ""
 msgid "The firewall now allows Sunshine's ports."
 msgstr ""
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -10538,7 +10558,7 @@ msgstr ""
 msgid "These could not be put back: {items}"
 msgstr ""
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr ""
 

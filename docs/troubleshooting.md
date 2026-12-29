@@ -120,7 +120,8 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 ## Players: the other device cannot be reached
 
 - **Not reachable from this network**: the two devices see no way to each other. They must be on the same local network or the same private network, and Big Remote Play must be open on both. Some Wi-Fi networks, mostly guest and public ones, keep their devices apart: use a private network there.
-- **A firewall on the computer**: Players receives connections on TCP port 48210 (or one of the nine after it) and calls on UDP ports the system chooses. Allow them only for your local and private networks. Big Remote Play does not change the firewall for Players and never opens router ports for it. When only one side is blocked, messages still pass, because either device can start the connection.
+- **A firewall on the computer**: Players receives connections on TCP port 48210 (or one of the nine after it). When ufw or firewalld blocks it, the page says so and offers **Allow in firewall**, which opens that one port after you confirm and type your password; people you did not invite are still refused. Whoever sends the invitation needs the port open. Afterwards one open side is enough, and the UDP ports of a call need no rule. Big Remote Play never opens router ports for Players. In the Flatpak the firewall cannot be read: run `sudo ufw allow 48210/tcp`.
+- **No direct connection** (in a call): messages arrive but sound cannot. The two devices reach each other's port and no other: use the same local or private network, without a filter between them.
 - **Removed you from their players**: the person removed you. Ask for a new invitation.
 - **Needs an update of Big Remote Play**: the two versions do not understand each other. Update the one that says so.
 
@@ -129,7 +130,7 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 - **Calls need programs that are not installed**: install the packages the page names and open Big Remote Play again. Messages work without them.
 - **Nobody hears you**: check **Mute**, then **Sound of the call → Microphone**. With **Push to talk** on, the microphone is open only while you hold the button.
 - **Your friend hears you twice**: turn off **Microphone** in **Share → Preferences → Sound** during the call.
-- **No window or screen can be chosen**: on Wayland the desktop needs its own `xdg-desktop-portal` with ScreenCast. In the Flatpak, windows can be shown on Wayland only.
+- **No window or screen can be chosen**: on Wayland the desktop needs its own `xdg-desktop-portal` with ScreenCast.
 - **A window is not in the list**: some Wayland desktops, Window Maker for Wayland among them, let programs show whole screens but not one window. Then only windows that use X11 are listed, which includes most games. To show another program alone, start it under X11 when it allows that.
 - **On Android, calls do not arrive with the app closed**: turn on **Stay reachable behind other apps** in **Players settings**. Android can still delay them while the phone rests.
 

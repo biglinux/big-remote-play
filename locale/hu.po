@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Hungarian\n"
@@ -717,7 +717,8 @@ msgstr ""
 "Sunshine és a Moonlight beállításai is."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -741,7 +742,8 @@ msgstr "Engedélyezze a Lassú HEVC Kódolást"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Átengedi a Sunshine-t a tűzfalon?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Engedélyezés a tűzfalon"
 
@@ -780,6 +782,10 @@ msgid ""
 msgstr ""
 "Engedélyezze egyszer. A rendszer kéri a jelszavát; utána a Tailscale nélküle "
 "működik."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Átengedi a játékosokat a tűzfalon?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3913,7 +3919,7 @@ msgid "Excellent"
 msgstr "Kiváló"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "A végrehajtás nem sikerült vagy megszakadt."
 
@@ -11193,6 +11199,26 @@ msgstr "A tűzfal beengedi a többi számítógépet"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "A tűzfal most már engedi a Sunshine portjait."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"A számítógép tűzfala blokkolja a többi játékost: a meghívói nem fognak "
+"működni."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"A tűzfal engedélyezi a bejövő forgalmat a TCP {port} porton, amelyen a "
+"meghívott játékosok elérik ezt a számítógépet. A szabály általában "
+"újraindítás után is megmarad, és minden hálózati csatolóra érvényes. Akit "
+"nem hívott meg, azt a számítógép továbbra is elutasítja."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12218,7 +12244,7 @@ msgstr ""
 msgid "These could not be put back: {items}"
 msgstr "Ezeket nem sikerült visszaállítani: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Ezek a szabályok a számítógép újraindításáig érvényesek."
 

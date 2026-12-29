@@ -67,7 +67,11 @@ tempo.
 - Porta TCP 48210; ocupada, as nove seguintes; depois, qualquer uma. O endereço vai
   no convite e se atualiza em cada conexão.
 - Só são discados e atendidos endereços locais, privados e 100.64.0.0/10 (Tailscale
-  e Headscale). O programa não abre porta em roteador nem muda firewall ou VPN.
+  e Headscale). O programa não abre porta em roteador nem muda VPN.
+- O ufw do BigLinux recusa conexões de entrada. Quando ele ou o firewalld barra a
+  porta, a página avisa e oferece **Liberar no firewall**: só essa porta TCP, depois
+  da confirmação e da senha. O UDP das chamadas não precisa de regra, porque os dois
+  lados enviam primeiro e o firewall aceita a resposta.
 - O menor identificador disca primeiro. Se os dois discarem juntos, fica uma conexão.
 - Novas tentativas em 2, 5, 15, 45 e 120 s. Sinal de vida a cada 20 s; 50 s sem
   resposta encerram a conexão.

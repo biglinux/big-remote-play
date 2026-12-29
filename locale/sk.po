@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Slovak\n"
@@ -715,7 +715,8 @@ msgstr ""
 "nastavení Sunshine a Moonlightu."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -739,7 +740,8 @@ msgstr "Povoliť pomalé kódovanie HEVC"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Povoliť Sunshine vo firewalle?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Povoliť vo firewalle"
 
@@ -776,6 +778,10 @@ msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
 msgstr "Povoľte to raz. Vyžiada sa heslo; potom Tailscale funguje bez neho."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Povoliť hráčov vo firewalle?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3861,7 +3867,7 @@ msgid "Excellent"
 msgstr "Výborná"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Spustenie zlyhalo alebo bolo zrušené."
 
@@ -11075,6 +11081,26 @@ msgstr "Brána firewall púšťa ostatné počítače"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Firewall teraz povoľuje porty Sunshine."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Brána firewall tohto počítača blokuje ostatných hráčov: vaše pozvánky nebudú "
+"fungovať."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Brána firewall povolí prichádzajúce spojenia TCP {port}, cez ktoré sa k "
+"tomuto počítaču pripájajú hráči, ktorých ste pozvali. Pravidlo zvyčajne "
+"zostane aj po reštarte a platí pre všetky sieťové rozhrania. Každého, koho "
+"ste nepozvali, počítač naďalej odmietne."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12083,7 +12109,7 @@ msgstr "Tieto možnosti určujú spôsob prehrávania zvuku počas tohto pripoje
 msgid "These could not be put back: {items}"
 msgstr "Nepodarilo sa obnoviť: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Tieto pravidlá platia do reštartu tohto počítača."
 

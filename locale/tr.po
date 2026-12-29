@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Turkish\n"
@@ -712,7 +712,8 @@ msgstr ""
 "Moonlight ayarları da dahildir."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -736,7 +737,8 @@ msgstr "Yavaş HEVC Kodlamasına İzin Ver"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Sunshine'a güvenlik duvarından izin verilsin mi?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Güvenlik duvarında izin ver"
 
@@ -774,6 +776,10 @@ msgid ""
 "without it."
 msgstr ""
 "Bir kez izin verin. Parolanız istenir; sonra Tailscale parolasız çalışır."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Oyunculara güvenlik duvarından izin verilsin mi?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3865,7 +3871,7 @@ msgid "Excellent"
 msgstr "Mükemmel"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "İşlem başarısız oldu veya iptal edildi."
 
@@ -11090,6 +11096,26 @@ msgstr "Güvenlik duvarı diğer bilgisayarların bağlanmasına izin veriyor"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Güvenlik duvarı artık Sunshine'ın bağlantı noktalarına izin veriyor."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Bu bilgisayarın güvenlik duvarı diğer oyuncuları engelliyor: davetleriniz "
+"çalışmayacak."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Güvenlik duvarı, davet ettiğiniz oyuncuların bu bilgisayara ulaştığı gelen "
+"TCP {port} bağlantılarına izin verecek. Kural normalde yeniden başlatmadan "
+"sonra da kalır ve tüm ağ arayüzleri için geçerlidir. Davet etmediğiniz "
+"kişiler yine reddedilir."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12085,7 +12111,7 @@ msgstr "Bu seçenekler bu bağlantı sırasında sesin nasıl çalınacağını 
 msgid "These could not be put back: {items}"
 msgstr "Bunlar geri yüklenemedi: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Bu kurallar, bu bilgisayar yeniden başlatılana kadar geçerlidir."
 

@@ -4008,15 +4008,13 @@ class HostView(Gtk.Box):
         self.show_toast(_("Configuring the firewall… Your password may be requested."))
 
         try:
-            # Resolve the bundled script (installed /usr/share path, dev fallback)
-            script_path = paths.script_path("configure_firewall.sh")
+            from big_remote_play.host import firewall_check
 
+            script_path = paths.script_path("configure_firewall.sh")
             if not os.path.exists(script_path):
                 self.show_error_dialog(_("Error"), _("The firewall helper was not found: {path}").format(path=script_path))
                 return
-
-            # Run with pkexec
-            cmd = ["pkexec", script_path, str(self.sunshine.api_port - 1)]
+            base = str(self.sunshine.api_port - 1)
 
             def on_done(ok, out):
                 if ok:
@@ -4030,9 +4028,7 @@ class HostView(Gtk.Box):
 
             def run():
                 try:
-                    # Generous bound: pkexec waits on the user's polkit dialog.
-                    res = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=300)
-                    GLib.idle_add(on_done, res.returncode == 0, res.stdout + res.stderr)
+                    GLib.idle_add(on_done, *firewall_check.allow(base))
                 except Exception as e:  # noqa: BLE001 - the end of the worker is always reported
                     GLib.idle_add(on_done, False, str(e))
 

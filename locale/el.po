@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Greek\n"
@@ -724,7 +724,8 @@ msgstr ""
 "τις ρυθμίσεις του Sunshine και του Moonlight."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -748,7 +749,8 @@ msgstr "Επιτρέψτε αργή κωδικοποίηση HEVC"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Να επιτραπεί το Sunshine στο τείχος προστασίας;"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Να επιτραπεί στο τείχος προστασίας"
 
@@ -787,6 +789,10 @@ msgid ""
 msgstr ""
 "Επιτρέψτε το μία φορά. Ζητείται ο κωδικός σας· μετά το Tailscale λειτουργεί "
 "χωρίς αυτόν."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Να επιτραπούν οι παίκτες στο τείχος προστασίας;"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3938,7 +3944,7 @@ msgid "Excellent"
 msgstr "Εξαιρετική"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 784
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Η εκτέλεση απέτυχε ή ακυρώθηκε."
 
@@ -11305,6 +11311,26 @@ msgstr "Το τείχος προστασίας επιτρέπει την είσ�
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Το τείχος προστασίας επιτρέπει πλέον τις θύρες του Sunshine."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Το τείχος προστασίας αυτού του υπολογιστή αποκλείει τους άλλους παίκτες: οι "
+"προσκλήσεις σας δεν θα λειτουργούν."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Το τείχος προστασίας θα επιτρέπει τις εισερχόμενες συνδέσεις TCP {port}, "
+"μέσω των οποίων οι παίκτες που προσκαλέσατε φτάνουν σε αυτόν τον υπολογιστή. "
+"Ο κανόνας συνήθως διατηρείται μετά από επανεκκίνηση και ισχύει για όλες τις "
+"διεπαφές δικτύου. Όποιος δεν έχει προσκληθεί εξακολουθεί να απορρίπτεται."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12347,7 +12373,7 @@ msgstr ""
 msgid "These could not be put back: {items}"
 msgstr "Δεν ήταν δυνατή η επαναφορά των εξής: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Αυτοί οι κανόνες ισχύουν μέχρι την επανεκκίνηση αυτού του υπολογιστή."
 

@@ -13,8 +13,8 @@
 
 O programa Linux continua só em Python: nenhum código compilado entrou no pacote. O
 pacote do Arch/BigLinux declara as dependências em `pkgbuild/PKGBUILD`; o Nix, em
-`default.nix`. O Flatpak depende do que o ambiente do GNOME traz, o que ainda precisa ser
-conferido: nem ele nem o Nix foram construídos com estas mudanças.
+`default.nix`. O Flatpak usa o GStreamer do ambiente do GNOME e constrói o que falta nele,
+o `ximagesrc`.
 
 ## Pacote Linux
 

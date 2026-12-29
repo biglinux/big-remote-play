@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Romanian\n"
@@ -722,7 +722,8 @@ msgstr ""
 "Aceasta include setările Sunshine și Moonlight."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -746,7 +747,8 @@ msgstr "Permite codarea HEVC lentă"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Permiteți Sunshine prin firewall?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Permite în firewall"
 
@@ -785,6 +787,10 @@ msgid ""
 msgstr ""
 "Permite o singură dată. Ți se cere parola; apoi Tailscale funcționează fără "
 "ea."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Permiteți jucătorii prin firewall?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3903,7 +3909,7 @@ msgid "Excellent"
 msgstr "Excelentă"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Execuția a eșuat sau a fost anulată."
 
@@ -11188,6 +11194,26 @@ msgstr "Firewallul lasă alte computere să intre"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Firewallul permite acum porturile Sunshine."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Firewallul acestui computer blochează ceilalți jucători: invitațiile "
+"dumneavoastră nu vor funcționa."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Firewallul va permite conexiunile de intrare TCP {port}, prin care jucătorii "
+"invitați de dumneavoastră ajung la acest computer. În mod normal, regula se "
+"păstrează după repornire și se aplică tuturor interfețelor de rețea. Oricine "
+"nu a fost invitat este în continuare refuzat."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12206,7 +12232,7 @@ msgstr ""
 msgid "These could not be put back: {items}"
 msgstr "Nu s-au putut restabili: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Aceste reguli sunt valabile până la repornirea acestui computer."
 

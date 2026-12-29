@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Korean\n"
@@ -705,7 +705,8 @@ msgstr ""
 "도 포함됩니다."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -729,7 +730,8 @@ msgstr "느린 HEVC 인코딩 허용"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Sunshine을 방화벽에서 허용할까요?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "방화벽에서 허용"
 
@@ -767,6 +769,10 @@ msgid ""
 msgstr ""
 "한 번만 허용하세요. 비밀번호를 묻고, 이후에는 Tailscale이 비밀번호 없이 작동"
 "합니다."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "플레이어를 방화벽에서 허용할까요?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3799,7 +3805,7 @@ msgid "Excellent"
 msgstr "매우 좋음"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "실행이 실패했거나 취소되었습니다."
 
@@ -10926,6 +10932,24 @@ msgstr "방화벽이 다른 컴퓨터의 연결을 허용함"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "이제 방화벽이 Sunshine 포트를 허용합니다."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"이 컴퓨터의 방화벽이 다른 플레이어를 차단합니다. 초대가 작동하지 않습니다."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"방화벽이 초대한 플레이어가 이 컴퓨터에 접속하는 TCP {port}로 들어오는 연결을 "
+"허용합니다. 이 규칙은 일반적으로 재시작 후에도 유지되며 모든 네트워크 인터페"
+"이스에 적용됩니다. 초대하지 않은 사람은 계속 거부됩니다."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -11911,7 +11935,7 @@ msgstr "이 선택은 이번 연결에서 소리를 재생하는 방식을 제�
 msgid "These could not be put back: {items}"
 msgstr "다음 항목을 되돌릴 수 없습니다: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "이 규칙은 이 컴퓨터를 재시작할 때까지 유지됩니다."
 

@@ -1,7 +1,8 @@
-"""Does this computer's firewall let other computers reach Sunshine? (read-only)
+"""Does this computer's firewall let other computers reach a program here?
 
-Nothing here changes the firewall or asks for a password. The answer comes
-from what the firewall itself stores or reports to an ordinary user:
+The checks change nothing and ask for no password: only :func:`allow` does.
+The answer comes from what the firewall itself stores or reports to an
+ordinary user:
 
 * **ufw** (BigLinux, Manjaro, Ubuntu): ``/etc/ufw/ufw.conf`` says whether it
   is enabled, ``/etc/default/ufw`` gives the incoming policy, and
@@ -26,6 +27,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from big_remote_play import paths
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports
 
 Runner = Callable[..., subprocess.CompletedProcess]
@@ -260,7 +262,18 @@ def check_firewall(
     runner: Runner = subprocess.run,
     read: Callable[[Path], str | None] = _read,
 ) -> FirewallReport:
-    ports = required_ports(base_port)
+    return check_ports(required_ports(base_port), runner=runner, read=read)
+
+
+def allow(*arguments: str) -> tuple[bool, str]:
+    """Run ``configure_firewall.sh`` as root, after the person's password: (whether it worked, what it said)."""
+    # Generous bound: pkexec waits on the person's polkit dialog.
+    result = subprocess.run(["pkexec", paths.script_path("configure_firewall.sh"), *arguments], check=False, capture_output=True, text=True, timeout=300)
+    return result.returncode == 0, result.stdout + result.stderr
+
+
+def check_ports(ports: Iterable[tuple[int, str]], *, runner: Runner = subprocess.run, read: Callable[[Path], str | None] = _read) -> FirewallReport:
+    ports = list(ports)
     result = _run(runner, ["ip", "-j", "-4", "addr"])
     networks = networks_from_ip_json(result.stdout if result is not None and result.returncode == 0 else "")
     if networks is None:

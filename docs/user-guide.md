@@ -150,6 +150,7 @@ If a stream ends a few seconds after the game appears, Connect shows **The conne
 
 1. Open **Players**, check your name and choose **Turn on**. From then on Big Remote Play waits for your players while it is open.
 2. Choose **Invite someone**. Send the invitation by a messenger you already use, or let their phone read the QR code. It works once, for 15 minutes.
+   When the page says that the firewall blocks other players, choose **Allow in firewall** first.
 3. The other person opens **Players → Use an invitation** in Big Remote Play or in the Big Remote Play Controller app.
 4. Both screens show six digits. Compare them, by voice if you can, and choose **Accept**.
 

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Norwegian Bokmål\n"
@@ -717,7 +717,8 @@ msgstr ""
 "innstillingene for Sunshine og Moonlight."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -741,7 +742,8 @@ msgstr "Tillat treg HEVC-koding"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Slippe Sunshine gjennom brannmuren?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Tillat i brannmuren"
 
@@ -780,6 +782,10 @@ msgid ""
 msgstr ""
 "Tillat det én gang. Passordet ditt blir spurt om; etterpå fungerer Tailscale "
 "uten."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Slippe spillere gjennom brannmuren?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3867,7 +3873,7 @@ msgid "Excellent"
 msgstr "Utmerket"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Kjøringen mislyktes eller ble avbrutt."
 
@@ -11068,6 +11074,26 @@ msgstr "Brannmuren slipper inn andre datamaskiner"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Brannmuren tillater nå Sunshine-portene."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Brannmuren på denne datamaskinen blokkerer andre spillere: invitasjonene "
+"dine vil ikke virke."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Brannmuren vil tillate innkommende TCP {port}, der spillerne du har "
+"invitert, når denne datamaskinen. Regelen blir normalt værende etter en "
+"omstart og gjelder alle nettverksgrensesnitt. Alle du ikke har invitert, "
+"blir fortsatt avvist."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12079,7 +12105,7 @@ msgstr "Disse valgene styrer hvordan lyd spilles av under tilkoblingen."
 msgid "These could not be put back: {items}"
 msgstr "Dette kunne ikke gjenopprettes: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Disse reglene gjelder til denne datamaskinen startes på nytt."
 

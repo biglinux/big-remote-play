@@ -9,7 +9,9 @@
 3. Quem já está em chamada aparece como ocupado. Se duas pessoas ligam uma para a
    outra ao mesmo tempo, fica uma só chamada.
 4. Uma queda mostra **Conexão perdida. Tentando de novo…** por até 30 s. O estado do
-   microfone é mantido na volta: quem estava silenciado continua silenciado.
+   microfone é mantido na volta: quem estava silenciado continua silenciado. Se o som
+   nunca chegou a ligar em 20 s, a pessoa aparece com **Sem conexão direta**, e o
+   programa continua tentando.
 5. **Sair da chamada** não toca no jogo nem na conversa.
 
 Até **quatro** pessoas por chamada: cada uma recebe som e imagem direto das outras,

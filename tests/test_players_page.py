@@ -12,6 +12,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from big_remote_play.host import firewall_check
+from big_remote_play.host.firewall_check import FirewallReport
 from big_remote_play.players.session import Players
 from big_remote_play.ui import players_page, players_present
 from big_remote_play.ui.players_page import PlayersPage
@@ -131,6 +133,21 @@ def test_an_answered_keyring_starts_players_by_itself(bench):
     wait_for(lambda: bench.page.my_id)
     wait_for(lambda: len(keyring.saved) == 2)
     assert len(set(keyring.saved)) == 1, "the key in use is the one that was saved"
+
+
+def test_a_closed_firewall_is_told_and_opened_only_when_asked(bench, monkeypatch):
+    asked: list[tuple[str, ...]] = []
+    monkeypatch.setattr(players_page, "_PORTS", range(65536))
+    monkeypatch.setattr(firewall_check, "check_ports", lambda ports: FirewallReport("ufw", True, {} if asked else {"local": tuple(f"{port}/{kind}" for port, kind in ports)}))
+    monkeypatch.setattr(firewall_check, "allow", lambda *arguments: (asked.append(arguments) or True, ""))
+    bench.turn_on()
+    bench.press("Allow in firewall")
+    (dialog,) = widgets(bench.window, Adw.AlertDialog)
+    port = str(bench.page._overview.port)
+    assert port in dialog.get_body() and not asked
+    bench.press("Allow")
+    wait_for(lambda: not bench.button("Allow in firewall"))
+    assert asked == [("--players", port)]
 
 
 def test_the_whole_invitation_fits_its_dialog(bench):

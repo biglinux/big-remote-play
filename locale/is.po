@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Icelandic\n"
@@ -713,7 +713,8 @@ msgstr ""
 "sér stillingar Sunshine og Moonlight."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -737,7 +738,8 @@ msgstr "Leyfa hæga HEVC-kóðun"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Hleypa Sunshine í gegnum eldvegginn?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Leyfa í eldvegg"
 
@@ -776,6 +778,10 @@ msgid ""
 msgstr ""
 "Leyfðu það einu sinni. Beðið er um lykilorðið þitt; eftir það virkar "
 "Tailscale án þess."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Hleypa leikmönnum í gegnum eldvegginn?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3857,7 +3863,7 @@ msgid "Excellent"
 msgstr "Framúrskarandi"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Framkvæmd mistókst eða var aflýst."
 
@@ -11031,6 +11037,24 @@ msgstr "Eldveggurinn hleypir öðrum tölvum inn"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Eldveggurinn leyfir nú gáttir Sunshine."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Eldveggur þessarar tölvu lokar á aðra leikmenn: boðin þín munu ekki virka."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Eldveggurinn mun leyfa innkomandi TCP {port}, þar sem leikmenn sem þú bauðst "
+"ná í þessa tölvu. Reglan helst venjulega eftir endurræsingu og gildir um öll "
+"netviðmót. Öllum sem þú hefur ekki boðið er áfram hafnað."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12025,7 +12049,7 @@ msgstr ""
 msgid "These could not be put back: {items}"
 msgstr "Ekki tókst að endurheimta þetta: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Þessar reglur gilda þar til þessi tölva er endurræst."
 

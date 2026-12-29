@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Simplified, China)\n"
@@ -687,7 +687,8 @@ msgstr ""
 "Moonlight 设置。"
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -709,7 +710,8 @@ msgstr "允许慢速 HEVC 编码"
 msgid "Allow Sunshine through the firewall?"
 msgstr "允许 Sunshine 通过防火墙？"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "在防火墙中允许"
 
@@ -740,6 +742,10 @@ msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
 msgstr "只需允许一次。系统会要求输入密码；之后 Tailscale 无需密码即可工作。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "允许玩家通过防火墙？"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3703,7 +3709,7 @@ msgid "Excellent"
 msgstr "极佳"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 863
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "执行失败或已取消。"
 
@@ -10555,6 +10561,22 @@ msgstr "防火墙允许其他电脑连接"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "防火墙现在允许 Sunshine 的端口。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr "这台电脑的防火墙阻止了其他玩家：你的邀请将无法使用。"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"防火墙将允许传入的 TCP {port}，你邀请的玩家通过它连接到这台电脑。该规则通常在"
+"重启后仍然保留，并适用于所有网络接口。未受你邀请的人仍会被拒绝。"
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -11470,7 +11492,7 @@ msgstr "这些选项控制本次连接期间声音的播放方式。"
 msgid "These could not be put back: {items}"
 msgstr "无法恢复以下项目：{items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "这些规则在这台电脑重启前一直有效。"
 

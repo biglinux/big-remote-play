@@ -35,7 +35,7 @@ janela só pode ser mostrada sozinha se usar X11 (Xwayland), como a maioria dos 
 página lista essas janelas e avisa quando não há nenhuma.
 
 Sem portal ScreenCast no Wayland não há o que mostrar, e a página diz para
-instalá-lo. No Flatpak, a captura do X11 não existe; a do Wayland usa o portal.
+instalá-lo. O Flatpak leva a captura do X11 junto; a do Wayland usa o portal.
 
 ## Qualidade
 

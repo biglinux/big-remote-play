@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Portuguese (Portugal)\n"
@@ -714,7 +714,8 @@ msgstr ""
 "as definições do Sunshine e do Moonlight."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -738,7 +739,8 @@ msgstr "Permitir Codificação HEVC Lenta"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Permitir o Sunshine na firewall?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Permitir na firewall"
 
@@ -777,6 +779,10 @@ msgid ""
 msgstr ""
 "Permita uma vez. A sua palavra-passe é pedida; depois o Tailscale funciona "
 "sem ela."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Permitir os jogadores na firewall?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3870,7 +3876,7 @@ msgid "Excellent"
 msgstr "Excelente"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "A execução falhou ou foi cancelada."
 
@@ -11078,6 +11084,26 @@ msgstr "A firewall deixa entrar outros computadores"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "A firewall permite agora as portas do Sunshine."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"A firewall deste computador bloqueia os outros jogadores: os seus convites "
+"não vão funcionar."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"A firewall vai permitir ligações de entrada TCP {port}, por onde os "
+"jogadores que convidou chegam a este computador. Normalmente, a regra mantém-"
+"se após um reinício e aplica-se a todas as interfaces de rede. Quem não "
+"convidou continua a ser recusado."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12094,7 +12120,7 @@ msgstr ""
 msgid "These could not be put back: {items}"
 msgstr "Não foi possível repor: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Estas regras duram até este computador ser reiniciado."
 

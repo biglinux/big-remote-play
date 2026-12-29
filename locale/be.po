@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Belarusian\n"
@@ -683,7 +683,8 @@ msgstr ""
 "Sunshine і Moonlight."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -705,7 +706,8 @@ msgstr "Дазволіць павольнае кадаванне HEVC"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Дазволіць Sunshine у брандмаўэры?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Дазволіць у брандмаўэры"
 
@@ -744,6 +746,10 @@ msgid ""
 msgstr ""
 "Дазвольце адзін раз. Будзе запытаны пароль; пасля гэтага Tailscale працуе "
 "без яго."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Дазволіць гульцоў у брандмаўэры?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3632,7 +3638,7 @@ msgstr "Прыклад: mydomain.dpdns.org"
 msgid "Excellent"
 msgstr "Выдатна"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Выкананне не ўдалося або было скасавана."
 
@@ -10584,6 +10590,26 @@ msgstr "Брандмаўэр прапускае іншыя камп’ютары
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Цяпер брандмаўэр дазваляе парты Sunshine."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Брандмаўэр гэтага камп’ютара блакуе іншых гульцоў: вашы запрашэнні не будуць "
+"працаваць."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Брандмаўэр дазволіць уваходныя злучэнні TCP {port}, праз якія запрошаныя "
+"вамі гульцы звязваюцца з гэтым камп’ютарам. Правіла звычайна захоўваецца "
+"пасля перазагрузкі і дзейнічае для ўсіх сеткавых інтэрфейсаў. Тым, каго вы "
+"не запрашалі, усё роўна будзе адмоўлена."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -11596,7 +11622,7 @@ msgstr "Гэтыя параметры вызначаюць, як прайгра�
 msgid "These could not be put back: {items}"
 msgstr "Не ўдалося аднавіць: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Гэтыя правілы дзейнічаюць да перазагрузкі камп’ютара."
 

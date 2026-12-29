@@ -16,9 +16,10 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from big_remote_play import paths
+from big_remote_play.host import firewall_check
 from big_remote_play.players import protocol, session
 from big_remote_play.players.calls import CallView
-from big_remote_play.players.link import PairRequest
+from big_remote_play.players.link import PORTS_TRIED, PairRequest
 from big_remote_play.players.session import Overview, Players, PlayerView, Profile
 from big_remote_play.players.store import ChatMessage, Group
 from big_remote_play.utils.audio import AudioManager
@@ -28,7 +29,7 @@ from big_remote_play.utils.secret_store import retry_keyring
 
 from . import players_dialogs as dialogs
 from .components import name_icon_button, preferences_dialog, show_split_content, weakly
-from .network_common import Worker
+from .network_common import Worker, confirm
 from .players_call import CallBar, CallPanel
 from .players_conversation import Conversation
 from .players_present import PresentDialog
@@ -49,6 +50,7 @@ DEFAULTS: dict[str, Any] = {
     "push_to_talk": False,
 }
 _CALL_NOTICE = "players-call"
+_PORTS = range(protocol.DEFAULT_PORT, protocol.DEFAULT_PORT + PORTS_TRIED)
 
 
 class PlayersPage(Adw.Bin, session.Window):
@@ -62,6 +64,9 @@ class PlayersPage(Adw.Bin, session.Window):
         self._open_page = open_page
         self._sending_microphone = sending_microphone
         self._worker = Worker()
+        self._firewall_worker = Worker()
+        self._firewall_seen: tuple[int, tuple[str, ...]] = (0, ())  # the port and addresses it was asked about
+        self._firewall_blocks = False
         self._overview = Overview()
         self._call = CallView()
         self._conversations: dict[str, Conversation] = {}
@@ -187,6 +192,7 @@ class PlayersPage(Adw.Bin, session.Window):
             return
         self._closed = True
         self._worker.close()
+        self._firewall_worker.close()
         if self._volume_timer:
             GLib.source_remove(self._volume_timer)
             self._volume_timer = 0
@@ -269,6 +275,7 @@ class PlayersPage(Adw.Bin, session.Window):
 
     def _main(self) -> Gtk.Widget:
         self._notice = Adw.Banner(use_markup=False)
+        self._notice.connect("button-clicked", weakly(self._ask_firewall))
         self._told = Adw.Banner(use_markup=False, button_label=_("Close"))
         self._told.connect("button-clicked", lambda banner: banner.set_revealed(False))
         self.panel = CallPanel(self)
@@ -383,6 +390,7 @@ class PlayersPage(Adw.Bin, session.Window):
             self._clear_conversations()
         else:
             self._show_list()
+            self._check_firewall()
             self._show_notice()
             self._show_head()
         for changed in self._listeners:
@@ -496,10 +504,46 @@ class PlayersPage(Adw.Bin, session.Window):
             text = _("Calls need programs that are not installed: {packages}. Messages work without them.").format(packages=", ".join(overview.missing))
         elif not overview.addresses:
             text = _("This computer is not on a network that others can reach. Messages are sent when it is.")
+        elif self._firewall_blocks:
+            text = _("The firewall of this computer blocks other players: your invitations will not work.")
         else:
             text = ""
         self._notice.set_title(text)
+        self._notice.set_button_label(_("Allow in firewall") if text and self._firewall_blocks and overview.addresses and not overview.missing else None)
         self._notice.set_revealed(bool(text))
+
+    def _check_firewall(self, *, again: bool = False) -> None:
+        now = (self._overview.port, self._overview.addresses)
+        if now == self._firewall_seen and not again:
+            return
+        self._firewall_seen = now
+
+        def show(report: firewall_check.FirewallReport | None) -> None:
+            self._firewall_blocks = report is not None and report.blocks
+            self._show_notice()
+
+        self._firewall_blocks = False
+        # Any other port was taken only for this time: a rule for it would help nobody.
+        if now[0] in _PORTS:
+            self._firewall_worker.submit(lambda: firewall_check.check_ports([(now[0], "tcp")]), show, failed=lambda _error: show(None), keep_previous=True)
+
+    def _ask_firewall(self) -> None:
+        port = self._overview.port
+        body = _(
+            "The firewall will allow incoming TCP {port}, where the players you invited reach this computer. The rule normally stays after a restart and applies to every network interface. Anyone you did not invite is still refused."
+        ).format(port=port)
+        confirm(self, _("Allow players through the firewall?"), body, _("Allow"), lambda: self._allow_in_firewall(port), destructive=False)
+
+    def _allow_in_firewall(self, port: int) -> None:
+        def done(result: tuple[bool, str]) -> None:
+            worked, said = result
+            if not worked:
+                self._tell(said.strip() or _("Execution failed or cancelled."))
+            elif "BRP_DATA UNTIL_RESTART=1" in said:
+                self._tell(_("These rules last until this computer restarts."))
+            self._check_firewall(again=True)
+
+        self._firewall_worker.submit(lambda: firewall_check.allow("--players", str(port)), done, failed=lambda error: self._tell(str(error)))
 
     def _forget(self, conversation: str) -> None:
         widget = self._conversations.pop(conversation, None)

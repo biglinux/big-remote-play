@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Hebrew\n"
@@ -703,7 +703,8 @@ msgstr ""
 "ושל Moonlight."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -725,7 +726,8 @@ msgstr "אפשר קידוד HEVC איטי"
 msgid "Allow Sunshine through the firewall?"
 msgstr "לאפשר ל־Sunshine לעבור דרך חומת האש?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "אישור בחומת האש"
 
@@ -761,6 +763,10 @@ msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
 msgstr "אשרו פעם אחת. הסיסמה שלכם תתבקש; אחר כך Tailscale עובד בלעדיה."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "לאפשר לשחקנים לעבור דרך חומת האש?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3748,7 +3754,7 @@ msgid "Excellent"
 msgstr "מצוינת"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 784
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "הביצוע נכשל או בוטל."
 
@@ -10754,6 +10760,23 @@ msgstr "חומת האש מאפשרת למחשבים אחרים להתחבר"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "חומת האש מאפשרת עכשיו את היציאות של Sunshine."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr "חומת האש של המחשב הזה חוסמת שחקנים אחרים: ההזמנות שלכם לא יעבדו."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"חומת האש תאפשר חיבורים נכנסים ב־TCP {port}, שדרכם השחקנים שהזמנתם מגיעים "
+"למחשב הזה. הכלל נשאר בדרך כלל גם אחרי הפעלה מחדש וחל על כל ממשקי הרשת. מי "
+"שלא הזמנתם עדיין יידחה."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -11710,7 +11733,7 @@ msgstr "האפשרויות האלה קובעות כיצד הצליל יושמע 
 msgid "These could not be put back: {items}"
 msgstr "לא ניתן היה לשחזר את הפריטים האלה: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "הכללים האלה בתוקף עד שהמחשב הזה יופעל מחדש."
 

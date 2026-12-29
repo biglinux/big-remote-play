@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Japanese\n"
@@ -713,7 +713,8 @@ msgstr ""
 "含まれます。"
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -737,7 +738,8 @@ msgstr "遅いHEVCエンコーディングを許可する"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Sunshine をファイアウォールで許可しますか？"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "ファイアウォールで許可"
 
@@ -776,6 +778,10 @@ msgid ""
 msgstr ""
 "一度だけ許可してください。パスワードを求められます。以降は Tailscale がパス"
 "ワードなしで動作します。"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "プレイヤーをファイアウォールで許可しますか？"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3874,7 +3880,7 @@ msgid "Excellent"
 msgstr "非常に良好"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "実行に失敗するか、キャンセルされました。"
 
@@ -11113,6 +11119,26 @@ msgstr "ファイアウォールはほかのコンピューターからの接続
 msgid "The firewall now allows Sunshine's ports."
 msgstr "ファイアウォールで Sunshine のポートが許可されました。"
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"このコンピューターのファイアウォールがほかのプレイヤーをブロックしています。"
+"招待は機能しません。"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"ファイアウォールは、招待したプレイヤーがこのコンピューターに接続するための受"
+"信方向の TCP {port} を許可します。通常、このルールは再起動後も残り、すべての"
+"ネットワークインターフェイスに適用されます。招待していない人は引き続き拒否さ"
+"れます。"
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12122,7 +12148,7 @@ msgstr "これらの選択肢で、この接続中の音声再生方法を制御
 msgid "These could not be put back: {items}"
 msgstr "元に戻せなかったもの：{items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "これらのルールは、このコンピューターを再起動するまで有効です。"
 

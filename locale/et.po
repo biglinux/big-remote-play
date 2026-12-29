@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Estonian\n"
@@ -713,7 +713,8 @@ msgstr ""
 "ja Moonlighti seadeid."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -736,7 +737,8 @@ msgstr "Luba aeglane HEVC kodeerimine"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Kas lubada Sunshine tulemüürist läbi?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Luba tulemüüris"
 
@@ -775,6 +777,10 @@ msgid ""
 msgstr ""
 "Luba see üks kord. Küsitakse sinu parooli; pärast töötab Tailscale ilma "
 "selleta."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Kas lubada mängijad tulemüürist läbi?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3832,7 +3838,7 @@ msgid "Excellent"
 msgstr "Suurepärane"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 784
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Täideviimine ebaõnnestus või tühistati."
 
@@ -10981,6 +10987,24 @@ msgstr "Tulemüür laseb teised arvutid sisse"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Tulemüür lubab nüüd Sunshine'i porte."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr "Selle arvuti tulemüür blokeerib teised mängijad: sinu kutsed ei tööta."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Tulemüür lubab sissetulevad ühendused pordil TCP {port}, mille kaudu sinu "
+"kutsutud mängijad selle arvutini jõuavad. Reegel jääb tavaliselt pärast "
+"taaskäivitust kehtima ja kehtib kõigil võrguliidestel. Kutsumata inimesed "
+"lükatakse endiselt tagasi."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -11971,7 +11995,7 @@ msgstr "Need valikud juhivad heli esitamist selle ühenduse ajal."
 msgid "These could not be put back: {items}"
 msgstr "Neid ei õnnestunud taastada: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Need reeglid kehtivad selle arvuti taaskäivitamiseni."
 

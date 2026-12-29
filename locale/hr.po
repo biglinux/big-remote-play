@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-29 02:35+0000\n"
+"POT-Creation-Date: 2026-12-29 02:51+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Croatian\n"
@@ -716,7 +716,8 @@ msgstr ""
 "Sunshinea i Moonlighta."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -739,7 +740,8 @@ msgstr "Dopusti sporo HEVC kodiranje"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Dopustiti Sunshine kroz vatrozid?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Dopusti u vatrozidu"
 
@@ -777,6 +779,10 @@ msgid ""
 "without it."
 msgstr ""
 "Dopustite jednom. Traži se vaša lozinka; nakon toga Tailscale radi bez nje."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Dopustiti igrače kroz vatrozid?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -3849,7 +3855,7 @@ msgid "Excellent"
 msgstr "Izvrsno"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Izvršenje je neuspjelo ili otkazano."
 
@@ -11064,6 +11070,25 @@ msgstr "Vatrozid propušta druga računala"
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Vatrozid sada dopušta Sunshineove priključke."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Vatrozid ovog računala blokira druge igrače: vaše pozivnice neće raditi."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Vatrozid će dopustiti dolazne veze na TCP {port}, preko kojih igrači koje "
+"ste pozvali dolaze do ovog računala. Pravilo obično ostaje nakon ponovnog "
+"pokretanja i vrijedi za sva mrežna sučelja. Svi koje niste pozvali i dalje "
+"se odbijaju."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid ""
@@ -12071,7 +12096,7 @@ msgstr "Ovim odabirima upravljate načinom reprodukcije zvuka tijekom ove veze."
 msgid "These could not be put back: {items}"
 msgstr "Nije bilo moguće vratiti: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Ova pravila vrijede do ponovnog pokretanja ovog računala."
 
