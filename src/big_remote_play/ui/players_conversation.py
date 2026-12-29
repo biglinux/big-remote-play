@@ -34,6 +34,7 @@ class _MessageRow(Gtk.ListBoxRow):
 
     def __init__(self, conversation: Conversation, message: ChatMessage, quoted: ChatMessage | None, author: bool) -> None:
         super().__init__(selectable=False, activatable=False)
+        self.add_css_class("brp-message")
         self.message = message
         self.shown_for = (author, conversation.can_write)
         mine = not message.author
