@@ -35,7 +35,7 @@ APPROVAL_TIMEOUT = 120.0
 DIAL_DELAYS = (2.0, 5.0, 15.0, 45.0, 120.0)
 MAX_PENDING_WRITE = 1024 * 1024
 MAX_STRANGERS = 16
-# A burst of WebRTC candidates is ordinary; a steady flood is not.
+# A burst of WebRTC candidates or late messages is ordinary; a steady flood is read no faster than this.
 RATE_PER_SECOND = 40
 RATE_BURST = 400
 
@@ -378,7 +378,7 @@ class Link:
                 connection.allowance = min(RATE_BURST, connection.allowance + (now - connection.heard) * RATE_PER_SECOND) - 1
                 connection.heard = now
                 if connection.allowance < 0:
-                    raise protocol.ProtocolError("too many messages")
+                    await asyncio.sleep(-connection.allowance / RATE_PER_SECOND)
                 if message is None or message["t"] == "pong":
                     continue
                 if message["t"] == "ping":

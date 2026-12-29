@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from big_remote_play.players import calls, protocol, session
+from big_remote_play.players import calls, protocol, session, store
 from players_lab import Device, FakeMedia, befriend, invitation, until
 
 
@@ -160,6 +160,22 @@ def test_messages_wait_for_a_device_that_is_away(pair):
     bia.start()
     until(lambda: len(bia.texts(ana.id)) == 3 and all(message.state == "delivered" for message in ana.messages(bia.id)), 15)
     assert bia.texts(ana.id) == ["message 0", "message 1", "message 2"]
+
+
+def test_a_long_absence_loses_and_reorders_nothing(pair):
+    ana, bia = pair
+    bia.stop()
+    until(lambda: not ana.online(bia))
+    said = [f"message {number}" for number in range(store.MAX_QUEUED - 1)]
+    for text in said:
+        ana.players.write(bia.id, text)
+    until(lambda: ana.messages(bia.id)[-1].text == said[-1], 30)
+    bia.start()
+    until(lambda: ana.online(bia), 15)
+    ana.players.write(bia.id, "and one more")
+    until(lambda: len(bia.arrived) > len(said), 30)
+    assert [message.text for message in bia.arrived] == [*said, "and one more"]
+    until(lambda: {message.state for message in ana.messages(bia.id)} == {"delivered"})
 
 
 # Groups

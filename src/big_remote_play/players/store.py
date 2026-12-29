@@ -127,6 +127,7 @@ class Store:
                     self._forget_group(group.id)
             self._forget_conversation(device)
             self._db.execute("DELETE FROM outbox WHERE device=?", (device,))
+        self._empty_log()
 
     # Groups
 
@@ -146,6 +147,7 @@ class Store:
     def remove_group(self, group: str) -> None:
         with self._together():
             self._forget_group(group)
+        self._empty_log()
 
     def _forget_group(self, group: str) -> None:
         self._db.execute("DELETE FROM groups WHERE id=?", (group,))
@@ -199,8 +201,8 @@ class Store:
 
     # Delivery
 
-    def queued(self, device: str) -> list[ChatMessage]:
-        rows = self._db.execute("SELECT m.* FROM messages m JOIN outbox o ON o.seq=m.seq WHERE o.device=? ORDER BY m.seq", (device,))
+    def queued(self, device: str, after: int, limit: int) -> list[ChatMessage]:
+        rows = self._db.execute("SELECT m.* FROM messages m JOIN outbox o ON o.seq=m.seq WHERE o.device=? AND o.seq>? ORDER BY o.seq LIMIT ?", (device, after, limit))
         return [ChatMessage(*row) for row in rows]
 
     def queue_full(self, device: str) -> bool:
@@ -227,6 +229,10 @@ class Store:
 
     def clear(self, conversation: str) -> None:
         self._db.execute("DELETE FROM messages WHERE conversation=?", (conversation,))
+        self._empty_log()
+
+    def _empty_log(self) -> None:
+        """What was deleted would stay readable in the write-ahead log until SQLite reuses it."""
         self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def expire(self, before: int) -> int:

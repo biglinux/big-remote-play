@@ -18,7 +18,7 @@ from big_remote_play.players import protocol, store
 from big_remote_play.players.store import ChatMessage, Group, Player, Store
 
 CLOCK_TOLERANCE_MS = 2 * 60 * 1000
-MAX_PER_MINUTE = 120
+BATCH = 50  # of what waited for a device, sent at once; the next follows when it confirmed the last
 
 Message = dict[str, Any]
 
@@ -56,7 +56,7 @@ class Chat:
         self._changed = changed
         self._arrived = arrived
         self._clock = clock
-        self._recent: dict[str, list[int]] = {}
+        self._backlog: dict[str, ChatMessage] = {}  # device -> the message whose confirmation brings the next batch
         self._invitations: set[tuple[str, str]] = set()  # (group, device) asked since this program started
 
     @property
@@ -89,7 +89,7 @@ class Chat:
         if message is None:
             return None
         for device in recipients:
-            self._deliver(device, message)
+            self._deliver_in_turn(device, message)
         self._changed(conversation)
         return self._store.message(message.seq)
 
@@ -104,6 +104,11 @@ class Chat:
         for device in recipients:
             self._deliver(device, replace(message, state=store.WAITING))
         self._changed(message.conversation)
+
+    def _deliver_in_turn(self, device: str, message: ChatMessage) -> None:
+        """Send a new message now, or with what still waits before it."""
+        if device not in self._backlog:
+            self._deliver(device, message)
 
     def _deliver(self, device: str, message: ChatMessage) -> None:
         in_group = message.conversation != device
@@ -127,9 +132,18 @@ class Chat:
                 self._post.send(device, {"t": "group.invite", "id": group.id, "name": group.name})
             elif group.owner == device and group.state == "joining":
                 self._post.send(device, {"t": "group.join", "id": group.id})
-        for message in self._store.queued(device):
+        self._deliver_queued(device, 0)
+
+    def _deliver_queued(self, device: str, after: int) -> None:
+        batch = self._store.queued(device, after, BATCH)
+        if len(batch) == BATCH:
+            self._backlog[device] = batch[-1]
+        else:
+            self._backlog.pop(device, None)
+        for message in batch:
             self._deliver(device, message)
-            self._changed(message.conversation)
+        for conversation in {message.conversation for message in batch}:
+            self._changed(conversation)
 
     # Receiving
 
@@ -140,9 +154,11 @@ class Chat:
         elif kind == "msg.ok":
             for item in message["ids"]:
                 self._settled(device, item, store.DELIVERED)
+                self._go_on(device, item)
         elif kind == "msg.no":
             for conversation in self._settled(device, message["id"], store.FAILED):
                 self._ended(device, conversation)
+            self._go_on(device, message["id"])
         elif kind == "group.invite":
             self._invited(device, message)
         elif kind == "group":
@@ -177,12 +193,10 @@ class Chat:
             self._changed(message.conversation)
         return conversations
 
-    def _too_fast(self, device: str) -> bool:
-        now = self._clock()
-        recent = [at for at in self._recent.get(device, []) if now - at < 60_000]
-        recent.append(now)
-        self._recent[device] = recent[-MAX_PER_MINUTE - 1 :]
-        return len(recent) > MAX_PER_MINUTE
+    def _go_on(self, device: str, answered: str) -> None:
+        last = self._backlog.get(device)
+        if last is not None and last.id == answered:
+            self._deliver_queued(device, last.seq)
 
     def _message(self, device: str, message: Message) -> None:
         player = self._store.player(device)
@@ -202,8 +216,6 @@ class Chat:
         if author == self.my_id:
             self._post.send(device, {"t": "msg.ok", "ids": [message["id"]]})
             return
-        if self._too_fast(device):
-            return  # not acknowledged: it comes again later
         now = self._clock()
         at = message["at"] if message["at"] <= now + CLOCK_TOLERANCE_MS else now
         others = [member["id"] for member in group.members if member["id"] not in (self.my_id, author)] if group is not None and group.owner == self.my_id else []
@@ -213,7 +225,7 @@ class Chat:
         if stored is None:
             return
         for other in others:
-            self._deliver(other, stored)
+            self._deliver_in_turn(other, stored)
         self._changed(conversation)
         self._arrived(stored)
 

@@ -75,8 +75,8 @@ tempo.
 - O menor identificador disca primeiro. Se os dois discarem juntos, fica uma conexão.
 - Novas tentativas em 2, 5, 15, 45 e 120 s. Sinal de vida a cada 20 s; 50 s sem
   resposta encerram a conexão.
-- Limite de 40 mensagens por segundo com folga de 400, e 120 mensagens de conversa
-  por minuto e por pessoa.
+- Folga de 400 mensagens; depois disso a leitura desce a 40 por segundo, sem perder nem
+  derrubar nada. O que esperou por um aparelho ausente vai em lotes de 50, em ordem.
 - Anúncio na rede local (`_brp-players._tcp`), que a pessoa pode desligar: leva um
   pedaço do identificador, nunca o nome. Quando o anúncio não atravessa a rede, o
   convite leva os endereços.
