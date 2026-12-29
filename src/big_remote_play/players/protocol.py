@@ -9,7 +9,6 @@ JSON object behind a four-byte length, inside TLS.
 from __future__ import annotations
 
 import base64
-import binascii
 import hashlib
 import ipaddress
 import json
@@ -191,7 +190,7 @@ def certificate_bytes(text: str) -> bytes:
     try:
         certificate = base64.b64decode(text, validate=True)
         ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=certificate)
-    except (binascii.Error, ValueError, ssl.SSLError) as error:
+    except (ValueError, ssl.SSLError) as error:
         raise ProtocolError("certificate") from error
     return certificate
 
@@ -275,7 +274,7 @@ class Invite:
             raise ProtocolError("invitation alphabet")
         try:
             data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode("utf-8"))
-        except (binascii.Error, ValueError, RecursionError) as error:
+        except (ValueError, RecursionError) as error:
             raise ProtocolError("invitation is damaged") from error
         if not isinstance(data, dict) or not _number(data.get("v")):
             raise ProtocolError("invitation is damaged")
