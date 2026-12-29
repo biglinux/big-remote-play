@@ -235,9 +235,13 @@ class Conversation(Gtk.Box):
         adjustment = self._scroll.get_vadjustment()
         added, self._height = adjustment.get_upper() - self._height, adjustment.get_upper()
         if self._stick:
-            adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
+            value = adjustment.get_upper() - adjustment.get_page_size()
         elif added > 0 and adjustment.get_value() < 24:
-            adjustment.set_value(adjustment.get_value() + added)
+            value = adjustment.get_value() + added
+        else:
+            return
+        # The view is being laid out here, and GTK would drop the layout a new value asks for.
+        GLib.idle_add(adjustment.set_value, value, priority=GLib.PRIORITY_HIGH_IDLE)
 
     # Writing
 

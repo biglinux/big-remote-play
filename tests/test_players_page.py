@@ -166,6 +166,27 @@ def test_an_account_without_a_full_name_is_called_by_its_login(bench, monkeypatc
     assert bench.page._profile().name == GLib.get_user_name()
 
 
+def test_the_newest_message_stays_in_view_when_the_conversation_shrinks(bench):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    bench.page.open_conversation(ana.id)
+    view = bench.page._conversations[ana.id]
+    for number in range(12):
+        ana.players.write(bench.page.my_id, f"message {number}")
+    rows = lambda: [row for row in widgets(view, Gtk.ListBoxRow) if row.get_mapped()]
+    wait_for(lambda: len(rows()) == 12)
+
+    def newest_is_in_view():
+        _found, bounds = rows()[-1].compute_bounds(view._scroll)
+        return 0 < bounds.get_y() + bounds.get_height() <= view._scroll.get_height() + 1
+
+    wait_for(newest_is_in_view)
+    tall = view._scroll.get_height()
+    view.append(Gtk.Box(height_request=tall // 2))
+    wait_for(lambda: view._scroll.get_height() < tall)
+    wait_for(newest_is_in_view)
+
+
 def test_a_message_is_shown_as_it_was_written_and_answered(bench):
     bench.turn_on()
     ana = bench.friend("Ana")
