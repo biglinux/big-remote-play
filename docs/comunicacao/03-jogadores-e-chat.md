@@ -38,7 +38,8 @@ só para quem mantém o grupo quer dizer que todos a receberam.
 Até 16 pessoas. Quem cria convida; cada um aceita entrar. O convite espera quem está
 ausente, também depois de reiniciar, e quem saiu pode ser convidado de novo. Quem recusa
 enquanto o dono do grupo está ausente não é chamado outra vez por aquele convite: a recusa
-fica guardada até o aparelho dele confirmar que a recebeu. Um convite feito depois aparece.
+fica guardada até o aparelho dele confirmar que a recebeu. Um convite feito depois dessa
+confirmação aparece.
 Bloquear alguém encerra o que depende dessa pessoa: ela sai dos grupos deste aparelho,
 com convite pendente ou não, e nada é escrito nos grupos que ela mantém.
 Numa conversa de grupo os membros não ficam conhecidos entre si para conversas
