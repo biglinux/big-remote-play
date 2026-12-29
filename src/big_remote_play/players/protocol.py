@@ -76,8 +76,9 @@ def _list(item: Callable[[object], bool], limit: int) -> Callable[[object], bool
     return lambda value: isinstance(value, list) and len(value) <= limit and all(item(entry) for entry in value)
 
 
-def _object(value: object) -> bool:
-    return isinstance(value, dict)
+def _signal(value: object) -> bool:
+    """Addresses come only as ``ice`` signals, where each is checked, never inside a description."""
+    return isinstance(value, dict) and "candidate:" not in str(value.get("sdp", ""))
 
 
 def _conversation(value: object) -> bool:
@@ -125,7 +126,7 @@ MESSAGES: Mapping[str, tuple[Mapping[str, Callable[[Any], bool]], Mapping[str, C
     "call.self": ({**_CALL, "muted": _flag, "camera": _flag}, {}),
     "call.stage": ({**_CALL, "on": _flag}, {}),
     "call.roster": ({**_CALL, "rev": _number, "members": _list(_member, MAX_MEMBERS)}, {"presenter": _device_id}),
-    "call.signal": ({**_CALL, "peer": _device_id, "kind": _word, "gen": _number, "body": _object}, {}),
+    "call.signal": ({**_CALL, "peer": _device_id, "kind": _word, "gen": _number, "body": _signal}, {}),
     "call.end": ({**_CALL, "reason": _word}, {}),
 }
 

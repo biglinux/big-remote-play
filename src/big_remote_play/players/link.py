@@ -34,7 +34,7 @@ DUPLICATE_PROBE = 4.0
 APPROVAL_TIMEOUT = 120.0
 DIAL_DELAYS = (2.0, 5.0, 15.0, 45.0, 120.0)
 MAX_PENDING_WRITE = 1024 * 1024
-MAX_STRANGERS = 4
+MAX_STRANGERS = 16
 # A burst of WebRTC candidates is ordinary; a steady flood is not.
 RATE_PER_SECOND = 40
 RATE_BURST = 400
@@ -309,7 +309,7 @@ class Link:
 
     async def _answer(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         host = _host_of(writer)
-        if not self._allowed(host) or self._strangers >= MAX_STRANGERS * 4:
+        if not self._allowed(host) or self._strangers >= MAX_STRANGERS:
             writer.transport.abort()
             return
         self._strangers += 1

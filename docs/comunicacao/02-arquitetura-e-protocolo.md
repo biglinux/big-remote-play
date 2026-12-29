@@ -58,7 +58,8 @@ convida, nome, endereços e validade.
 4. Só então cada lado guarda o certificado do outro.
 
 Conhecer um endereço não basta para chamar alguém: quem não foi aceito só consegue
-apresentar um convite, com no máximo quatro tentativas abertas.
+apresentar um convite, com no máximo 16 conexões ainda não identificadas ao mesmo
+tempo.
 
 ## Conexão
 
@@ -116,11 +117,21 @@ Os campos e limites de cada tipo são a tabela `MESSAGES` de `players/protocol.p
 
 Dois Android coordenam entre si do mesmo jeito, sem computador.
 
+### Em quem se confia
+
+Cada conexão é cifrada e autenticada entre os dois aparelhos que ela liga. Uma
+conversa individual e a chamada que nasce dela passam só pelos dois. Num grupo, o
+aparelho que o mantém **lê as mensagens que repassa** e informa quem está presente. Ele
+também entrega os sinais que ligam o som e a imagem entre os outros, e um programa
+adulterado ali poderia se colocar no meio. Vale o mesmo para quem coordena uma chamada
+que recebeu mais gente. Entre num grupo só se confia em quem o criou.
+
 ## Mídia
 
 - Três faixas fixas por conexão: voz (Opus, 111), câmera (VP8, 96) e tela (VP8, 98).
   Ligar ou desligar uma faixa é enviar ou não, sem renegociar.
 - O lado de maior `rank` faz a oferta (Linux 20, Android 10; empate, o menor
   identificador). Conexão que falha é refeita com `gen` maior depois de 2 s.
-- Só candidatos UDP do próprio aparelho, em endereço privado.
+- Só candidatos UDP do próprio aparelho, em endereço privado. Eles vêm em sinais
+  `ice`; uma descrição com candidatos dentro é recusada.
 - O remetente codifica uma vez para todos.

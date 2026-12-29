@@ -157,7 +157,7 @@ Both devices must be on the same local network, or on the same private network (
 
 ### Write
 
-Choose the person and write. *Waiting to be sent* means the message stays here until the other device is reachable; *Delivered* means the other device has it, not that it was read. **New group** in the menu makes a group; its messages and calls work while the computer that made it is reachable.
+Choose the person and write. *Waiting to be sent* means the message stays here until the other device is reachable; *Delivered* means the other device has it, not that it was read. **New group** in the menu makes a group; its messages and calls work while the device that made it is reachable. That device passes on the group's messages and can read them, so join groups only of people you trust.
 
 While a game is shared or played here, messages arrive in silence. **Players settings** has this choice (**Do not disturb during the game**), whether notifications show the text, and how long messages are kept.
 
