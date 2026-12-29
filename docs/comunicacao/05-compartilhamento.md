@@ -30,6 +30,10 @@ Fechar a janela, remover o monitor ou revogar a permissão encerra a imagem; ela
 passa a mostrar outra coisa e não volta sozinha. No Android, cada vez pede uma nova
 permissão.
 
+O portal do wlmaker (`xdg-desktop-portal-wlr`) só oferece monitor. Nesse ambiente, uma
+janela só pode ser mostrada sozinha se usar X11 (Xwayland), como a maioria dos jogos; a
+página lista essas janelas e avisa quando não há nenhuma.
+
 Sem portal ScreenCast no Wayland não há o que mostrar, e a página diz para
 instalá-lo. No Flatpak, a captura do X11 não existe; a do Wayland usa o portal.
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 import pytest
-from gi.repository import Gio, GLib
+from gi.repository import Gio, GLib, GObject
 
 from big_remote_play.players import capture
 from test_sunshine_settings_page import wait_for
@@ -138,6 +138,18 @@ def test_a_window_that_left_ends_its_picture(monkeypatch, what):
     wait_for(lambda: ended)
     assert held.released
     assert not picture.possible
+
+
+def test_a_window_is_held_until_its_source_is_gone(monkeypatch):
+    held = Held()
+    monkeypatch.setattr(capture.x11_windows, "keep_offscreen", lambda *_: held)
+    monkeypatch.setattr("big_remote_play.players.media.make_element", lambda *_, **__: GObject.Object())
+    picture = capture.X11WindowPicture(7, ended=lambda: None)
+    source = picture.make()
+    picture.close()
+    assert not held.released, "the source still reads the window"
+    source.clear()
+    wait_for(lambda: held.released)
 
 
 def test_a_window_the_server_cannot_keep_apart_is_not_shown(monkeypatch):

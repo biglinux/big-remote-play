@@ -130,6 +130,7 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 - **Nobody hears you**: check **Mute**, then **Sound of the call → Microphone**. With **Push to talk** on, the microphone is open only while you hold the button.
 - **Your friend hears you twice**: turn off **Microphone** in **Share → Preferences → Sound** during the call.
 - **No window or screen can be chosen**: on Wayland the desktop needs its own `xdg-desktop-portal` with ScreenCast. In the Flatpak, windows can be shown on Wayland only.
+- **A window is not in the list**: some Wayland desktops, Window Maker for Wayland among them, let programs show whole screens but not one window. Then only windows that use X11 are listed, which includes most games. To show another program alone, start it under X11 when it allows that.
 - **On Android, calls do not arrive with the app closed**: turn on **Stay reachable behind other apps** in **Players settings**. Android can still delay them while the phone rests.
 
 ## Several people cannot play at the same time

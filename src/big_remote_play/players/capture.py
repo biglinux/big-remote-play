@@ -152,17 +152,22 @@ class X11WindowPicture:
 
     The X server keeps its contents apart for as long as this is held. Without
     that, a covered window would show what covers it, so there is no picture.
+    It is held until the source that reads it is gone, which is after ``close``:
+    the last pictures would show what covers it, and an error of the X server
+    about a window that closed would end this program.
     """
 
     def __init__(self, xid: int, *, ended: Callable[[], object]) -> None:
         self._xid = xid
         self._ended = ended
         self._held = x11_windows.keep_offscreen(None, xid)
-        self._timer = GLib.timeout_add(500, self._look) if self._held is not None else 0
+        self._closed = self._held is None
+        self._read = False  # a source reads the window
+        self._timer = 0 if self._closed else GLib.timeout_add(500, self._look)
 
     @property
     def possible(self) -> bool:
-        return self._held is not None
+        return not self._closed
 
     def _look(self) -> bool:
         if self._held is not None and self._held.alive() and self._held.managed():
@@ -175,12 +180,31 @@ class X11WindowPicture:
     def make(self) -> list[Any]:
         from big_remote_play.players.media import make_element
 
-        return [make_element("ximagesrc", xid=self._xid, use_damage=False, show_pointer=True, do_timestamp=True)]
+        source = make_element("ximagesrc", xid=self._xid, use_damage=False, show_pointer=True, do_timestamp=True)
+        source.weak_ref(self._source_ends)
+        self._read = True
+        if self._closed:
+            raise RuntimeError("the window was given up before its capture started")
+        return [source]
+
+    def _source_ends(self) -> None:
+        GLib.idle_add(self._source_gone)  # on whichever thread dropped it last
+
+    def _source_gone(self) -> bool:
+        self._read = False
+        if self._closed:
+            self._release()
+        return GLib.SOURCE_REMOVE
 
     def close(self) -> None:
+        self._closed = True
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0
+        if not self._read:
+            self._release()
+
+    def _release(self) -> None:
         if self._held is not None:
             self._held.release()
             self._held = None
