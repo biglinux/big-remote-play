@@ -446,6 +446,18 @@ def test_a_newer_program_is_told_the_versions_differ(lab):
     assert json.loads(answer[4:]) == {"t": "pair.no", "reason": "version"}
 
 
+def test_deleted_messages_leave_the_disk(tmp_path):
+    kept = store.Store(tmp_path / "players.db")
+    try:
+        for erase in (lambda: kept.clear("bia"), lambda: kept.expire(2)):
+            kept.add_message(store.ChatMessage(0, "bia", "0" * 32, "", "", "meet at the old bridge", 1, 1, "", store.WAITING), [])
+            assert any(b"old bridge" in file.read_bytes() for file in tmp_path.iterdir())
+            erase()
+            assert not any(b"old bridge" in file.read_bytes() for file in tmp_path.iterdir())
+    finally:
+        kept.close()
+
+
 def test_addresses_of_containers_and_public_networks_are_left_out():
     def interface(name, *addresses, flags=("UP",)):
         return {"ifname": name, "flags": list(flags), "addr_info": [{"local": address, "scope": "global"} for address in addresses]}

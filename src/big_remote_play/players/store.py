@@ -237,7 +237,10 @@ class Store:
 
     def expire(self, before: int) -> int:
         """Delete messages stored before ``before`` (milliseconds)."""
-        return self._db.execute("DELETE FROM messages WHERE stored<?", (before,)).rowcount
+        gone = self._db.execute("DELETE FROM messages WHERE stored<?", (before,)).rowcount
+        if gone:
+            self._empty_log()
+        return gone
 
     def quiet(self) -> set[str]:
         return {row[0] for row in self._db.execute("SELECT conversation FROM quiet")}
