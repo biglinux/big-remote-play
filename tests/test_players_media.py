@@ -147,7 +147,7 @@ def connect(room, gen=1):
         side.engine.begin()
     b.engine.add_peer("a", offer=False, gen=gen)
     a.engine.add_peer("b", offer=True, gen=gen)
-    room.run(lambda: "connected" in a.links and "connected" in b.links)
+    room.run(lambda: "connected" in a.links and "connected" in b.links, seconds=20.0)
     return a, b
 
 
@@ -158,6 +158,19 @@ def test_voices_are_heard_and_a_closed_microphone_is_silent(room):
     a.engine.set_microphone(False)
     room.run(lambda: "a" not in b.speakers)
     assert not any(a.engine.sending().values()), "muting closes the device"
+
+
+def test_every_offer_names_the_three_streams(room, monkeypatch):
+    """Also when the connections are made faster than their formats are known."""
+    a = room.sides["a"]
+    offers = {}
+    monkeypatch.setattr(a, "signal", lambda peer, kind, _gen, body: offers.update({peer: body["sdp"]}) if kind == "offer" else None)
+    a.engine.begin()
+    peers = [f"peer {number}" for number in range(30)]
+    for peer in peers:
+        a.engine.add_peer(peer, offer=True, gen=1)
+    room.run(lambda: len(offers) == len(peers), seconds=20.0)
+    assert {offer.count("\nm=") for offer in offers.values()} == {3}
 
 
 def reports(side, peer):

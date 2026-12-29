@@ -186,6 +186,9 @@ class _Peer:
     handlers: list[int] = field(default_factory=list)
     speech: Speech = field(default_factory=Speech)
     mixer_pad: Gst.Pad | None = None
+    ready: bool = False  # the formats of its three streams are known: before that an offer names none
+    offers: bool = False
+    early_offer: dict[str, Any] | None = None
     remote_set: bool = False
     early_candidates: list[tuple[int, str]] = field(default_factory=list)
     connected: bool = False
@@ -349,9 +352,10 @@ class MediaEngine:
                 pad.get_property("transceiver").set_property("do-nack", True)
                 source.get_static_pad("src").add_probe(Gst.PadProbeType.EVENT_UPSTREAM, self._on_upstream, kind)
             inputs[kind] = source
-        known = _Peer(peer, gen, holder, webrtc, inputs)
+        known = _Peer(peer, gen, holder, webrtc, inputs, offers=offer)
         webrtc.get_by_name("rtpbin").connect("new-jitterbuffer", self._on_jitterbuffer)
         known.handlers = [
+            webrtc.connect("on-negotiation-needed", self._on_ready, known),
             webrtc.connect("on-ice-candidate", self._on_candidate, known),
             webrtc.connect("notify::connection-state", self._on_connection, known),
             webrtc.connect("pad-added", self._on_pad, known),
@@ -360,8 +364,6 @@ class MediaEngine:
             self._peers[peer] = known
         self._call.add(holder)
         holder.sync_state_with_parent()
-        if offer:
-            webrtc.emit("create-offer", None, Gst.Promise.new_with_change_func(self._described, known, "offer"))
 
     def remove_peer(self, peer: str) -> None:
         with self._lock:
@@ -395,6 +397,18 @@ class MediaEngine:
     def _later(self, known: _Peer, function: Callable[..., None], *arguments: Any) -> None:
         self._post(lambda: None if known.gone else function(*arguments))
 
+    def _on_ready(self, _webrtc: Gst.Element, known: _Peer) -> None:
+        self._later(known, self._negotiate, known)
+
+    def _negotiate(self, known: _Peer) -> None:
+        if known.ready:
+            return
+        known.ready = True
+        if known.offers:
+            known.webrtc.emit("create-offer", None, Gst.Promise.new_with_change_func(self._described, known, "offer"))
+        elif known.early_offer is not None:
+            self.signal(known.id, "offer", known.gen, known.early_offer)
+
     def _described(self, promise: Gst.Promise, known: _Peer, kind: str) -> None:
         # The description belongs to the reply: it has to outlive its use.
         reply = promise.get_reply()
@@ -421,6 +435,8 @@ class MediaEngine:
                     known.webrtc.emit("add-ice-candidate", line, candidate)
                 elif len(known.early_candidates) < 200:
                     known.early_candidates.append((line, candidate))
+        elif kind == "offer" and not known.ready:
+            known.early_offer = body
         elif kind in ("offer", "answer") and isinstance(body.get("sdp"), str) and not known.remote_set:
             result, message = GstSdp.SDPMessage.new_from_text(body["sdp"])
             if result != GstSdp.SDPResult.OK or message.medias_len() != len(KINDS):
