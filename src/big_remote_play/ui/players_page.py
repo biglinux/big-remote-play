@@ -491,7 +491,7 @@ class PlayersPage(Adw.Bin, session.Window):
                 row = self._rows[conversation] = _ConversationRow(conversation)
                 self._list.insert(row, index)
             elif row.get_index() != index:
-                focused = row.has_focus()
+                focused = row.is_focus()  # has_focus() is false while another window is in front
                 self._list.remove(row)
                 self._list.insert(row, index)
                 if focused:

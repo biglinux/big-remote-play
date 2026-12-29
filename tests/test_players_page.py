@@ -21,6 +21,7 @@ from big_remote_play.ui.players_page import PlayersPage
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
 from players_lab import Device, FakeMedia
+from test_performance_monitor import wait
 from test_sunshine_settings_page import wait_for, widgets
 
 
@@ -196,6 +197,23 @@ def test_only_what_arrives_in_the_open_conversation_is_announced(bench, monkeypa
     ana.players.write(bench.page.my_id, "after")
     wait_for(lambda: said)
     assert said == ["Ana: after"]
+
+
+def test_a_moved_conversation_keeps_the_focus(bench):
+    bench.turn_on()
+    bench.friend("Ana")
+    bia = bench.friend("Bia")
+    page = bench.page
+    row = page._rows[bia.id]
+    assert row.get_index() == 1 and row.grab_focus()
+    other = Gtk.Window()
+    other.present()
+    wait_for(lambda: not bench.window.is_active())
+    bia.players.write(page.my_id, "Hello")
+    wait_for(lambda: row.get_index() == 0)
+    # GTK gives the focus of a row that left to another widget only on a later turn of the loop.
+    assert not wait(lambda: bench.window.get_focus() is not row, timeout=0.3)
+    other.destroy()
 
 
 def test_a_game_is_not_interrupted_and_a_notice_hides_the_text(bench, monkeypatch):
