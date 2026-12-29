@@ -73,7 +73,10 @@ def portal(monkeypatch):
         pytest.skip("Requires a session bus")
     monkeypatch.setattr(capture, "_BUS", _NAME)
     portal = Portal()
+    # The program's own Gtk.Application keeps this shared connection open; without it, what was just sent is lost.
+    shared = Gio.bus_get_sync(Gio.BusType.SESSION)
     yield portal
+    del shared
     portal.bus.close_sync()
 
 
@@ -102,8 +105,10 @@ def test_a_closed_dialog_shows_nothing(portal):
 
 def test_a_screen_given_for_a_window_is_refused(portal):
     portal.gives = capture.MONITOR
-    assert choose(capture.WINDOW)[1] == ["unavailable"]
+    picture, told = choose(capture.WINDOW)
+    assert told == ["unavailable"]
     wait_for(lambda: portal.closed)
+    assert picture._fd == -1
 
 
 def test_giving_up_ends_the_permission(portal):
