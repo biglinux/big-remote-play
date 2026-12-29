@@ -262,6 +262,7 @@ The Python wheel alone is not a complete desktop installation: icons, styles, tr
 | **Required** | `python` ≥ 3.11, `gtk4` ≥ 4.17, `libadwaita` ≥ 1.7, `glib2`, `gdk-pixbuf2`, `pango`, `python-gobject`, `python-cairo`, `bash`, `libsecret`, `avahi`, `curl`, `iproute2`, `iputils`, `jq`, `polkit`, `procps-ng`, `systemd`, `util-linux`, `hicolor-icon-theme` |
 | **Share** | `sunshine`; for the Game Library, the launchers whose games you offer: `steam`, `lutris`, Heroic Games Launcher (native or Flatpak); `miniupnpc` to open the game ports on the router (play over the internet without a VPN) |
 | **Connect** | `moonlight-qt` (or the Moonlight Flatpak with `flatpak`) |
+| **Players** | `openssl`; for calls `gst-plugins-base`, `gst-plugins-good`, `gst-plugins-bad`, `gst-plugin-gtk4` and `libnice`, installed with the package; on Wayland an `xdg-desktop-portal` with ScreenCast to show a window or screen |
 | **Game Window** | Sunshine ≥ 2026.516; KDE Plasma (`kwin`, `xdg-desktop-portal-kde`) on Wayland, Big WindowMaker (X11 or Wayland) or another X11 desktop; `kwin` (private screen); `gst-plugin-pipewire`, `gst-plugins-base`, `gst-plugins-bad-libs`, `gst-plugins-good` |
 | **Touch controls** | `big-keyboard` ≥ 0.1.0-2 (remote touch; ≥ 0.2.4 for the phone's touchpad-style mouse on Big WindowMaker with the keyboard and controller hidden) and Sunshine ≥ 2026.914 on the game PC (pre-releases from 2026.1113 on place the touch right with black bars); the Big Remote Play Controller app on the phone ([install](#your-phone-as-a-controller-multi-touch)) |
 | **Connect your devices** | one of `tailscale` or `zerotier-one`; to host your own Headscale server on this computer, `headscale` and `caddy` (`miniupnpc` reads the router's public address) |
@@ -283,6 +284,16 @@ On X11 and Big WindowMaker the mirror reads the game window directly (`ximagesrc
 
 Games are listed by name from their process tree — Steam, Proton, Wine, Lutris, Heroic, Gamescope and native games — and the private screen runs at 240 Hz so the game picture is not held back. Design, safety rules, measurements and limits: [Game Window](docs/game-window.md).
 
+## Players: talk while you play
+
+Open **Players** to write, call and show a window or a screen to the people you play with, with or without a game running. It works between two Linux computers, a computer and an Android phone, and two phones with the [Big Remote Play Controller](#your-phone-as-a-controller-multi-touch) app.
+
+1. Choose **Turn on**, then **Invite someone**. Send the invitation or let their phone read its QR code.
+2. The other person opens **Players → Use an invitation**. Both screens show the same six digits; accept when they match.
+3. Write, choose **Call**, and in the call **Show my screen**. Up to four people fit in one call.
+
+There is no server and no account: the devices talk to each other over your local network or your private network (Tailscale, Headscale or ZeroTier), encrypted. A conversation gives nobody control of your computer. What leaves your screen is only the window you chose, until you choose **Stop presenting**. How to use it, step by step: [user guide](docs/user-guide.md#talk-with-the-people-you-play-with). How it works and what was tested: [docs/comunicacao](docs/comunicacao/00-plano.md) (Portuguese).
+
 ## Technologies
 
 | Area | What Big Remote Play uses |
@@ -292,6 +303,7 @@ Games are listed by name from their process tree — Steam, Proton, Wine, Lutris
 | Game Window | [xdg-desktop-portal](https://flatpak.github.io/xdg-desktop-portal/) ScreenCast, [KWin](https://invent.kde.org/plasma/kwin) scripting and a headless `kwin_wayland`, [PipeWire](https://pipewire.org/) DMA-BUF, [GStreamer](https://gstreamer.freedesktop.org/); EWMH through `libX11` on X11 |
 | Screen and colors | `kscreen-doctor` for HDR-to-SDR and per-session resolution, restored after every session |
 | Audio | PipeWire/PulseAudio through `pactl` and `pw-link`: automatic output capture, voice calls kept out and the microphone left out unless you choose otherwise, PipeWire port links ("bridges") made by the app, which removes only what it created |
+| Players | Mutual TLS with a key per device for invitations and messages; WebRTC (GStreamer `webrtcbin`, Opus and VP8) for voice, camera and screen, directly between the devices |
 | Networks | mDNS discovery with [Avahi](https://avahi.org/); [Tailscale](https://tailscale.com/), [Headscale](https://headscale.net/) and [ZeroTier](https://www.zerotier.com/) clients and APIs; a bounded, on-demand search of ZeroTier networks for Sunshine |
 | Touch controls | Sunshine's native touch (`native_pen_touch`) and its virtual touchscreen, read by the [Big WM Virtual Keyboard](https://github.com/big-windowmaker/big-keyboard) on-screen controller through evdev and turned into a `uinput` gamepad; the [Big Remote Play Controller](https://github.com/ruscher/moonlight-android-touch/tree/brp/native-touch) Android app (Moonlight 12.2) sends every finger |
 | Games | Steam (`libraryfolders.vdf`, `appmanifest_*.acf`), Lutris (`pga.db`) and Heroic (Legendary, GOG, Nile) libraries, read-only |

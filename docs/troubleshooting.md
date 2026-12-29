@@ -117,6 +117,21 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 - **The delay reached hundreds of milliseconds**: the stream asks for more than the network between the two computers carries. Over ZeroTier, Tailscale or Headscale that is the internet connection of both places, not the Wi-Fi to the router, so the automatic bitrate can be too high. **Lower quality and connect again** halves the bitrate and keeps it as a manual value; repeat until the stream holds. A screen share or video call running at the same time uses the same connection.
 - **The network stopped answering**: both computers lost each other for several seconds. A computer with cable and Wi-Fi both connected to the same router can make ZeroTier switch between the two; when it uses the Wi-Fi one and that adapter pauses, everything stops. Turn off the connection it does not use, or tell ZeroTier to ignore it: add `{"settings": {"interfacePrefixBlacklist": ["wlp"]}}` to `/var/lib/zerotier-one/local.conf` (merge it with what is there) and restart `zerotier-one`.
 
+## Players: the other device cannot be reached
+
+- **Not reachable from this network**: the two devices see no way to each other. They must be on the same local network or the same private network, and Big Remote Play must be open on both. Some Wi-Fi networks, mostly guest and public ones, keep their devices apart: use a private network there.
+- **A firewall on the computer**: Players receives connections on TCP port 48210 (or one of the nine after it) and calls on UDP ports the system chooses. Allow them only for your local and private networks. Big Remote Play does not change the firewall for Players and never opens router ports for it. When only one side is blocked, messages still pass, because either device can start the connection.
+- **Removed you from their players**: the person removed you. Ask for a new invitation.
+- **Needs an update of Big Remote Play**: the two versions do not understand each other. Update the one that says so.
+
+## Players: a call has no sound, camera or screen
+
+- **Calls need programs that are not installed**: install the packages the page names and open Big Remote Play again. Messages work without them.
+- **Nobody hears you**: check **Mute**, then **Sound of the call → Microphone**. With **Push to talk** on, the microphone is open only while you hold the button.
+- **Your friend hears you twice**: turn off **Microphone** in **Share → Preferences → Sound** during the call.
+- **No window or screen can be chosen**: on Wayland the desktop needs its own `xdg-desktop-portal` with ScreenCast. In the Flatpak, windows can be shown on Wayland only.
+- **On Android, calls do not arrive with the app closed**: turn on **Stay reachable behind other apps** in **Players settings**. Android can still delay them while the phone rests.
+
 ## Several people cannot play at the same time
 
 Sunshine sends each device its own stream and, from the 2025 releases on, sets no limit on how many. An older one refuses the second Moonlight: update Sunshine. What runs out first is the game PC's video encoder or its upload: lower the quality or the resolution on each device. Each player's controller becomes its own virtual controller on the game PC; games made for several players give each one the next player.
