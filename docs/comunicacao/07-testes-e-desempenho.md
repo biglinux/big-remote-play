@@ -178,8 +178,8 @@ o tempo todo, mas não foi medido se a fala segue compreensível.
 
 Com **Jogadores** desligado nada escuta na rede, e os complementos de som e imagem só são
 carregados na primeira chamada. O APK
-de teste passou de 17,9 MB para 49,5 MB, quase tudo do WebRTC para quatro
-arquiteturas; o de distribuição também cresce por isso.
+de teste passou de 17,9 MB para 43,9 MB, quase tudo do WebRTC para quatro
+arquiteturas; o de distribuição fica com 34,4 MB.
 
 ## O que falta num aparelho real
 
