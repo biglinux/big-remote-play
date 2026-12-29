@@ -314,7 +314,7 @@ def test_the_focus_returns_after_the_connection_action(ui, monkeypatch):
     page._set_busy(True)
     ui.set_focus(None)
     page._set_busy(False)
-    assert page.connection_button.has_focus()
+    assert ui.get_focus() is page.connection_button
 
 
 def test_a_server_removed_with_its_record_left_is_told(ui, monkeypatch):
