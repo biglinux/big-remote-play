@@ -1,5 +1,6 @@
 """The real GStreamer engine: two of them in one process, with test signals for devices."""
 
+import itertools
 import os
 import queue
 import threading
@@ -142,6 +143,48 @@ def test_voices_are_heard_and_a_closed_microphone_is_silent(room):
     a.engine.set_microphone(False)
     room.run(lambda: "a" not in b.speakers)
     assert not any(a.engine.sending().values()), "muting closes the device"
+
+
+def reports(side, peer):
+    """Which reports of the other side's connection came in: what it sent, and how what it was sent arrived."""
+    promise = Gst.Promise.new()
+    side.engine._peers[peer].webrtc.emit("get-stats", None, promise)
+    promise.wait()
+    stats = promise.get_reply()
+    entries = [stats.get_value(stats.nth_field_name(index)) for index in range(stats.n_fields())]
+    entries = [entry for entry in entries if isinstance(entry, Gst.Structure)]
+    sent = any(entry.get_value("packets-sent") for entry in entries if entry.has_field("remote-timestamp"))
+    return sent, any(entry.has_field("fraction-lost") for entry in entries)
+
+
+def test_both_sides_report_what_was_lost(room):
+    """Without these the quality never follows the connection."""
+    a, b = connect(room)
+    for side in (a, b):
+        side.engine.set_microphone(True)
+    room.run(lambda: reports(a, "b") == reports(b, "a") == (True, True), seconds=20.0)
+
+
+def lose(side, peer, one_in):
+    """Packets that reach ``side`` from now on get lost, one in so many."""
+    count = itertools.count(1)
+
+    def tap(element):
+        if element.get_name().startswith("nicesrc"):
+            element.get_static_pad("src").add_probe(Gst.PadProbeType.BUFFER | Gst.PadProbeType.BUFFER_LIST, lambda *_: Gst.PadProbeReturn.OK if next(count) % one_in else Gst.PadProbeReturn.DROP)
+
+    side.engine._peers[peer].webrtc.iterate_recurse().foreach(tap)
+
+
+def test_the_screen_gets_lighter_while_packets_are_lost(room):
+    a, b = connect(room)
+    a.engine.open_screen(pattern)
+    a.engine.set_viewers({"b"})
+    quality = a.engine._sources[SCREEN].quality
+    before = quality.step
+    room.run(lambda: rendered(b.pictures.get(("a", SCREEN))) > 5)
+    lose(b, "a", 5)
+    room.run(lambda: quality.step > before, seconds=15.0)
 
 
 def test_a_voice_does_not_wait_for_a_slow_connection(room):

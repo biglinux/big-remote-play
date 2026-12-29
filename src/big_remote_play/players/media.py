@@ -45,6 +45,8 @@ SPEAKING_DB = -45.0
 SPEAKING_HOLD = 4  # level messages of silence before someone is no longer speaking
 QUIET_SECONDS = 0.6
 STATS_SECONDS = 2
+REPORTS_SECONDS = 1
+REPORTS_BYTES = 25_000.0  # per second, a limit for requests and reports that connections without loss never come near
 # The property that keeps this call out of what Sunshine records (utils/audio.py).
 CALL_PROPERTY = "big-remote-play.players"
 
@@ -371,7 +373,12 @@ class MediaEngine:
             self._reports.speaking(peer, False)
 
     @staticmethod
-    def _on_jitterbuffer(_rtpbin: Gst.Element, jitterbuffer: Gst.Element, _session: int, _ssrc: int) -> None:
+    def _on_jitterbuffer(rtpbin: Gst.Element, jitterbuffer: Gst.Element, number: int, _ssrc: int) -> None:
+        # With the default share of the network a lost packet is asked for again after
+        # JITTER_MS, too late, and each request puts off the report of what was lost.
+        session = rtpbin.emit("get-internal-session", number)
+        session.set_property("rtcp-fraction", REPORTS_BYTES)
+        session.set_property("rtcp-min-interval", REPORTS_SECONDS * Gst.SECOND)
         # A still screen sends few frames: the next one being late is no loss.
         jitterbuffer.set_property("rtx-next-seqnum", False)
 
@@ -766,9 +773,16 @@ class MediaEngine:
             _log.warning("[PLAYERS] %s: %s (%s)", pipeline, error.message, (detail or "").splitlines()[-1:] or "")
             if pipeline.startswith("source-"):
                 self._post(self._source_failed, pipeline.removeprefix("source-"), "failed")
+        elif message.type == Gst.MessageType.LATENCY and pipeline == "call":
+            self._post(self._settle_latency)
         elif message.type == Gst.MessageType.EOS and pipeline.startswith("source-"):
             self._post(self._source_failed, pipeline.removeprefix("source-"), "closed")
         return Gst.BusSyncReply.PASS
+
+    def _settle_latency(self) -> None:
+        """A connection that is not told the delay of the call sends no reports, and the other side adapts to them."""
+        if self._call is not None:
+            self._call.recalculate_latency()
 
     def _heard(self, peer: str, decibels: float) -> None:
         known = self._peers.get(peer)
