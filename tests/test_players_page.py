@@ -133,6 +133,15 @@ def test_an_answered_keyring_starts_players_by_itself(bench):
     assert len(set(keyring.saved)) == 1, "the key in use is the one that was saved"
 
 
+def test_the_whole_invitation_fits_its_dialog(bench):
+    bench.turn_on()
+    bench.press("Invite someone")
+    wait_for(lambda: bench.button("Copy invitation"))
+    (scroll,) = widgets(next(widgets(bench.window, Adw.Dialog)), Gtk.ScrolledWindow)
+    wait_for(lambda: scroll.get_vadjustment().get_page_size() >= scroll.get_vadjustment().get_upper() > 400)
+    assert scroll.get_width() >= 460
+
+
 def test_an_account_without_a_full_name_is_called_by_its_login(bench, monkeypatch):
     monkeypatch.setattr(players_page.GLib, "get_real_name", lambda: "Unknown")
     assert bench.page._profile().name == GLib.get_user_name()

@@ -30,12 +30,32 @@ def spaced(code: str) -> str:
     return f"{code[:3]} {code[3:]}"
 
 
+class _NaturalWidth(Gtk.LayoutManager):
+    """Its one child asks for ``width`` and still fits a narrower window; a dialog that follows its content ignores ``content_width``."""
+
+    def __init__(self, width: int) -> None:
+        super().__init__()
+        self._width = width
+
+    def do_get_request_mode(self, _widget: Gtk.Widget) -> Gtk.SizeRequestMode:
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+    def do_measure(self, widget: Gtk.Widget, orientation: Gtk.Orientation, for_size: int) -> tuple[int, int, int, int]:
+        least, natural, _least_baseline, _baseline = widget.get_first_child().measure(orientation, for_size)
+        if orientation == Gtk.Orientation.HORIZONTAL:
+            natural = max(natural, self._width)
+        return least, natural, -1, -1
+
+    def do_allocate(self, widget: Gtk.Widget, width: int, height: int, baseline: int) -> None:
+        widget.get_first_child().allocate(width, height, baseline, None)
+
+
 def _sheet(title: str, box: Gtk.Box, *, width: int = 460) -> Adw.Dialog:
     toolbar = Adw.ToolbarView()
     toolbar.add_top_bar(Adw.HeaderBar())
     scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True, child=box)
     toolbar.set_content(scroll)
-    dialog = Adw.Dialog(title=title, child=toolbar, content_width=width)
+    dialog = Adw.Dialog(title=title, child=Adw.Bin(child=toolbar, layout_manager=_NaturalWidth(width)), follows_content_size=True)
     dialog.add_css_class("brp-dialog")
     return dialog
 
