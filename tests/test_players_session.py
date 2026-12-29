@@ -260,6 +260,59 @@ def test_blocking_withdraws_an_invitation_to_a_group(pair):
     assert [member["id"] for member in ana.players.overview.group(party).members] == [ana.id]
 
 
+def test_a_refused_group_does_not_ask_again(pair):
+    ana, bia = pair
+    ana.players.create_group("Friday", [bia.id])
+    until(lambda: bia.players.overview.groups)
+    party = bia.players.overview.groups[0].id
+    ana.stop()
+    until(lambda: not bia.online(ana))
+    bia.players.answer_group(party, False)
+    until(lambda: not bia.players.overview.groups)
+    ana.start()
+    ana.players.write(bia.id, "after the invitation")
+    until(lambda: [message.state for message in ana.messages(bia.id)] == ["delivered"], 15)
+    assert not bia.players.overview.groups
+    ana.players.invite_to_group(party, [bia.id])
+    until(lambda: bia.players.overview.group(party))
+
+
+def test_conversations_of_the_first_version_open(tmp_path):
+    path = tmp_path / "players.db"
+    store.Store(path).close()
+    with sqlite3.connect(path) as first:
+        first.execute("DROP TABLE refusals")
+    first.close()
+    kept = store.Store(path)
+    kept.refuse("group", "keeper")
+    assert [kept.take_refusal("group", "keeper") for _ in range(2)] == [True, False]
+    kept.close()
+
+
+def test_a_group_left_while_its_keeper_is_away_can_be_entered_again(group):
+    ana, bia, _caio, party = group
+    ana.stop()
+    until(lambda: not bia.online(ana))
+    bia.players.leave_group(party)
+    ana.start()
+    until(lambda: len(ana.players.overview.group(party).members) == 2, 15)
+    ana.players.invite_to_group(party, [bia.id])
+    until(lambda: bia.players.overview.group(party))
+
+
+def test_a_message_without_room_says_so_each_time(pair, monkeypatch):
+    ana, bia = pair
+    bia.stop()
+    until(lambda: not ana.online(bia))
+    monkeypatch.setattr("big_remote_play.players.store.MAX_QUEUED", 1)
+    ana.players.write(bia.id, "waits")
+    ana.players.write(bia.id, "does not fit")
+    until(lambda: ana.full == [bia.id])
+    ana.players.write_again(ana.messages(bia.id)[1].seq)
+    until(lambda: ana.full == [bia.id, bia.id])
+    assert [message.state for message in ana.messages(bia.id)] == ["waiting", "failed"]
+
+
 def test_starting_over_ends_the_groups_of_the_old_key(group):
     ana, _bia, _caio, party = group
     ana.players.write(party, "before")

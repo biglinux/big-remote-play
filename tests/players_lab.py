@@ -78,6 +78,7 @@ class Device(Window):
         self.arrived: list = []
         self.asked: list = []
         self.ended: list = []
+        self.full: list = []
         self.calls: list[CallView] = [CallView()]
         self.media: FakeMedia | None = None
         folder.mkdir(exist_ok=True)
@@ -109,6 +110,9 @@ class Device(Window):
 
     def source_ended(self, kind: str, reason: str) -> None:
         self.ended.append((kind, reason))
+
+    def no_room(self, conversation: str) -> None:
+        self.full.append(conversation)
 
     @property
     def call(self) -> CallView:

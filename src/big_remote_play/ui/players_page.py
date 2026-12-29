@@ -441,6 +441,10 @@ class PlayersPage(Adw.Bin, session.Window):
     def storage_failed(self) -> None:
         self._tell(_("The conversations could not be read or saved. Check the free disk space."))
 
+    def no_room(self, conversation: str) -> None:
+        # TRANSLATORS: {name} is a person or a group that has been away for a long time. Shown after a message could not be sent.
+        self._tell(_("Not sent: too many messages already wait for {name}. Try again after some are delivered.").format(name=conversation_name(self._overview, conversation)))
+
     def pair_asked(self, request: PairRequest, code: str) -> None:
         dialog = dialogs.pair_request_dialog(request.name, request.device, code, lambda accept: self.players.answer_pair(request.id, accept))
         self._requests[request.id] = dialog

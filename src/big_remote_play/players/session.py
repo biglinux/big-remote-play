@@ -96,6 +96,9 @@ class Window:
     def storage_failed(self) -> None:
         """Something could not be read or written; what was typed is not lost from the window."""
 
+    def no_room(self, conversation: str) -> None:
+        """A message was not sent: too many already wait there."""
+
     def pair_asked(self, request: PairRequest, code: str) -> None: ...
 
     def pair_gone(self, device: str) -> None: ...
@@ -308,7 +311,14 @@ class Players:
         self.call_addresses, self._missing = addresses, tuple(missing)
         self._id = identity.id
         self._link = Link(identity, self)
-        self._chat = Chat(self._me, self._store, self._link, changed=self._conversation_changed, arrived=lambda message: self._to_window(self._window.message_arrived, message))
+        self._chat = Chat(
+            self._me,
+            self._store,
+            self._link,
+            changed=self._conversation_changed,
+            arrived=lambda message: self._to_window(self._window.message_arrived, message),
+            no_room=lambda conversation: self._to_window(self._window.no_room, conversation),
+        )
         self._host = CallHost(self._from_host, self._loop.call_later)
         self._client = CallClient(identity.id, protocol.RANK_DESKTOP, self._to_host, self._media, self._loop.call_later, self._call_changed)
         self._chat.end_groups_without_me()

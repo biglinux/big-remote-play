@@ -37,6 +37,8 @@ CREATE TABLE outbox(device TEXT NOT NULL, seq INTEGER NOT NULL REFERENCES messag
   PRIMARY KEY(device, seq));
 CREATE TABLE quiet(conversation TEXT PRIMARY KEY);
 """
+# Files of schema 1 may lack it, and a program that does not know it can still use the file.
+_REFUSALS = "CREATE TABLE IF NOT EXISTS refusals(group_id TEXT NOT NULL, keeper TEXT NOT NULL, PRIMARY KEY(group_id, keeper))"
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,7 @@ class Store:
             raise sqlite3.DatabaseError("the players' file comes from a newer version")
         if version == 0:
             self._db.executescript(f"BEGIN;{_TABLES}PRAGMA user_version={SCHEMA};COMMIT;")
+        self._db.execute(_REFUSALS)
 
     def close(self) -> None:
         self._db.close()
@@ -132,6 +135,7 @@ class Store:
             self._forget_conversation(device)
             self._db.execute("DELETE FROM outbox WHERE device=?", (device,))
             self._db.execute("DELETE FROM invitations WHERE device=?", (device,))
+            self._db.execute("DELETE FROM refusals WHERE keeper=?", (device,))
         self._empty_log()
 
     # Groups
@@ -158,6 +162,13 @@ class Store:
 
     def end_invitation(self, group: str, device: str) -> None:
         self._db.execute("DELETE FROM invitations WHERE group_id=? AND device=?", (group, device))
+
+    def refuse(self, group: str, keeper: str) -> None:
+        """Remember that ``keeper`` still has to hear that this device is not in ``group``."""
+        self._db.execute("INSERT OR IGNORE INTO refusals VALUES(?,?)", (group, keeper))
+
+    def take_refusal(self, group: str, keeper: str) -> bool:
+        return self._db.execute("DELETE FROM refusals WHERE group_id=? AND keeper=?", (group, keeper)).rowcount > 0
 
     def remove_group(self, group: str) -> None:
         with self._together():
