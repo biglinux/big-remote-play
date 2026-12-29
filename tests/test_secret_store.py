@@ -41,7 +41,7 @@ def test_an_unanswered_keyring_call_times_out_and_later_calls_fail_fast():
 
     import pytest
 
-    from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreTimeout, SecretStoreUnavailable, retry_keyring
+    from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreTimeout, retry_keyring
 
     release = threading.Event()
     store = SecretStore(_hanging_backend(release), timeout=0.2)
@@ -52,7 +52,7 @@ def test_an_unanswered_keyring_call_times_out_and_later_calls_fail_fast():
     assert time.monotonic() - started < 1.0
     assert secret_store._BREAKER.is_open()
     started = time.monotonic()
-    with pytest.raises(SecretStoreUnavailable):  # no second wait, no second prompt
+    with pytest.raises(secret_store.SecretStoreUnavailable):  # no second wait, no second prompt
         store.store(key, "secret", "label")
     assert time.monotonic() - started < 0.1
     release.set()
@@ -69,7 +69,7 @@ def test_backend_errors_still_reach_the_caller_as_app_errors():
         def store(self, key, value, label):
             raise SecretStoreUnavailable("refused")
 
-    with pytest.raises(SecretStoreUnavailable):
+    with pytest.raises(secret_store.SecretStoreUnavailable):
         SecretStore(Refuses()).store(SecretKey("a", "b", "c"), "secret", "label")
 
 
@@ -120,10 +120,22 @@ class _Libsecret:
             self.locked = self.locked and not self.unlocks
         return self._matching(attributes)
 
+    def password_lookup_sync(self, _schema, attributes, _cancellable):
+        return "secret" if self._matching(attributes) and not self.locked else None
+
     def password_clear_sync(self, _schema, attributes, _cancellable):
         found = [] if self.locked else self._matching(attributes)
         self.items = [item for item in self.items if item not in found]
         return bool(found)
+
+
+def test_a_dismissed_unlock_is_not_an_absent_secret():
+    kept, absent = SecretKey("sunshine", "api_token", "default"), SecretKey("players", "device", "key")
+    backend = _libsecret_backend(_Libsecret(locked=True, unlocks=False))
+    with pytest.raises(secret_store.SecretStoreUnavailable):
+        backend.lookup(kept)
+    assert backend.lookup(absent) is None
+    assert _libsecret_backend(_Libsecret(locked=False, unlocks=False)).lookup(kept) == "secret"
 
 
 def _libsecret_backend(secret):
@@ -142,20 +154,18 @@ def test_clear_all_unlocks_locked_items(locked):
 
 
 def test_clear_all_reports_locked_keyring():
-    from big_remote_play.utils.secret_store import SecretStoreUnavailable
 
     secret = _Libsecret(locked=True, unlocks=False)
-    with pytest.raises(SecretStoreUnavailable):
+    with pytest.raises(secret_store.SecretStoreUnavailable):
         SecretStore(_libsecret_backend(secret)).clear_all()
     assert len(secret.items) == 2
 
 
 def test_clearing_one_key_never_prompts():
     """Pages call it on the GTK thread, where an unlock prompt would freeze the window."""
-    from big_remote_play.utils.secret_store import SecretStoreUnavailable
 
     secret = _Libsecret(locked=True, unlocks=True)
-    with pytest.raises(SecretStoreUnavailable):
+    with pytest.raises(secret_store.SecretStoreUnavailable):
         SecretStore(_libsecret_backend(secret)).clear(SecretKey("zerotier", "api_token", "default"))
     assert secret.prompts == 0
 
@@ -202,7 +212,7 @@ def test_late_unlock_clears_nothing():
 def test_missing_service_told_from_refusal(name, missing):
     from gi.repository import Gio
 
-    from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStoreUnavailable
+    from big_remote_play.utils.secret_store import SecretServiceMissing
 
     class Fails:
         SearchFlags = _Libsecret.SearchFlags
@@ -216,16 +226,15 @@ def test_missing_service_told_from_refusal(name, missing):
     store = SecretStore(_libsecret_backend(Fails()))
     key = SecretKey("a", "b", "c")
     for call in (lambda: store.lookup(key), lambda: store.store(key, "v", "l"), lambda: store.clear(key), store.clear_all):
-        with pytest.raises(SecretStoreUnavailable) as raised:
+        with pytest.raises(secret_store.SecretStoreUnavailable) as raised:
             call()
         assert isinstance(raised.value, SecretServiceMissing) is missing
 
 
 def test_a_save_the_keyring_did_not_make_is_an_error():
-    from big_remote_play.utils.secret_store import SecretStoreUnavailable
 
     keyring = SimpleNamespace(COLLECTION_DEFAULT="default", password_store_sync=lambda *_args: False)
-    with pytest.raises(SecretStoreUnavailable):
+    with pytest.raises(secret_store.SecretStoreUnavailable):
         SecretStore(_libsecret_backend(keyring)).store(SecretKey("a", "b", "c"), "value", "label")
 
 
@@ -233,7 +242,7 @@ def test_a_save_the_keyring_did_not_make_is_an_error():
 def test_no_session_bus_means_no_keyring(monkeypatch, bus, missing):
     from gi.repository import Gio, GLib
 
-    from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStoreUnavailable
+    from big_remote_play.utils.secret_store import SecretServiceMissing
 
     def connect(*_args):
         if not bus:
@@ -243,7 +252,7 @@ def test_no_session_bus_means_no_keyring(monkeypatch, bus, missing):
         raise GLib.Error("cannot connect")
 
     monkeypatch.setattr(Gio, "bus_get_sync", connect)
-    with pytest.raises(SecretStoreUnavailable) as raised:
+    with pytest.raises(secret_store.SecretStoreUnavailable) as raised:
         SecretStore(_libsecret_backend(SimpleNamespace(password_lookup_sync=fail))).lookup(SecretKey("a", "b", "c"))
     assert isinstance(raised.value, SecretServiceMissing) is missing
 

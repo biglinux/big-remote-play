@@ -181,6 +181,14 @@ def boxed_rows(*rows: Gtk.Widget) -> Gtk.ListBox:
     return box
 
 
+def players_row() -> Gtk.ListBox:
+    """The way from a game to the people of the game."""
+    row = action_row(_("Talk with the other person"), _("Chat, calls and screens with your friends"), "brp-players-symbolic", lambda: None)
+    row.set_action_name("win.navigate")
+    row.set_action_target_value(GLib.Variant("s", "players"))
+    return boxed_rows(row)
+
+
 def note(text: str, icon: str = "brp-dialog-information-symbolic") -> Gtk.Box:
     box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
     box.add_css_class("brp-note")

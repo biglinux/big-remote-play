@@ -56,7 +56,7 @@ def test_relocation_and_the_host_bridge_are_declared() -> None:
 
 
 # In the GNOME runtime itself, or used where the sandbox refuses the feature first.
-IN_THE_SANDBOX = {"curl", "ip", "setsid", "xdg-open", "kwin_wayland", "dbus-run-session", "flatpak-spawn", "pactl", "paplay", "parecord"}
+IN_THE_SANDBOX = {"curl", "gst-inspect-1.0", "ip", "setsid", "xdg-open", "kwin_wayland", "dbus-run-session", "flatpak-spawn", "pactl", "paplay", "parecord"}
 # A wrapper makes a program look installed. The code has another way when these are missing.
 OPTIONAL = {"pamac", "big-keyboard"}
 RUNS_A_PROGRAM = re.compile(r"(run|Popen|check_call|check_output|call|runner|_run|_ss)$")

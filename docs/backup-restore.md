@@ -14,6 +14,7 @@ the utility module owns archive validation, atomic writes and rollback.
 | Sunshine's own data: its application list, paired devices and the certificate it serves | `$XDG_CONFIG_HOME/sunshine/` | No | Untouched; after a restore on another computer, pair devices again |
 | The pin of Sunshine's certificate on this computer (`sunshine_cert.sha256`) | `big-remote-play/sunshine/` | No | Kept; a pin in an older archive is not applied |
 | Moonlight configuration, identity and paired hosts | The native or Flatpak `Moonlight.conf` actually selected by Moonlight support code | Yes | Only that file, in `moonlight/Moonlight.conf` |
+| Players: the people, groups and messages of this computer | `big-remote-play/players/` | No | Kept; they belong to this computer's own key, which is never saved. On another computer, invite your players again |
 | Application logs | `big-remote-play/logs/` | No | Preserved during restore |
 | Runtime audio state, PID/log and temporary files | App/Sunshine runtime paths | No | Preserved or regenerated |
 | Copies the application sets aside (`*.previous`, `*.corrupt-*`) | Beside the file they came from | No | Kept; one in an older archive is not applied |

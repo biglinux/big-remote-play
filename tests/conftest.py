@@ -35,7 +35,8 @@ def pytest_sessionstart(session):
     """Refuse a run without a display: GTK 4 crashes at its first widget, or finds the developer's desktop by itself."""
     import gi
 
-    gi.require_version("Gtk", "4.0")
+    for name, version in (("Adw", "1"), ("Gdk", "4.0"), ("Gst", "1.0"), ("Gtk", "4.0")):
+        gi.require_version(name, version)
     from gi.repository import Gdk, Gtk
 
     Gtk.init_check()

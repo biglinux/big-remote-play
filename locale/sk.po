@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 22:43+0000\n"
+"POT-Creation-Date: 2026-12-29 08:57+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Slovak\n"
@@ -128,6 +128,7 @@ msgid "3. Sign in"
 msgstr "3. Prihláste sa"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "30 days"
 msgstr "30 dní"
 
@@ -164,6 +165,7 @@ msgid "720p · 60 FPS · 8 Mbps"
 msgstr "720p · 60 FPS · 8 Mbps"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "90 days"
 msgstr "90 dní"
 
@@ -376,6 +378,14 @@ msgstr "Token API"
 #: src/big_remote_play/ui/main_window.py
 msgid "About"
 msgstr "O aplikácii"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept"
+msgstr "Prijať"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept this player?"
+msgstr "Prijať tohto hráča?"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Accepts touch"
@@ -705,7 +715,8 @@ msgstr ""
 "nastavení Sunshine a Moonlightu."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -729,7 +740,8 @@ msgstr "Povoliť pomalé kódovanie HEVC"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Povoliť Sunshine vo firewalle?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Povoliť vo firewalle"
 
@@ -766,6 +778,10 @@ msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
 msgstr "Povoľte to raz. Vyžiada sa heslo; potom Tailscale funguje bez neho."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Povoliť hráčov vo firewalle?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -891,6 +907,14 @@ msgstr ""
 msgid "Animation"
 msgstr "Animácia"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Announces this computer to the local network, without your name, so that "
+"your players find it when its address changes."
+msgstr ""
+"Oznamuje tento počítač v miestnej sieti, bez vášho mena, aby ho vaši hráči "
+"našli, keď sa zmení jeho adresa."
+
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
 msgstr "Stále prebieha iná zmena servera."
@@ -910,6 +934,10 @@ msgstr ""
 "zariadenie zobrazí „The computer is currently in a game“. Ukončite stream na "
 "ostatných zariadeniach, spárujte nové a potom ich znova pripojte. Párovanie "
 "stačí vykonať iba raz."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Another device of someone here"
+msgstr "Ďalšie zariadenie niekoho tunajšieho"
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -953,6 +981,11 @@ msgstr "Iný server"
 #: src/big_remote_play/ui/main_window.py
 msgid "Another way to connect distant PCs."
 msgstr "Ďalší spôsob, ako prepojiť vzdialené počítače."
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Answer"
+msgstr "Prijať hovor"
 
 #: src/big_remote_play/ui/main_window.py
 msgid ""
@@ -1293,7 +1326,7 @@ msgid "BW (target)"
 msgstr "Prenos (cieľ)"
 
 #: src/big_remote_play/ui/headscale_wizard.py
-#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
 msgid "Back"
 msgstr "Späť"
 
@@ -1318,6 +1351,10 @@ msgstr "Späť na domovskú stránku"
 #: src/big_remote_play/ui/provider_page.py
 msgid "Back to Share"
 msgstr "Späť na Zdieľať"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Back to the conversations"
+msgstr "Späť na konverzácie"
 
 #: src/big_remote_play/ui/main_window.py
 msgid "Back to the previous page"
@@ -1551,7 +1588,11 @@ msgstr "Big WM Virtual Keyboard nájdený"
 msgid "Bind Address"
 msgstr "Adresa väzby"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Block"
+msgstr "Zablokovať"
+
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_words.py
 msgid "Blocked"
 msgstr "Zablokované"
 
@@ -1590,6 +1631,14 @@ msgstr "Oba počítače musia používať rovnakú možnosť."
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "Obe zariadenia sú pripojené k rovnakej Wi-Fi alebo routeru."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Both people see the same six digits before anything is accepted, and you "
+"confirm on this computer."
+msgstr ""
+"Obaja ľudia vidia rovnakých šesť číslic, kým sa čokoľvek prijme, a vy "
+"potvrdzujete na tomto počítači."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Browse files on this computer"
@@ -1651,9 +1700,45 @@ msgstr "Caddy sa nespustil."
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr "Caddy získa certifikát HTTPS od Let's Encrypt automaticky."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Call"
+msgstr "Zavolať"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Call someone else in"
+msgstr "Prizvať niekoho ďalšieho"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Call with camera"
+msgstr "Zavolať s kamerou"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Calling…"
+msgstr "Vytáčanie…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Calls"
+msgstr "Hovory"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "Hovory vynechané zo streamu"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"Calls need programs that are not installed: {packages}. Messages work "
+"without them."
+msgstr ""
+"Hovory potrebujú programy, ktoré nie sú nainštalované: {packages}. Správy "
+"fungujú aj bez nich."
+
+#. TRANSLATORS: accessible name of the picture of a camera.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Camera of {name}"
+msgstr "Kamera: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 227
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 434
@@ -1681,6 +1766,9 @@ msgstr "Môže sa pripojiť bez nového PIN"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
@@ -1690,6 +1778,10 @@ msgstr "Zrušiť"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Cancel the request"
 msgstr "Zrušiť žiadosť"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Cancel this invitation"
+msgstr "Zrušiť túto pozvánku"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 211
 #: src/big_remote_play/ui/host_view.py
@@ -1732,6 +1824,10 @@ msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr ""
 "Zmena nastavení smerovača pravdepodobne nepomôže. Spoľahlivým riešením je "
 "VPS."
+
+#: src/big_remote_play/ui/components.py src/big_remote_play/ui/main_window.py
+msgid "Chat, calls and screens with your friends"
+msgstr "Čet, hovory a obrazovky s priateľmi"
 
 #: src/big_remote_play/host/health_checks.py
 msgctxt "check state"
@@ -1952,6 +2048,10 @@ msgstr "Ak to chcete skúsiť znova, vyberte „Nastaviť server“."
 msgid "Choose a computer"
 msgstr "Vyberte počítač"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Choose a conversation"
+msgstr "Vyberte konverzáciu"
+
 #: src/big_remote_play/ui/preferences.py
 msgid "Choose a file created by “Create a backup”."
 msgstr "Vyberte súbor vytvorený voľbou „Vytvoriť zálohu“."
@@ -1960,9 +2060,17 @@ msgstr "Vyberte súbor vytvorený voľbou „Vytvoriť zálohu“."
 msgid "Choose a password for sharing"
 msgstr "Zvoľte heslo na zdieľanie"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a screen…"
+msgstr "Vybrať obrazovku…"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Choose a source, then start sharing."
 msgstr "Vyberte zdroj a spustite zdieľanie."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a window…"
+msgstr "Vybrať okno…"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Choose another option"
@@ -2065,6 +2173,10 @@ msgstr "Vymazať záznamy"
 msgid "Clear history"
 msgstr "Vymazať históriu"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Clear messages…"
+msgstr "Vymazať správy…"
+
 #: src/big_remote_play/ui/connection_history.py
 #: src/big_remote_play/ui/history_dialog.py
 msgid "Clear the connection history?"
@@ -2085,6 +2197,7 @@ msgstr "Kliknite v Cloudflare na oranžový obláčik, aby zosivel (DNS only)."
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1232
 #: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/touch_controls.py usr/bin/big-remote-play
 msgid "Close"
 msgstr "Zavrieť"
@@ -2464,7 +2577,8 @@ msgstr "Pripája sa k sieti…"
 msgid "Connecting to {name}…"
 msgstr "Pripája sa k {name}…"
 
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/task_activity.py
@@ -2510,6 +2624,11 @@ msgstr "História pripojení"
 #: src/big_remote_play/ui/host_view.py
 msgid "Connection information"
 msgstr "Informácie o pripojení"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_words.py
+msgid "Connection lost. Trying again…"
+msgstr "Spojenie sa stratilo. Skúša sa znova…"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Connection methods"
@@ -2582,6 +2701,7 @@ msgstr "Kontaktuje sa služba…"
 
 #: src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Continue"
 msgstr "Pokračovať"
 
@@ -2644,7 +2764,12 @@ msgstr ""
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Určuje správanie skratiek, ako sú Alt+Tab a kláves Super."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Conversations"
+msgstr "Konverzácie"
+
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Copied"
 msgstr "Skopírované"
 
@@ -2688,6 +2813,10 @@ msgstr "Kopírovať kód"
 #: src/big_remote_play/ui/host_view.py
 msgid "Copy connection information"
 msgstr "Kopírovať údaje na pripojenie"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Copy invitation"
+msgstr "Kopírovať pozvánku"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
@@ -2878,6 +3007,10 @@ msgid "Create a one-time sign-in key that expires in one hour."
 msgstr ""
 "Vytvoriť jednorazový prihlasovací kľúč, ktorého platnosť vyprší o hodinu."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Create group"
+msgstr "Vytvoriť skupinu"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Create invitation"
 msgstr "Vytvoriť pozvánku"
@@ -3027,12 +3160,18 @@ msgstr ""
 "Debian 12, Ubuntu 24.04 a novšie verzie už Caddy obsahujú. V staršom systéme "
 "najprv pridajte vlastný repozitár Caddy (caddyserver.com)."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Decline"
+msgstr "Odmietnuť"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
 msgstr "Predvolený mikrofón"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1263
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete"
 msgstr "Odstrániť"
@@ -3049,9 +3188,18 @@ msgstr "Odstrániť všetko"
 msgid "Delete entry?"
 msgstr "Zmazať záznam?"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Delete these messages?"
+msgstr "Odstrániť tieto správy?"
+
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete this saved network"
 msgstr "Odstrániť túto uloženú sieť"
+
+#. TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Delivered"
+msgstr "Doručené"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Desktop"
@@ -3085,6 +3233,7 @@ msgid "Detailed Logs"
 msgstr "Podrobné záznamy"
 
 #: src/big_remote_play/ui/connection_cards.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Details"
 msgstr "Podrobnosti"
 
@@ -3095,6 +3244,10 @@ msgstr "Podrobnosti a test zvuku nájdete v časti Predvoľby."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Detected automatically"
 msgstr "Zistené automaticky"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Device"
+msgstr "Zariadenie"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Device approved"
@@ -3266,6 +3419,14 @@ msgid "Displays latency, frame rate, and decoding information over the stream."
 msgstr ""
 "Zobrazuje nad streamom údaje o latencii, snímkovej frekvencii a dekódovaní."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Do not disturb during the game"
+msgstr "Nerušiť počas hry"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Do not reply"
+msgstr "Neodpovedať"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Do you already have a domain?"
 msgstr "Máte už doménu?"
@@ -3342,6 +3503,10 @@ msgstr ""
 "Každý prst sa dotýka obrazovky tohto počítača, kde pracovná plocha podporuje "
 "dotyk."
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Earlier message"
+msgstr "Skoršia správa"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "Jednoduchšie a bezpečnejšie. Príklad: headscale.example.com"
@@ -3388,6 +3553,10 @@ msgstr "E-mail"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Email (optional)"
 msgstr "E-mail (voliteľné)"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Emoji"
+msgstr "Emotikony"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 302
@@ -3477,6 +3646,10 @@ msgstr "Ukončiť stream pre všetkých?"
 #: src/big_remote_play/ui/host_view.py
 msgid "Ending the stream and restoring this computer's settings…"
 msgstr "Ukončuje sa prenos a obnovujú sa nastavenia tohto počítača…"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Enlarge"
+msgstr "Zväčšiť"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Enter Sunshine password"
@@ -3672,6 +3845,10 @@ msgstr "Všetko ostatné funguje aj bez toho."
 msgid "Everything is ready"
 msgstr "Všetko je pripravené"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Everything on it is seen, also messages and passwords that appear."
+msgstr "Je vidieť všetko, čo na nej je, aj správy a heslá, ktoré sa objavia."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Example: headscale.example.com"
 msgstr "Príklad: headscale.example.com"
@@ -3690,7 +3867,7 @@ msgid "Excellent"
 msgstr "Výborná"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Spustenie zlyhalo alebo bolo zrušené."
 
@@ -3873,6 +4050,10 @@ msgstr ""
 msgid "Form filled for {name}"
 msgstr "Formulár vyplnený pre {name}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Found by your players on this network"
+msgstr "Vaši hráči vás v tejto sieti nájdu"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 90
@@ -3915,7 +4096,7 @@ msgstr "Celá plocha"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 125
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
 msgid "Fullscreen"
 msgstr "Celá obrazovka"
 
@@ -4063,6 +4244,10 @@ msgstr "Grafická karta / Kodér"
 #, python-brace-format
 msgid "Graphics card: {value}"
 msgstr "Grafická karta: {value}"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Group"
+msgstr "Skupina"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guest control resumes after"
@@ -4309,6 +4494,10 @@ msgstr "Podržať jeden prst pol sekundy a potom ním pohnúť"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Hold one finger, then tap with a second"
 msgstr "Podržať jeden prst a ťuknúť druhým"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Hold to talk"
+msgstr "Podržte a hovorte"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 54
 #: src/big_remote_play/ui/main_window.py
@@ -4679,6 +4868,10 @@ msgstr ""
 "V ZeroTier Central otvorte sieť a povoľte každý počítač v časti Members. "
 "Dovtedy čaká na schválenie."
 
+#: src/big_remote_play/ui/main_window.py
+msgid "In a call"
+msgstr "V hovore"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
@@ -4910,6 +5103,7 @@ msgid "Invalid port"
 msgstr "Neplatný port"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Invitation"
 msgstr "Pozvánka"
 
@@ -4920,6 +5114,19 @@ msgstr "Pozvánka vytvorená"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Invitation link"
 msgstr "Odkaz s pozvánkou"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Invitation to a group"
+msgstr "Pozvánka do skupiny"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Invite someone"
+msgstr "Pozvať niekoho"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Is calling you"
+msgstr "Volá vám"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5134,6 +5341,10 @@ msgstr "Pripojiť sa k sieti"
 msgid "Join or create a network first"
 msgstr "Najprv sa pripojte k sieti alebo ju vytvorte"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Join the group"
+msgstr "Pripojiť sa ku skupine"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Join this network"
 msgstr "Pripojiť sa k tejto sieti"
@@ -5171,6 +5382,10 @@ msgstr "Udržiavať vstup ovládača aktívny na pozadí"
 msgid "Keep history"
 msgstr "Uchovávať históriu"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keep messages"
+msgstr "Uchovávať správy"
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
@@ -5206,6 +5421,10 @@ msgstr "Počas streamovania ponechať túto obrazovku aktívnu"
 #: src/big_remote_play/ui/host_view.py
 msgid "Keep this screen's resolution"
 msgstr "Zachovať rozlíšenie tejto obrazovky"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keeps the group on this device"
+msgstr "Drží skupinu na tomto zariadení"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Keeps your screen choice and video bitrate ceiling."
@@ -5320,6 +5539,15 @@ msgstr "Spúšťam {game}…"
 msgid "Least privilege"
 msgstr "Najnižšie oprávnenia"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave"
+msgstr "Odísť"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Leave call"
+msgstr "Opustiť hovor"
+
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave network"
@@ -5333,6 +5561,10 @@ msgstr "Ak chcete použiť uložené heslo, nechajte súčasné heslo prázdne."
 msgid "Leave the game. It keeps running on the game PC."
 msgstr "Opustiť hru. Na hernom počítači pobeží ďalej."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave the group"
+msgstr "Opustiť skupinu"
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave this ZeroTier network"
 msgstr "Opustiť túto sieť ZeroTier"
@@ -5344,6 +5576,11 @@ msgstr "Opustiť túto sieť ZeroTier?"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Leave this network?"
 msgstr "Opustiť túto sieť?"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid "Leave {name}?"
+msgstr "Opustiť {name}?"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leaving"
@@ -5448,6 +5685,7 @@ msgstr "Načítavajú sa spárované zariadenia…"
 # line: 712
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Loading…"
 msgstr "Načítava sa…"
 
@@ -5479,6 +5717,10 @@ msgstr "Cesta k súboru protokolu"
 #: src/big_remote_play/ui/host_view.py
 msgid "Look again for open games"
 msgstr "Znova vyhľadať otvorené hry"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Look first"
+msgstr "Najprv náhľad"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -5614,9 +5856,36 @@ msgstr "Merania: {count}"
 msgid "Measuring…"
 msgstr "Meranie…"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Members"
+msgstr "Členovia"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Message"
+msgstr "Správa"
+
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Messages"
+msgstr "Správy"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Messages arrive in silence while a game is shared or played here. Calls "
+"still show a notification."
+msgstr ""
+"Správy prichádzajú potichu, keď sa tu zdieľa alebo hrá hra. Hovory stále "
+"zobrazia oznámenie."
+
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Microphone"
 msgstr "Mikrofón"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Microphone on"
+msgstr "Mikrofón zapnutý"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Microphone sent to Sunshine"
@@ -5639,6 +5908,12 @@ msgid ""
 msgstr ""
 "Minimálna obnovovacia frekvencia snímania. Nula nechá výber na Sunshine. "
 "Toto neurčuje snímkovú frekvenciu prenosu."
+
+#. TRANSLATORS: {name} is the person who called, or a group.
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "Missed call from {name}"
+msgstr "Zmeškaný hovor: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 287
@@ -5808,6 +6083,7 @@ msgstr "Ďalšie akcie"
 msgid "More exposed than a private VPN"
 msgstr "Väčšie vystavenie než pri súkromnej VPN"
 
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "More options"
 msgstr "Ďalšie možnosti"
@@ -5855,11 +6131,20 @@ msgstr "Myš, klávesnica, dotyková obrazovka a ovládače"
 msgid "Move the pointer"
 msgstr "Pohyb kurzora"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute"
+msgstr "Stlmiť"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute notifications"
+msgstr "Stlmiť oznámenia"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "Mute when Moonlight is not the active window"
 msgstr "Stlmiť zvuk, keď Moonlight nie je aktívne okno"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_call.py
 msgid "Muted"
 msgstr "Stlmené"
 
@@ -5892,6 +6177,10 @@ msgstr "Názov"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Name found"
 msgstr "Názov nájdený"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Name of the group"
+msgstr "Názov skupiny"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Name on the network"
@@ -5930,6 +6219,10 @@ msgstr ""
 #: src/big_remote_play/ui/main_window.py
 msgid "Needs a quick installation"
 msgstr "Potrebuje rýchlu inštaláciu"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Needs an update of Big Remote Play"
+msgstr "Potrebuje aktualizáciu Big Remote Play"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
@@ -6050,6 +6343,15 @@ msgstr ""
 "a potom na novom zariadení spustite párovanie znova. Už spárované zariadenia "
 "sa môžu hneď potom znova pripojiť."
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "New group"
+msgstr "Nová skupina"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "New message"
+msgstr "Nová správa"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "New passwords do not match."
 msgstr "Nové heslá sa nezhodujú."
@@ -6060,6 +6362,7 @@ msgstr "Ďalej"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "No"
 msgstr "Nie"
 
@@ -6100,6 +6403,10 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "No call app is playing into the shared sound"
 msgstr "Žiadna aplikácia na hovory neprehráva do zdieľaného zvuku"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "No camera was found on this computer."
+msgstr "Na tomto počítači sa nenašla žiadna kamera."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "No client is receiving sound right now"
@@ -6188,6 +6495,10 @@ msgstr ""
 msgid "No devices to show"
 msgstr "Žiadne zariadenia na zobrazenie"
 
+#: src/big_remote_play/ui/players_call.py
+msgid "No direct connection. You both need to be on the same network or VPN."
+msgstr "Žiadne priame spojenie. Obaja musíte byť v rovnakej sieti alebo VPN."
+
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "No free local port was found for Headscale. Nothing was changed."
 msgstr "Pre Headscale sa nenašiel voľný miestny port. Nič sa nezmenilo."
@@ -6247,6 +6558,10 @@ msgid "No logs available (Sunshine not running or no credentials)."
 msgstr ""
 "Nie sú dostupné žiadne záznamy (Sunshine nebeží alebo chýbajú prihlasovacie "
 "údaje)."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "No messages yet"
+msgstr "Zatiaľ žiadne správy"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "No network code?"
@@ -6357,6 +6672,24 @@ msgstr ""
 msgid "No video bitrate ceiling"
 msgstr "Bez horného limitu dátového toku videa"
 
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"No window can be shown by itself now: this desktop only offers whole "
+"screens, and no open window of this kind was found."
+msgstr ""
+"Samostatné okno teraz nemožno ukázať: toto prostredie ponúka len celé "
+"obrazovky a nenašlo sa žiadne otvorené okno tohto druhu."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Nobody answered the call."
+msgstr "Hovor nikto neprijal."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Nobody is here yet. Invite someone, or use the invitation you received."
+msgstr ""
+"Zatiaľ tu nikto nie je. Pozvite niekoho alebo použite pozvánku, ktorú ste "
+"dostali."
+
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Nobody is playing now. The line starts when a device plays."
 msgstr "Teraz nikto nehrá. Graf začne, keď nejaké zariadenie začne hrať."
@@ -6411,6 +6744,10 @@ msgstr "Nenastavené"
 msgid "Not connected"
 msgstr "Nepripojené"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Not connected now"
+msgstr "Teraz nepripojené"
+
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
@@ -6444,6 +6781,10 @@ msgstr "Teraz nie"
 msgid "Not public, ignored: {addresses}"
 msgstr "Neverejné, ignorované: {addresses}"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Not reachable from this network"
+msgstr "Z tejto siete nedostupný"
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "Ešte nie je pripravené"
@@ -6474,6 +6815,10 @@ msgstr ""
 #: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "V poslednom čase nevidené"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Not sent"
+msgstr "Neodoslané"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -6592,6 +6937,10 @@ msgstr "Nič sa nezmenilo. Počkajte minútu a skúste to znova."
 msgid "Nothing was enabled. See the technical details."
 msgstr "Nič sa nezaplo. Pozrite si technické podrobnosti."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Notifications"
+msgstr "Oznámenia"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 270
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -6643,6 +6992,7 @@ msgstr "Vypnuté: prsty fungujú ako myš"
 # line: 1560
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Offline"
 msgstr "Offline"
@@ -6832,6 +7182,14 @@ msgstr "Jeden ovládač naraz"
 msgid "One entry per screen"
 msgstr "Jedna položka pre každú obrazovku"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "One of the two devices needs an update of Big Remote Play."
+msgstr "Jedno z dvoch zariadení potrebuje aktualizáciu Big Remote Play."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "One window"
+msgstr "Jedno okno"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
 msgid "One-time key"
@@ -6842,6 +7200,7 @@ msgstr "Jednorazový kľúč"
 # line: 1560
 # line: 1603
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Online"
 msgstr "Online"
@@ -6869,9 +7228,18 @@ msgstr ""
 msgid "Only in fullscreen"
 msgstr "Iba na celej obrazovke"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Only listen"
+msgstr "Len počúvať"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Only needed when reporting a problem."
 msgstr "Potrebné len pri hlásení problému."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Only on this computer."
+msgstr "Len na tomto počítači."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid ""
@@ -7007,6 +7375,10 @@ msgstr "Otvoriť ZeroTier Central"
 msgid "Open ZeroTier to search this network for computers that share games."
 msgstr ""
 "Otvorte ZeroTier a vyhľadajte v tejto sieti počítače, ktoré zdieľajú hry."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Open call"
+msgstr "Otvoriť hovor"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Open console"
@@ -7183,6 +7555,10 @@ msgstr ""
 "V opačnom prípade mu nedôverujte: namiesto vášho Sunshine môže odpovedať iný "
 "program alebo iná osoba, ktorá tento počítač používa."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Otherwise notifications only say who wrote."
+msgstr "Inak oznámenia povedia len to, kto napísal."
+
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
 "Over a private network the streaming ports must be allowed on the VPN "
@@ -7335,6 +7711,10 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Najprv vložte prihlasovacie údaje."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Paste the invitation you received."
+msgstr "Vložte pozvánku, ktorú ste dostali."
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Vložte celý prihlasovací odkaz zobrazený na druhom počítači."
@@ -7450,6 +7830,20 @@ msgstr "Hrajte spolu, nech ste kdekoľvek"
 #: src/big_remote_play/ui/guest_view.py
 msgid "Playback on this computer"
 msgstr "Prehrávanie na tomto počítači"
+
+#. TRANSLATORS: sidebar entry and page: the people this person plays, writes and talks with.
+#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Players"
+msgstr "Hráči"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players could not start"
+msgstr "Hráčov sa nepodarilo spustiť"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players settings"
+msgstr "Nastavenia hráčov"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Playing a short tone…"
@@ -7684,6 +8078,10 @@ msgstr ""
 "Odoslať tieto nastavenia do Sunshine a reštartovať ho (bez ručného "
 "zastavenia)."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Push to talk"
+msgstr "Hovoriť pri stlačení"
+
 #: src/big_remote_play/ui/network_common.py
 msgid "QR code"
 msgstr "QR kód"
@@ -7692,6 +8090,10 @@ msgstr "QR kód"
 #, python-brace-format
 msgid "QR code for {name}"
 msgstr "QR kód: {name}"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "QR code of the invitation"
+msgstr "QR kód pozvánky"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "QR code of the server address for the Tailscale app"
@@ -7922,6 +8324,8 @@ msgid "Refresh logs"
 msgstr "Obnoviť záznamy"
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Reject"
 msgstr "Odmietnuť"
 
@@ -7962,7 +8366,9 @@ msgid "Remote mouse, keyboard and controllers cannot work"
 msgstr "Vzdialená myš, klávesnica a ovládače nemôžu fungovať"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Remove"
 msgstr "Odstrániť"
@@ -8039,11 +8445,18 @@ msgstr "Odstrániť túto sieť z histórie?"
 msgid "Remove {name} from Moonlight"
 msgstr "Odstrániť {name} z Moonlight"
 
+#. TRANSLATORS: {name} is someone in the call.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Remove {name} from the call"
+msgstr "Odobrať z hovoru: {name}"
+
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format
 msgid "Remove {name} from the network"
 msgstr "Odstrániť zariadenie {name} zo siete"
 
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Remove {name}?"
@@ -8053,6 +8466,10 @@ msgstr "Odstrániť {name}?"
 #, python-brace-format
 msgid "Remove “{name}”? It will need to pair again with a new PIN."
 msgstr "Odstrániť „{name}“? Bude sa musieť znova spárovať novým PIN."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Removed you from their players"
+msgstr "Odobral vás zo svojich hráčov"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
@@ -8089,6 +8506,16 @@ msgstr "Nahradiť súčasné nastavenia uloženým súborom"
 #: src/big_remote_play/ui/preferences.py
 msgid "Replace the current settings?"
 msgstr "Nahradiť súčasné nastavenia?"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Reply"
+msgstr "Odpovedať"
+
+#. TRANSLATORS: above the text being written: {text} is the message that is answered.
+#: src/big_remote_play/ui/players_conversation.py
+#, python-brace-format
+msgid "Reply to: {text}"
+msgstr "Odpoveď na: {text}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Request cancelled"
@@ -8271,6 +8698,10 @@ msgstr "Odvolať prístup?"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Right click"
 msgstr "Pravé kliknutie"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Ringing…"
+msgstr "Zvoní…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Route not measured"
@@ -8467,6 +8898,11 @@ msgstr "Zabezpečené pripojenie (HTTPS)"
 msgid "Security and access"
 msgstr "Zabezpečenie a prístup"
 
+#. TRANSLATORS: six digits that are the same on both devices when nobody is in between.
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Security digits"
+msgstr "Bezpečnostné číslice"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "See details"
 msgstr "Zobraziť podrobnosti"
@@ -8519,7 +8955,12 @@ msgstr "Vyberte displej na zachytenie"
 msgid "Select, on controllers without that button"
 msgstr "Select, na ovládačoch bez tohto tlačidla"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Send"
+msgstr "Odoslať"
+
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Send invitation"
 msgstr "Odoslať pozvánku"
 
@@ -8542,6 +8983,14 @@ msgid ""
 msgstr ""
 "Pošlite vlastníkovi tieto príkazy; prvý je potrebný iba raz. Keď ich spustí, "
 "táto stránka bude pokračovať sama."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Send this invitation to one person, or let their phone scan it. It works "
+"once, for 15 minutes, while Big Remote Play is open here."
+msgstr ""
+"Pošlite túto pozvánku jednému človeku alebo ju nechajte naskenovať jeho "
+"telefónom. Funguje raz, 15 minút, kým je tu Big Remote Play otvorené."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -8578,6 +9027,11 @@ msgstr "Posiela vašu hru na druhý počítač."
 #: src/big_remote_play/utils/dependencies.py
 msgid "Sends your game to the other computer."
 msgstr "Posiela vašu hru do druhého počítača."
+
+#. TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Sent"
+msgstr "Odoslané"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -8770,6 +9224,14 @@ msgstr "Zdieľať"
 msgid "Share a game and approve devices with their PIN"
 msgstr "Zdieľajte hru a schvaľujte zariadenia ich PIN-om"
 
+#: src/big_remote_play/ui/players_call.py
+msgid ""
+"Share also sends this computer's microphone with the game, so your friend "
+"can hear you twice. Turn off Microphone in Share while you talk here."
+msgstr ""
+"„Zdieľať“ posiela s hrou aj mikrofón tohto počítača, takže vás priateľ môže "
+"počuť dvakrát. Kým hovoríte tu, vypnite „Mikrofón“ v časti „Zdieľať“."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Share from this PC"
 msgstr "Zdieľať z tohto počítača"
@@ -8912,12 +9374,21 @@ msgstr "Zobraziť číslo na každej pripojenej obrazovke"
 msgid "Show all open windows"
 msgstr "Zobraziť všetky otvorené okná"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Show earlier messages"
+msgstr "Zobraziť skoršie správy"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 271
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Show icon in system tray and display desktop notifications"
 msgstr ""
 "Zobraziť ikonu v systémovej lište a zobraziť upozornenia na pracovnej ploche"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Show my screen"
+msgstr "Ukázať moju obrazovku"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show or hide the connection statistics"
@@ -8947,6 +9418,10 @@ msgstr "Zobrazovať štatistiky výkonu počas streamovania"
 #: src/big_remote_play/ui/host_view.py
 msgid "Show the mouse pointer"
 msgstr "Zobraziť kurzor myši"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Show the text of messages"
+msgstr "Zobrazovať text správ"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show this computer's mouse pointer"
@@ -9151,6 +9626,11 @@ msgstr ""
 "Zvuk z herného počítača sa cestou stráca. Pomôže káblové alebo menej "
 "vyťažené pripojenie."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Sound of the call"
+msgstr "Zvuk hovoru"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Source"
 msgstr "Zdroj"
@@ -9160,6 +9640,11 @@ msgstr "Zdroj"
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Spatial AQ"
 msgstr "Priestorové AQ"
+
+#. TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
+#: src/big_remote_play/ui/players_call.py
+msgid "Speaking"
+msgstr "Hovorí"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Stable"
@@ -9188,10 +9673,12 @@ msgid "Start it to play with your other devices."
 msgstr "Zapnite ho, aby ste mohli hrať s ďalšími zariadeniami."
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over"
 msgstr "Začať odznova"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over?"
 msgstr "Začať odznova?"
 
@@ -9233,6 +9720,10 @@ msgstr "Spustite zdieľanie, aby sa zobrazili spárované zariadenia"
 msgid "Start sharing, then press Check again."
 msgstr "Spustite zdieľanie a potom stlačte „Skontrolovať znova“."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Start showing"
+msgstr "Začať ukazovať"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Start the shared game on this computer now"
 msgstr "Spustiť zdieľanú hru na tomto počítači hneď teraz"
@@ -9271,12 +9762,17 @@ msgstr ""
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing starts.
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/input_priority.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 #: src/big_remote_play/ui/task_activity.py
 msgid "Starting…"
 msgstr "Spúšťa sa…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "State"
+msgstr "Stav"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 225
@@ -9372,6 +9868,11 @@ msgstr "Statický obraz"
 msgid "Stop"
 msgstr "Zastaviť"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Stop presenting"
+msgstr "Prestať ukazovať"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing"
 msgstr "Zastaviť zdieľanie"
@@ -9387,6 +9888,10 @@ msgstr "Najprv zastavte zdieľanie okna hry."
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
 msgstr "Prestať spúšťať s reláciou"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Stop watching"
+msgstr "Prestať sledovať"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -10013,6 +10518,10 @@ msgstr "Systémový zvuk nie je dostupný: nenašlo sa žiadne výstupné zariad
 msgid "System audio unavailable: there is no output to test."
 msgstr "Systémový zvuk nie je dostupný: nie je žiadny výstup na otestovanie."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "System choice"
+msgstr "Voľba systému"
+
 #: src/big_remote_play/host/health_checks.py
 msgid "System keyring"
 msgstr "Systémový zväzok kľúčov"
@@ -10093,6 +10602,14 @@ msgstr ""
 "Tailscale, ZeroTier alebo Headscale zvyčajne fungujú za akýmkoľvek "
 "smerovačom, vrátane CGNAT, bez otvárania portov a bez vystavenia Sunshine "
 "internetu."
+
+#: src/big_remote_play/ui/components.py
+msgid "Talk with the other person"
+msgstr "Hovoriť s druhým človekom"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Talk with the people you play with"
+msgstr "Rozprávajte sa s ľuďmi, s ktorými hráte"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Tap with one finger"
@@ -10341,6 +10858,26 @@ msgstr ""
 msgid "The base port must be between 6 and 65514."
 msgstr "Základný port musí byť v rozsahu od 6 do 65514."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is full."
+msgstr "Hovor je plný."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is over."
+msgstr "Hovor sa skončil."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was answered on another device."
+msgstr "Hovor bol prijatý na inom zariadení."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was declined."
+msgstr "Hovor bol odmietnutý."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The camera could not be used. Another program may have it open."
+msgstr "Kameru sa nepodarilo použiť. Možno ju má otvorenú iný program."
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 224
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -10397,6 +10934,10 @@ msgstr "Históriu pripojení sa nepodarilo načítať"
 msgid "The connection is slow"
 msgstr "Pripojenie je pomalé"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The connection of the call was lost."
+msgstr "Spojenie hovoru sa stratilo."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The connection request from {name} expired."
@@ -10417,6 +10958,13 @@ msgstr "Typ pripojenia sa nepodarilo určiť."
 #: src/big_remote_play/ui/controls_help.py
 msgid "The controller's guide (home) button"
 msgstr "Tlačidlo Guide (domov) na ovládači"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The conversations could not be read or saved. Check the free disk space."
+msgstr ""
+"Konverzácie sa nepodarilo načítať alebo uložiť. Skontrolujte voľné miesto na "
+"disku."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The credential could not be saved."
@@ -10534,6 +11082,26 @@ msgstr "Brána firewall púšťa ostatné počítače"
 #: src/big_remote_play/ui/host_view.py
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Firewall teraz povoľuje porty Sunshine."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"Brána firewall tohto počítača blokuje ostatných hráčov: vaše pozvánky nebudú "
+"fungovať."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Brána firewall povolí prichádzajúce spojenia TCP {port}, cez ktoré sa k "
+"tomuto počítaču pripájajú hráči, ktorých ste pozvali. Pravidlo zvyčajne "
+"zostane aj po reštarte a platí pre všetky sieťové rozhrania. Každého, koho "
+"ste nepozvali, počítač naďalej odmietne."
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -10766,6 +11334,18 @@ msgstr ""
 msgid "The main configuration file for Sunshine."
 msgstr "Hlavný konfiguračný súbor pre Sunshine."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"The microphone is open only while you hold the button of the call, or the "
+"space bar on it."
+msgstr ""
+"Mikrofón je otvorený len vtedy, keď držíte tlačidlo hovoru alebo na ňom "
+"medzerník."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The microphone stopped working. Check it and turn it on again."
+msgstr "Mikrofón prestal fungovať. Skontrolujte ho a znova zapnite."
+
 #: src/big_remote_play/ui/support_center.py
 msgid "The mouse pointer is missing"
 msgstr "Kurzor myši chýba"
@@ -10885,6 +11465,18 @@ msgstr ""
 "vytvoriť. Po inštalácii alebo aktualizácii Sunshine tento počítač raz "
 "reštartujte a potom sa znova pripojte."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The other device could not be reached. Both must be on the same network or "
+"private network, with Big Remote Play open."
+msgstr ""
+"Druhé zariadenie sa nepodarilo zastihnúť. Obe musia byť v rovnakej sieti "
+"alebo súkromnej sieti s otvoreným Big Remote Play."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other device is answering another request. Try again in a moment."
+msgstr "Druhé zariadenie odpovedá na inú žiadosť. Skúste to o chvíľu znova."
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "The other device is in another house, city or network."
 msgstr "Druhé zariadenie je v inom dome, meste alebo sieti."
@@ -10914,6 +11506,18 @@ msgstr ""
 "Iná inštalácia sa nedokončila. Technické podrobnosti ukazujú, čo sa stalo; "
 "tu to môžete skúsiť znova."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person cannot be reached now."
+msgstr "Druhého človeka teraz nemožno zastihnúť."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person did not accept."
+msgstr "Druhý človek pozvanie neprijal."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person is in another call."
+msgstr "Druhý človek je v inom hovore."
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "The other person picks this computer under Connect. If it is not listed, "
@@ -10921,6 +11525,10 @@ msgid ""
 msgstr ""
 "Druhá osoba vyberie tento počítač v časti Pripojiť. Ak v zozname nie je, "
 "pošlite jej údaje na pripojenie."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "The others see only this window. This is the safest choice."
+msgstr "Ostatní vidia len toto okno. Je to najbezpečnejšia voľba."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid ""
@@ -11432,7 +12040,16 @@ msgstr ""
 "Používateľ a heslo Sunshine na tomto počítači – rovnaké ako pre jeho webový "
 "panel. Vyžadujú sa len raz."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The voices of the call stopped. Check the speaker, then leave the call and "
+"enter it again."
+msgstr ""
+"Hlasy v hovore stíchli. Skontrolujte reproduktor, potom hovor opustite a "
+"znova doň vstúpte."
+
 #: src/big_remote_play/ui/game_library_dialog.py
+#: src/big_remote_play/ui/players_present.py
 msgid "The whole screen"
 msgstr "Celá obrazovka"
 
@@ -11449,6 +12066,11 @@ msgstr ""
 #, python-brace-format
 msgid "The {platform} games could not be read"
 msgstr "Hry zo služby {platform} sa nepodarilo načítať"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Their devices ring together, and the first to answer takes the call."
+msgstr ""
+"Zariadenia tohto človeka zvonia spolu a hovor získa prvé, ktoré ho prijme."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11482,6 +12104,11 @@ msgid "These checks run on this computer and do not change the game PC."
 msgstr ""
 "Tieto kontroly sa vykonávajú na tomto počítači a nemenia herný počítač."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"These choices are only for the call. The sound of the game does not change."
+msgstr "Tieto voľby platia len pre hovor. Zvuk hry sa nemení."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "These choices control how sound is played during this connection."
 msgstr "Tieto možnosti určujú spôsob prehrávania zvuku počas tohto pripojenia."
@@ -11492,7 +12119,7 @@ msgstr "Tieto možnosti určujú spôsob prehrávania zvuku počas tohto pripoje
 msgid "These could not be put back: {items}"
 msgstr "Nepodarilo sa obnoviť: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Tieto pravidlá platia do reštartu tohto počítača."
 
@@ -11503,6 +12130,23 @@ msgid ""
 msgstr ""
 "Tieto nastavenia buď odošlú požiadavku hernému počítaču, alebo skontrolujú "
 "pripojenie. Herný počítač môže nepodporované požiadavky ignorovať."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "They are deleted from this computer. The other devices keep theirs."
+msgstr "Odstránia sa z tohto počítača. Ostatné zariadenia si ponechajú svoje."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"They can no longer write, call or see your screen. The messages with them "
+"are deleted from this computer. A new invitation is needed to talk again."
+msgstr ""
+"Už vám nemôže písať, volať ani vidieť vašu obrazovku. Správy s týmto "
+"človekom sa z tohto počítača odstránia. Na ďalší rozhovor bude potrebná nová "
+"pozvánka."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "They hear you"
+msgstr "Počujú vás"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "This PC did not appear in the list?"
@@ -11609,6 +12253,10 @@ msgstr "Tento počítač sa nepodarilo skontrolovať."
 msgid "This computer could not join."
 msgstr "Tento počítač sa nemohol pripojiť."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This computer could not start the sound of the call."
+msgstr "Tento počítač nedokázal spustiť zvuk hovoru."
+
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "This computer has no system keyring running (KWallet or GNOME Keyring), so "
@@ -11672,6 +12320,22 @@ msgstr "Tento počítač nie je pripojený k tejto sieti."
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Tento počítač zatiaľ nie je v zozname zariadení Tailscale."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"This computer is not on a network that others can reach. Connect it to a "
+"network or open Connect your devices."
+msgstr ""
+"Tento počítač nie je v sieti, kde by ho ostatní zastihli. Pripojte ho k "
+"sieti alebo otvorte „Prepojte svoje zariadenia“."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer is not on a network that others can reach. Messages are sent "
+"when it is."
+msgstr ""
+"Tento počítač nie je v sieti, kde by ho ostatní zastihli. Správy sa odošlú, "
+"keď bude."
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This computer is not on the network"
 msgstr "Tento počítač nie je v sieti"
@@ -11728,6 +12392,14 @@ msgid ""
 "This computer stops using this network. The network itself is not deleted."
 msgstr "Tento počítač prestane túto sieť používať. Samotná sieť sa neodstráni."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer will be new to your friends: they need an invitation again, "
+"and your groups end. Your messages stay here."
+msgstr ""
+"Pre vašich priateľov bude tento počítač nový: znova budú potrebovať pozvánku "
+"a vaše skupiny sa skončia. Vaše správy tu zostanú."
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "This computer will no longer see devices on this network until it joins "
@@ -11771,6 +12443,10 @@ msgstr ""
 "cielenie prenosovej rýchlosti a iné možnosti okrem 'vbr_latency' závisia od "
 "vynucovania HRD, aby pomohli obmedziť pretečenie prenosovej rýchlosti."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "This could not be captured. Choose another window or screen."
+msgstr "Toto sa nepodarilo zachytiť. Vyberte iné okno alebo obrazovku."
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential could not be saved."
 msgstr "Tieto prihlasovacie údaje sa nepodarilo uložiť."
@@ -11801,6 +12477,14 @@ msgid ""
 msgstr ""
 "Toto prostredie nevie zdieľať jediné okno. Aktualizujte KDE Plasma alebo "
 "zvoľte Celá plocha."
+
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"This desktop does not let programs show windows or screens. Install its xdg-"
+"desktop-portal."
+msgstr ""
+"Toto prostredie nedovoľuje programom ukazovať okná ani obrazovky. "
+"Nainštalujte jeho xdg-desktop-portal."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 291
@@ -11873,6 +12557,27 @@ msgstr ""
 "snímanie vypnite automatické nastavenia, ako grafickú kartu zvoľte Software "
 "(CPU) a reštartujte zdieľanie."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation expired. Ask for a new one."
+msgstr "Platnosť tejto pozvánky vypršala. Požiadajte o novú."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation needs a newer version of Big Remote Play."
+msgstr "Táto pozvánka potrebuje novšiu verziu Big Remote Play."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was cancelled. Ask for a new one."
+msgstr "Táto pozvánka bola zrušená. Požiadajte o novú."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was made on this computer. Send it to the other person."
+msgstr ""
+"Táto pozvánka bola vytvorená na tomto počítači. Pošlite ju druhému človeku."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was used already. Ask for a new one."
+msgstr "Táto pozvánka už bola použitá. Požiadajte o novú."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "This is a request. It only works when the game PC supports it."
 msgstr "Toto je požiadavka. Funguje iba vtedy, keď ju herný počítač podporuje."
@@ -11892,6 +12597,10 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "This is not a code from the other device."
 msgstr "Toto nie je kód z druhého zariadenia."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This is not a complete invitation. Copy all of it and try again."
+msgstr "Pozvánka nie je úplná. Skopírujte ju celú a skúste to znova."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This is not a domain."
@@ -11928,6 +12637,10 @@ msgstr "Toto je počítač, na ktorom pobeží hra."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This key adds one computer; it is not an API key."
 msgstr "Tento kľúč pridáva jeden počítač; nie je to kľúč API."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "This message is too long"
+msgstr "Táto správa je príliš dlhá"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This name does not lead to a server yet."
@@ -11988,6 +12701,10 @@ msgid ""
 msgstr ""
 "Toto počítač iba vyhľadá, nespáruje ho. Ak sieť blokuje vyhľadávanie, "
 "použite adresu."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "This player is blocked. Nothing can be sent or received."
+msgstr "Tento hráč je zablokovaný. Nemožno nič odoslať ani prijať."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -12175,6 +12892,8 @@ msgstr "Dôveryhodné zdroje webového rozhrania"
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12225,6 +12944,18 @@ msgstr ""
 "Možnosti ladenia, ktoré sa použijú po predvoľbe. Predvolená hodnota je "
 "zerolatency."
 
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera off"
+msgstr "Vypnúť kameru"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera on"
+msgstr "Zapnúť kameru"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Turn notifications on"
+msgstr "Zapnúť oznámenia"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn off"
 msgstr "Vypnúť"
@@ -12233,6 +12964,11 @@ msgstr "Vypnúť"
 msgid "Turn off ZeroTier?"
 msgstr "Vypnúť ZeroTier?"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Turn off players"
+msgstr "Vypnúť hráčov"
+
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn on"
 msgstr "Zapnúť"
@@ -12346,6 +13082,10 @@ msgstr "Nedostupné"
 msgid "Unavailable: {device}"
 msgstr "Nedostupné: {device}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Unblock"
+msgstr "Odblokovať"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 215
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 226
@@ -12394,6 +13134,11 @@ msgstr ""
 "Ak si to systémový zväzok kľúčov vyžiada, odomknite ho a potom stlačte "
 "„Uložiť“."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Unmute"
+msgstr "Zrušiť stlmenie"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Unnamed device"
 msgstr "Zariadenie bez názvu"
@@ -12406,6 +13151,10 @@ msgstr "Nestabilná"
 #: src/big_remote_play/ui/host_view.py
 msgid "Unstable network mode"
 msgstr "Režim nestabilnej siete"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Until I delete them"
+msgstr "Kým ich neodstránim"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid ""
@@ -12494,6 +13243,11 @@ msgstr ""
 "ponúkajú bezplatné verejné doménové názvy podľa dostupnosti, pravidiel "
 "obnovenia a podmienok. Je to voliteľné: dostupná verejná adresa IP funguje "
 "aj bez domény."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Use an invitation"
+msgstr "Použiť pozvánku"
 
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
@@ -12748,6 +13502,14 @@ msgstr "Virtuálny ovládač"
 msgid "Voice calls"
 msgstr "Hlasové hovory"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Voices play on"
+msgstr "Hlasy sa prehrávajú na"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Volume of the voices"
+msgstr "Hlasitosť hlasov"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Vulkan (experimental)"
 msgstr "Vulkan (experimentálne)"
@@ -12804,13 +13566,26 @@ msgstr "Čaká sa na autorizáciu"
 msgid "Waiting for data…"
 msgstr "Čaká sa na údaje…"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting for others"
+msgstr "Čaká sa na ostatných"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Waiting for the game to open again…"
 msgstr "Čaká sa na opätovné otvorenie hry…"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Waiting for the person who keeps the group."
+msgstr "Čaká sa na človeka, ktorý skupinu drží."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Waiting for the server owner"
 msgstr "Čaká sa na vlastníka servera"
+
+#. TRANSLATORS: state of a chat message: the other device is offline, it will be sent later.
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting to be sent"
+msgstr "Čaká na odoslanie"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Warn when connection quality drops"
@@ -12823,6 +13598,10 @@ msgstr "Upozorní, keď firewall alebo sieťové pravidlá môžu brániť pripo
 #: src/big_remote_play/ui/host_view.py
 msgid "Washed out on devices without HDR"
 msgstr "Vyblednuté farby na zariadeniach bez HDR"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Watch"
+msgstr "Sledovať"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "We are still waiting for DNS"
@@ -12898,6 +13677,10 @@ msgid ""
 msgstr ""
 "Akým ovládačom sa na tomto počítači stane vlastný ovládač druhého "
 "zariadenia. Platí od ďalšieho spustenia zdieľania."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "What the others would see"
+msgstr "Čo by videli ostatní"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "What the server recorded, for troubleshooting"
@@ -13019,9 +13802,21 @@ msgstr ""
 "Či sa kurzor zobrazí v obraze, závisí od snímania obrazovky, ktoré Sunshine "
 "používa, a to je známe iba počas zdieľania."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Which camera?"
+msgstr "Ktorá kamera?"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Which computer shows this code?"
 msgstr "Ktorý počítač zobrazuje tento kód?"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"While Big Remote Play is open, it then waits for your players on your own "
+"networks. No server and no account are used."
+msgstr ""
+"Kým je Big Remote Play otvorené, čaká na vašich hráčov vo vašich vlastných "
+"sieťach. Nepoužíva sa žiadny server ani účet."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -13046,6 +13841,15 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "Who is the other computer for?"
 msgstr "Pre koho je druhý počítač?"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Who may watch"
+msgstr "Kto smie sledovať"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Who to invite"
+msgstr "Koho pozvať"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13150,6 +13954,23 @@ msgstr ""
 "ovládanie na obrazovke. Tlačidlá sa kreslia na telefóne a viaceré fungujú "
 "naraz."
 
+#: build-aux/i18n/br.com.biglinux.remoteplay.metainfo.xml.in
+msgid ""
+"Write, call and show a window or screen to the people you invited, also "
+"without a game"
+msgstr ""
+"Píšte, volajte a ukazujte okno alebo obrazovku ľuďom, ktorých ste pozvali, "
+"aj bez hry"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Write, call and show each other a window or a screen, also without a game. "
+"Only people you invite can reach you, and nobody controls your computer from "
+"here."
+msgstr ""
+"Píšte si, volajte a ukazujte si okno alebo obrazovku, aj bez hry. Zastihnú "
+"vás len ľudia, ktorých pozvete, a nikto odtiaľto neovláda váš počítač."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "X11 screen capture"
 msgstr "Snímanie obrazovky X11"
@@ -13188,6 +14009,39 @@ msgstr "Včera"
 msgid "Yesterday at {time}"
 msgstr "Včera o {time}"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You"
+msgstr "Vy"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "You are no longer in this group"
+msgstr "V tejto skupine už nie ste"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"You are no longer in this group. Its messages stay here until you clear them."
+msgstr "V tejto skupine už nie ste. Správy tu zostanú, kým ich nevymažete."
+
+#. TRANSLATORS: {what} is the window or screen this person shows, {names} who is watching it.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "You are showing: {what}. Watching now: {names}."
+msgstr "Ukazujete: {what}. Práve sledujú: {names}."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"You blocked {name}, who keeps this group. Nothing can be sent or received."
+msgstr ""
+"Zablokovali ste hráča {name}, ktorý túto skupinu drží. Nemožno nič odoslať "
+"ani prijať."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You can come back only with a new invitation."
+msgstr "Vrátiť sa môžete len s novou pozvánkou."
+
 #: src/big_remote_play/ui/input_priority.py
 msgid "You can control the mouse and keyboard again"
 msgstr "Myš a klávesnicu môžete znova ovládať"
@@ -13198,6 +14052,10 @@ msgid ""
 msgstr ""
 "Môžete použiť doménu, ktorú už vlastníte, alebo si ju zaregistrovať u "
 "poskytovateľa domén."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You keep this group: leaving ends it for everyone."
+msgstr "Túto skupinu držíte vy: keď odídete, skončí sa pre všetkých."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13210,6 +14068,10 @@ msgstr ""
 "nastaviť smerovač a firewall. Doména neobchádza CGNAT ani dvojitý NAT. Ak sú "
 "prichádzajúce pripojenia blokované, obráťte sa na poskytovateľa internetu "
 "alebo použite VPN."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "You were removed from the call."
+msgstr "Odobrali vás z hovoru."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "You're controlling this PC"
@@ -13271,6 +14133,15 @@ msgstr ""
 "Váš priateľ si nainštaluje Tailscale, otvorí odkaz a prihlási sa vlastným "
 "účtom. Uvidí iba tento počítač."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your friends know this computer by a key that is not in this keyring. Open "
+"the desktop session where you turned Players on, or start over."
+msgstr ""
+"Vaši priatelia poznajú tento počítač podľa kľúča, ktorý v tomto zväzku "
+"kľúčov nie je. Otvorte reláciu pracovnej plochy, v ktorej ste zapli funkciu "
+"Hráči, alebo začnite odznova."
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Your games. Any screen. Anywhere."
 msgstr "Vaše hry. Akákoľvek obrazovka. Kdekoľvek."
@@ -13286,6 +14157,11 @@ msgstr "Váš poskytovateľ internetu blokuje prichádzajúce pripojenia."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your internet provider may block incoming connections."
 msgstr "Váš poskytovateľ internetu môže blokovať prichádzajúce pripojenia."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Your name for other players"
+msgstr "Vaše meno pre ostatných hráčov"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your other device is connected"
@@ -13309,6 +14185,14 @@ msgstr "Váš vlastný server súkromnej siete."
 msgid "Your own {names} was kept as it is."
 msgstr "Vaša vlastná verzia {names} zostala bez zmeny."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your password keyring did not open. If a window asks for its password, "
+"answer it, then try again."
+msgstr ""
+"Váš zväzok kľúčov sa neotvoril. Ak niektoré okno žiada jeho heslo, zadajte "
+"ho a skúste to znova."
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Your password may be requested."
 msgstr "Môže sa vyžadovať heslo."
@@ -13324,6 +14208,18 @@ msgstr "Tu sa zobrazia vaše nedávne relácie."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your router needs one more step"
 msgstr "Váš smerovač potrebuje ešte jeden krok"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Your screen is being shown."
+msgstr "Vaša obrazovka sa ukazuje."
+
+#: src/big_remote_play/ui/players_present.py
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"Your screen is no longer shown: the window was closed or the permission "
+"ended."
+msgstr ""
+"Vaša obrazovka sa už neukazuje: okno sa zavrelo alebo povolenie skončilo."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Your secure connection is turned off"
@@ -13424,6 +14320,10 @@ msgstr "journalctl -u headscale"
 msgctxt "screen"
 msgid "main"
 msgstr "hlavná"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "nobody"
+msgstr "nikto"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
@@ -13557,6 +14457,15 @@ msgstr[0] "Na tomto počítači sa našla {count} hra."
 msgstr[1] "Na tomto počítači sa našli {count} hry."
 msgstr[2] "Na tomto počítači sa našlo {count} hier."
 
+#. TRANSLATORS: how many people take part in the call, including this person.
+#: src/big_remote_play/ui/players_words.py
+#, python-brace-format
+msgid "{count} in the call"
+msgid_plural "{count} in the call"
+msgstr[0] "{count} v hovore"
+msgstr[1] "{count} v hovore"
+msgstr[2] "{count} v hovore"
+
 #. TRANSLATORS: tooltip and accessible text of the exclamation next to Share in the sidebar; {count} is how many checks need attention.
 #: src/big_remote_play/ui/main_window.py
 #, python-brace-format
@@ -13592,6 +14501,14 @@ msgstr[0] "Ďalšie {count} spárované zariadenie"
 msgstr[1] "Ďalšie {count} spárované zariadenia"
 msgstr[2] "Ďalších {count} spárovaných zariadení"
 
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} new message"
+msgid_plural "{count} new messages"
+msgstr[0] "{count} nová správa"
+msgstr[1] "{count} nové správy"
+msgstr[2] "{count} nových správ"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{count} online"
@@ -13599,6 +14516,14 @@ msgid_plural "{count} online"
 msgstr[0] "{count} online"
 msgstr[1] "{count} online"
 msgstr[2] "{count} online"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} človek"
+msgstr[1] "{count} ľudia"
+msgstr[2] "{count} ľudí"
 
 #: src/big_remote_play/ui/input_priority.py
 #, python-brace-format
@@ -13680,6 +14605,16 @@ msgstr "{name} (nepripojené)"
 msgid "{name} (this computer)"
 msgstr "{name} (tento počítač)"
 
+#. TRANSLATORS: {name} is the person's name and {device} their device, as they typed them.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} ({device}) uses your invitation. Accept only if their screen shows "
+"the same digits."
+msgstr ""
+"{name} ({device}) používa vašu pozvánku. Prijmite len vtedy, keď jeho "
+"obrazovka ukazuje rovnaké číslice."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "{name} can now play on this computer."
@@ -13708,6 +14643,16 @@ msgstr "{name} sa nepodarilo zapnúť."
 #, python-brace-format
 msgid "{name} could not be stopped."
 msgstr "{name} sa nepodarilo vypnúť."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} invited you to this group."
+msgstr "{name} vás pozýva do tejto skupiny."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} is calling"
+msgstr "{name} volá"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -13743,6 +14688,18 @@ msgstr "{name} je vypnutý"
 msgid "{name} is on"
 msgstr "{name} je zapnutý"
 
+#. TRANSLATORS: only one person of a call shows a screen at a time.
+#: src/big_remote_play/ui/players_present.py
+#, python-brace-format
+msgid "{name} is showing a screen now. Yours takes its place."
+msgstr "{name} teraz ukazuje obrazovku. Vaša ju nahradí."
+
+#. TRANSLATORS: {name} is the person of the call who shows a window or a whole screen.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "{name} is showing their screen"
+msgstr "{name} ukazuje svoju obrazovku"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{name} is using the Tailscale app now"
@@ -13752,6 +14709,15 @@ msgstr "{name} teraz používa aplikáciu Tailscale"
 #, python-brace-format
 msgid "{name} is waiting. Type the PIN it shows."
 msgstr "{name} čaká. Zadajte PIN, ktorý zobrazuje."
+
+#. TRANSLATORS: {name} is the person who made the invitation.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} must accept now. Check together that both screens show these digits:"
+msgstr ""
+"{name} teraz musí prijať. Spoločne skontrolujte, že obe obrazovky ukazujú "
+"tieto číslice:"
 
 #. TRANSLATORS: one line of the text copied for the other person; {provider} is Tailscale, ZeroTier or Headscale.
 #: src/big_remote_play/ui/host_view.py
@@ -13781,6 +14747,7 @@ msgid "{name} stopped waiting."
 msgstr "Zariadenie {name} prestalo čakať."
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_page.py
 #, python-brace-format
 msgid "{name} wants to connect"
 msgstr "{name} sa chce pripojiť"

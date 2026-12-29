@@ -142,6 +142,46 @@ Several devices can play on the same computer at the same time: each friend conn
 
 If a stream ends a few seconds after the game appears, Connect shows **The connection to the game PC was lost** with the reason. When the network could not carry the chosen quality, **Lower quality and connect again** halves the video bitrate, keeps it as your choice and reconnects; repeat until the stream holds. A friend on slow Wi-Fi or watching a video call's screen share at the same time usually needs a lower rate than the others. More in [troubleshooting](troubleshooting.md#the-connection-to-the-game-pc-was-lost-a-few-seconds-after-the-game-appears).
 
+## Talk with the people you play with
+
+**Players** in the sidebar is for messages, calls and showing a screen. It works with or without a game, and it has nothing to do with pairing Moonlight: a person you talk with cannot connect to your games, and nobody controls your computer from there.
+
+### Add someone
+
+1. Open **Players**, check your name and choose **Turn on**. From then on Big Remote Play waits for your players while it is open.
+2. Choose **Invite someone**. Send the invitation by a messenger you already use, or let their phone read the QR code. It works once, for 15 minutes.
+   When the page says that the firewall blocks other players, choose **Allow in firewall** first.
+3. The other person opens **Players → Use an invitation** in Big Remote Play or in the Big Remote Play Controller app.
+4. Both screens show six digits. Compare them, by voice if you can, and choose **Accept**.
+
+Both devices must be on the same local network, or on the same private network (see [Connect your devices](#connect-your-devices)).
+
+### Write
+
+Choose the person and write. *Waiting to be sent* means the message stays here until the other device is reachable; *Delivered* means the other device has it, not that it was read. **New group** in the menu makes a group; its messages and calls work while the device that made it is reachable. That device passes on the group's messages and can read them, so join groups only of people you trust.
+
+While a game is shared or played here, messages arrive in silence. **Players settings** has this choice (**Do not disturb during the game**), whether notifications show the text, and how long messages are kept.
+
+### Call
+
+- **Call** or **Call with camera** rings for 45 seconds on every device of the person. The other side can **Answer**, **Only listen** or **Decline**.
+- **Mute**, **Turn camera on** and **Leave call** are always in the call. On other pages the call stays in a bar at the top.
+- **Sound of the call** sets the microphone, where the voices play, their volume and **Push to talk**. None of it changes the sound of the game.
+- With a headset the others do not hear their own voices come back.
+- If **Microphone** is on in **Share → Preferences → Sound**, your friend can hear you twice; the page tells you to turn it off there during the call.
+
+### Show a window or your screen
+
+1. In the call, choose **Show my screen** and then a window or a screen. A window is the safest choice.
+2. **Look first** shows what the others would see and **Who may watch**. Choose **Start showing**.
+3. The call says who is watching. Uncheck a person to stop showing to them, or choose **Stop presenting**.
+
+Only one person shows at a time. When someone else is showing, yours takes its place after you confirm. If the window closes, showing ends; it never continues with something else. The sound of what you show is not sent.
+
+### Remove or block
+
+Open **Details** in the conversation. **Block** stops messages and calls and keeps the person in the list. **Remove** also deletes the messages here; talking again needs a new invitation.
+
 ## See how good the connection is
 
 The connection cards on Connect and Share measure the network round trip with one ping every five seconds and judge the last minute, so one slow reply does not change the verdict:

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 22:43+0000\n"
+"POT-Creation-Date: 2026-12-29 08:57+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Estonian\n"
@@ -127,6 +127,7 @@ msgid "3. Sign in"
 msgstr "3. Logi sisse"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "30 days"
 msgstr "30 päeva"
 
@@ -163,6 +164,7 @@ msgid "720p · 60 FPS · 8 Mbps"
 msgstr "720p · 60 FPS · 8 Mbps"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "90 days"
 msgstr "90 päeva"
 
@@ -376,6 +378,14 @@ msgstr "API-luba"
 #: src/big_remote_play/ui/main_window.py
 msgid "About"
 msgstr "Teave"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept"
+msgstr "Nõustu"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept this player?"
+msgstr "Kas nõustuda selle mängijaga?"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Accepts touch"
@@ -703,7 +713,8 @@ msgstr ""
 "ja Moonlighti seadeid."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -726,7 +737,8 @@ msgstr "Luba aeglane HEVC kodeerimine"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Kas lubada Sunshine tulemüürist läbi?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Luba tulemüüris"
 
@@ -765,6 +777,10 @@ msgid ""
 msgstr ""
 "Luba see üks kord. Küsitakse sinu parooli; pärast töötab Tailscale ilma "
 "selleta."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Kas lubada mängijad tulemüürist läbi?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -890,6 +906,14 @@ msgstr ""
 msgid "Animation"
 msgstr "Animatsioon"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Announces this computer to the local network, without your name, so that "
+"your players find it when its address changes."
+msgstr ""
+"Teatab sellest arvutist kohtvõrgus, ilma sinu nimeta, et sinu mängijad "
+"leiaksid selle, kui aadress muutub."
+
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
 msgstr "Üks teine serveri muudatus on veel pooleli."
@@ -909,6 +933,10 @@ msgstr ""
 "ei mängi: uus seade näitab teadet „The computer is currently in a game”. "
 "Lõpeta voog teistes seadmetes, seo uus seade ja ühenda seejärel teised "
 "uuesti. Sidumine on vaja teha ainult üks kord."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Another device of someone here"
+msgstr "Kellegi siinse teine seade"
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -952,6 +980,11 @@ msgstr "Teine server"
 #: src/big_remote_play/ui/main_window.py
 msgid "Another way to connect distant PCs."
 msgstr "Veel üks viis kaugel asuvate arvutite ühendamiseks."
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Answer"
+msgstr "Vasta kõnele"
 
 #: src/big_remote_play/ui/main_window.py
 msgid ""
@@ -1291,7 +1324,7 @@ msgid "BW (target)"
 msgstr "Ribalaius (siht)"
 
 #: src/big_remote_play/ui/headscale_wizard.py
-#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
 msgid "Back"
 msgstr "Tagasi"
 
@@ -1316,6 +1349,10 @@ msgstr "Tagasi avalehele"
 #: src/big_remote_play/ui/provider_page.py
 msgid "Back to Share"
 msgstr "Tagasi lehele Jaga"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Back to the conversations"
+msgstr "Tagasi vestluste juurde"
 
 #: src/big_remote_play/ui/main_window.py
 msgid "Back to the previous page"
@@ -1554,7 +1591,11 @@ msgstr "Big WM Virtual Keyboard leitud"
 msgid "Bind Address"
 msgstr "Sidumise aadress"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Block"
+msgstr "Blokeeri"
+
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_words.py
 msgid "Blocked"
 msgstr "Blokeeritud"
 
@@ -1593,6 +1634,14 @@ msgstr "Mõlemad arvutid peavad kasutama sama valikut."
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "Mõlemad seadmed on ühendatud samasse Wi-Fi-võrku või ruuterisse."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Both people see the same six digits before anything is accepted, and you "
+"confirm on this computer."
+msgstr ""
+"Mõlemad näevad enne nõustumist samu kuut numbrit ja sina kinnitad selles "
+"arvutis."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Browse files on this computer"
@@ -1653,9 +1702,45 @@ msgstr "Caddy ei käivitunud."
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr "Caddy hangib HTTPS-sertifikaadi Let's Encryptist automaatselt."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Call"
+msgstr "Helista"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Call someone else in"
+msgstr "Kutsu veel keegi kõnesse"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Call with camera"
+msgstr "Helista kaameraga"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Calling…"
+msgstr "Helistamine…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Calls"
+msgstr "Kõned"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "Voost välja jäetud kõned"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"Calls need programs that are not installed: {packages}. Messages work "
+"without them."
+msgstr ""
+"Kõned vajavad programme, mis pole paigaldatud: {packages}. Sõnumid töötavad "
+"ilma nendeta."
+
+#. TRANSLATORS: accessible name of the picture of a camera.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Camera of {name}"
+msgstr "Kaamera: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 219
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 425
@@ -1681,6 +1766,9 @@ msgstr "Saab ühenduda ilma uue PIN-ita"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
@@ -1690,6 +1778,10 @@ msgstr "Tühista"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Cancel the request"
 msgstr "Tühista taotlus"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Cancel this invitation"
+msgstr "Tühista see kutse"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 206
 #: src/big_remote_play/ui/host_view.py
@@ -1731,6 +1823,10 @@ msgstr ""
 msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr ""
 "Ruuteri seadete muutmine ilmselt ei aita. VPS on usaldusväärne lahendus."
+
+#: src/big_remote_play/ui/components.py src/big_remote_play/ui/main_window.py
+msgid "Chat, calls and screens with your friends"
+msgstr "Vestlus, kõned ja ekraanid sõpradega"
 
 #: src/big_remote_play/host/health_checks.py
 msgctxt "check state"
@@ -1951,6 +2047,10 @@ msgstr "Uuesti proovimiseks vali „Seadista server“."
 msgid "Choose a computer"
 msgstr "Vali arvuti"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Choose a conversation"
+msgstr "Vali vestlus"
+
 #: src/big_remote_play/ui/preferences.py
 msgid "Choose a file created by “Create a backup”."
 msgstr "Vali fail, mis on loodud käsuga „Loo varukoopia“."
@@ -1959,9 +2059,17 @@ msgstr "Vali fail, mis on loodud käsuga „Loo varukoopia“."
 msgid "Choose a password for sharing"
 msgstr "Vali jagamiseks parool"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a screen…"
+msgstr "Vali ekraan…"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Choose a source, then start sharing."
 msgstr "Vali allikas ja alusta jagamist."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a window…"
+msgstr "Vali aken…"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Choose another option"
@@ -2060,6 +2168,10 @@ msgstr "Logide puhastamine"
 msgid "Clear history"
 msgstr "Tühjenda ajalugu"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Clear messages…"
+msgstr "Tühjenda sõnumid…"
+
 #: src/big_remote_play/ui/connection_history.py
 #: src/big_remote_play/ui/history_dialog.py
 msgid "Clear the connection history?"
@@ -2081,6 +2193,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1225
 #: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/touch_controls.py usr/bin/big-remote-play
 msgid "Close"
 msgstr "Sulge"
@@ -2456,7 +2569,8 @@ msgstr "Võrguga ühendamine…"
 msgid "Connecting to {name}…"
 msgstr "Ühendamine: {name}…"
 
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/task_activity.py
@@ -2502,6 +2616,11 @@ msgstr "Ühenduse ajalugu"
 #: src/big_remote_play/ui/host_view.py
 msgid "Connection information"
 msgstr "Ühenduse teave"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_words.py
+msgid "Connection lost. Trying again…"
+msgstr "Ühendus katkes. Proovitakse uuesti…"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Connection methods"
@@ -2572,6 +2691,7 @@ msgstr "Teenusega ühendumine…"
 
 #: src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Continue"
 msgstr "Jätka"
 
@@ -2635,7 +2755,12 @@ msgstr ""
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Juhib klahvikombinatsioone, nagu Alt+Tab ja Super-klahv."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Conversations"
+msgstr "Vestlused"
+
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Copied"
 msgstr "Kopeeritud"
 
@@ -2673,6 +2798,10 @@ msgstr "Kopeeri kood"
 #: src/big_remote_play/ui/host_view.py
 msgid "Copy connection information"
 msgstr "Kopeeri ühenduse teave"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Copy invitation"
+msgstr "Kopeeri kutse"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 356
 #: src/big_remote_play/ui/host_view.py
@@ -2857,6 +2986,10 @@ msgstr "Loo ühekordne võti"
 msgid "Create a one-time sign-in key that expires in one hour."
 msgstr "Loo ühekordne sisselogimisvõti, mis aegub ühe tunni pärast."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Create group"
+msgstr "Loo rühm"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Create invitation"
 msgstr "Loo kutse"
@@ -3006,12 +3139,18 @@ msgstr ""
 "Debian 12, Ubuntu 24.04 ja uuemad versioonid sisaldavad Caddyt. Vanemas "
 "süsteemis lisa kõigepealt Caddy enda hoidla (caddyserver.com)."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Decline"
+msgstr "Keeldu"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
 msgstr "Vaikemikrofon"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 815
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete"
 msgstr "Kustuta"
@@ -3028,9 +3167,18 @@ msgstr "Kustuta kõik"
 msgid "Delete entry?"
 msgstr "Kustuta sissekanne?"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Delete these messages?"
+msgstr "Kas kustutada need sõnumid?"
+
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete this saved network"
 msgstr "Kustuta see salvestatud võrk"
+
+#. TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Delivered"
+msgstr "Kohale toimetatud"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Desktop"
@@ -3064,6 +3212,7 @@ msgid "Detailed Logs"
 msgstr "Üksikasjalikud logid"
 
 #: src/big_remote_play/ui/connection_cards.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Details"
 msgstr "Üksikasjad"
 
@@ -3074,6 +3223,10 @@ msgstr "Üksikasjad ja helitest on jaotises Eelistused."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Detected automatically"
 msgstr "Tuvastatud automaatselt"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Device"
+msgstr "Seade"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Device approved"
@@ -3245,6 +3398,14 @@ msgstr "Kuvarežiim"
 msgid "Displays latency, frame rate, and decoding information over the stream."
 msgstr "Kuvab voo peal latentsuse, kaadrisageduse ja dekodeerimise andmed."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Do not disturb during the game"
+msgstr "Ära sega mängu ajal"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Do not reply"
+msgstr "Ära vasta"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Do you already have a domain?"
 msgstr "Kas sul on juba domeen?"
@@ -3319,6 +3480,10 @@ msgid ""
 "Each finger touches this computer's screen, where the desktop accepts touch."
 msgstr "Iga sõrm puudutab selle arvuti ekraani, kus töölaud puudutust toetab."
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Earlier message"
+msgstr "Varasem sõnum"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "Lihtsam ja turvalisem. Näide: headscale.example.com"
@@ -3365,6 +3530,10 @@ msgstr "E-post"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Email (optional)"
 msgstr "E-post (valikuline)"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Emoji"
+msgstr "Emotikonid"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 300
@@ -3454,6 +3623,10 @@ msgstr "Kas lõpetada voog kõigi jaoks?"
 #: src/big_remote_play/ui/host_view.py
 msgid "Ending the stream and restoring this computer's settings…"
 msgstr "Voo lõpetamine ja selle arvuti sätete taastamine…"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Enlarge"
+msgstr "Suurenda"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Enter Sunshine password"
@@ -3643,6 +3816,10 @@ msgstr "Kõik muu töötab ka ilma selleta."
 msgid "Everything is ready"
 msgstr "Kõik on valmis"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Everything on it is seen, also messages and passwords that appear."
+msgstr "Näha on kõik, mis sellel on, ka ilmuvad sõnumid ja paroolid."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Example: headscale.example.com"
 msgstr "Näide: headscale.example.com"
@@ -3661,7 +3838,7 @@ msgid "Excellent"
 msgstr "Suurepärane"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 784
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "Täideviimine ebaõnnestus või tühistati."
 
@@ -3844,6 +4021,10 @@ msgstr ""
 msgid "Form filled for {name}"
 msgstr "Vorm on täidetud {name} jaoks"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Found by your players on this network"
+msgstr "Sinu mängijad leiavad su selles võrgus"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 90
@@ -3886,7 +4067,7 @@ msgstr "Kogu töölaud"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 117
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
 msgid "Fullscreen"
 msgstr "Täisekraan"
 
@@ -4033,6 +4214,10 @@ msgstr "Graafikakaart / Kodeerija"
 #, python-brace-format
 msgid "Graphics card: {value}"
 msgstr "Graafikakaart: {value}"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Group"
+msgstr "Rühm"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guest control resumes after"
@@ -4276,6 +4461,10 @@ msgstr "Hoia üht sõrme pool sekundit ja seejärel liiguta seda"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Hold one finger, then tap with a second"
 msgstr "Hoia üht sõrme ja koputa teisega"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Hold to talk"
+msgstr "Rääkimiseks hoia all"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 16
 #: src/big_remote_play/ui/main_window.py
@@ -4639,6 +4828,10 @@ msgstr ""
 "Ava ZeroTier Centralis võrk ja luba iga arvuti jaotises Members. Seni ootab "
 "see kinnitust."
 
+#: src/big_remote_play/ui/main_window.py
+msgid "In a call"
+msgstr "Kõnes"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
@@ -4867,6 +5060,7 @@ msgid "Invalid port"
 msgstr "Vigane port"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Invitation"
 msgstr "Kutse"
 
@@ -4877,6 +5071,19 @@ msgstr "Kutse loodud"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Invitation link"
 msgstr "Kutselink"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Invitation to a group"
+msgstr "Kutse rühma"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Invite someone"
+msgstr "Kutsu keegi"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Is calling you"
+msgstr "Helistab sulle"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5089,6 +5296,10 @@ msgstr "Liitu võrguga"
 msgid "Join or create a network first"
 msgstr "Liitu kõigepealt võrguga või loo võrk"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Join the group"
+msgstr "Liitu rühmaga"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Join this network"
 msgstr "Liitu selle võrguga"
@@ -5126,6 +5337,10 @@ msgstr "Hoia mängupuldi sisend taustal aktiivne"
 msgid "Keep history"
 msgstr "Säilita ajalugu"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keep messages"
+msgstr "Säilita sõnumid"
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
@@ -5161,6 +5376,10 @@ msgstr "Hoia see ekraan voogedastuse ajal aktiivne"
 #: src/big_remote_play/ui/host_view.py
 msgid "Keep this screen's resolution"
 msgstr "Säilita selle ekraani eraldusvõime"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keeps the group on this device"
+msgstr "Hoiab rühma selles seadmes"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Keeps your screen choice and video bitrate ceiling."
@@ -5272,6 +5491,15 @@ msgstr "Käivitamine {game}…"
 msgid "Least privilege"
 msgstr "Vähimad õigused"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave"
+msgstr "Lahku"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Leave call"
+msgstr "Lahku kõnest"
+
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave network"
@@ -5285,6 +5513,10 @@ msgstr "Salvestatud parooli kasutamiseks jäta praeguse parooli väli tühjaks."
 msgid "Leave the game. It keeps running on the game PC."
 msgstr "Lahku mängust. See jätkab mänguarvutis töötamist."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave the group"
+msgstr "Lahku rühmast"
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave this ZeroTier network"
 msgstr "Lahku sellest ZeroTier-võrgust"
@@ -5296,6 +5528,11 @@ msgstr "Kas lahkuda sellest ZeroTier-võrgust?"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Leave this network?"
 msgstr "Kas lahkuda sellest võrgust?"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid "Leave {name}?"
+msgstr "Kas lahkuda: {name}?"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leaving"
@@ -5400,6 +5637,7 @@ msgstr "Seotud seadmete laadimine…"
 # line: 712
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Loading…"
 msgstr "Laadimine..."
 
@@ -5431,6 +5669,10 @@ msgstr "Logifaili tee"
 #: src/big_remote_play/ui/host_view.py
 msgid "Look again for open games"
 msgstr "Otsi avatud mänge uuesti"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Look first"
+msgstr "Vaata enne üle"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -5565,9 +5807,36 @@ msgstr "Mõõtmisi: {count}"
 msgid "Measuring…"
 msgstr "Mõõtmine…"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Members"
+msgstr "Liikmed"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Message"
+msgstr "Sõnum"
+
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Messages"
+msgstr "Sõnumid"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Messages arrive in silence while a game is shared or played here. Calls "
+"still show a notification."
+msgstr ""
+"Sõnumid saabuvad vaikselt, kui siin jagatakse või mängitakse mängu. Kõned "
+"näitavad ikka teavitust."
+
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Microphone"
 msgstr "Mikrofon"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Microphone on"
+msgstr "Mikrofon on sees"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Microphone sent to Sunshine"
@@ -5590,6 +5859,12 @@ msgid ""
 msgstr ""
 "Hõive minimaalne värskendussagedus. Null jätab valiku Sunshine’ile. See ei "
 "määra voo kaadrisagedust."
+
+#. TRANSLATORS: {name} is the person who called, or a group.
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "Missed call from {name}"
+msgstr "Vastamata kõne: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 285
@@ -5757,6 +6032,7 @@ msgstr "Rohkem toiminguid"
 msgid "More exposed than a private VPN"
 msgstr "Internetile avatum kui privaatne VPN"
 
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "More options"
 msgstr "Rohkem valikuid"
@@ -5804,11 +6080,20 @@ msgstr "Hiir, klaviatuur, puuteekraan ja mängupuldid"
 msgid "Move the pointer"
 msgstr "Liiguta kursorit"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute"
+msgstr "Vaigista"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute notifications"
+msgstr "Vaigista teavitused"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "Mute when Moonlight is not the active window"
 msgstr "Vaigista, kui Moonlight pole aktiivne aken"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_call.py
 msgid "Muted"
 msgstr "Vaigistatud"
 
@@ -5841,6 +6126,10 @@ msgstr "Nimi"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Name found"
 msgstr "Nimi leitud"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Name of the group"
+msgstr "Rühma nimi"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Name on the network"
@@ -5879,6 +6168,10 @@ msgstr ""
 #: src/big_remote_play/ui/main_window.py
 msgid "Needs a quick installation"
 msgstr "Vajab kiiret paigaldust"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Needs an update of Big Remote Play"
+msgstr "Vajab Big Remote Play uuendust"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
@@ -5998,6 +6291,15 @@ msgstr ""
 "jaoks ja alusta siis uues seadmes sidumist uuesti. Juba seotud seadmed "
 "saavad kohe pärast seda uuesti ühenduda."
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "New group"
+msgstr "Uus rühm"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "New message"
+msgstr "Uus sõnum"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "New passwords do not match."
 msgstr "Uued paroolid ei ühti."
@@ -6008,6 +6310,7 @@ msgstr "Edasi"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "No"
 msgstr "Ei"
 
@@ -6047,6 +6350,10 @@ msgstr "Pordil {port} vastust pole. Tulemüür või ruuter võib selle blokeerid
 #: src/big_remote_play/ui/host_view.py
 msgid "No call app is playing into the shared sound"
 msgstr "Ükski kõnerakendus ei esita jagatud helisse"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "No camera was found on this computer."
+msgstr "Sellest arvutist ei leitud kaamerat."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "No client is receiving sound right now"
@@ -6134,6 +6441,10 @@ msgstr ""
 msgid "No devices to show"
 msgstr "Pole seadmeid, mida näidata"
 
+#: src/big_remote_play/ui/players_call.py
+msgid "No direct connection. You both need to be on the same network or VPN."
+msgstr "Otseühendust pole. Peate mõlemad olema samas võrgus või VPN-is."
+
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "No free local port was found for Headscale. Nothing was changed."
 msgstr "Headscale'i jaoks ei leitud vaba kohalikku porti. Midagi ei muudetud."
@@ -6189,6 +6500,10 @@ msgstr "Piirang puudub"
 #: src/big_remote_play/ui/host_view.py
 msgid "No logs available (Sunshine not running or no credentials)."
 msgstr "Logisid pole saadaval (Sunshine ei tööta või mandaadid puuduvad)."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "No messages yet"
+msgstr "Sõnumeid veel pole"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "No network code?"
@@ -6297,6 +6612,22 @@ msgstr ""
 msgid "No video bitrate ceiling"
 msgstr "Video bitikiirusel pole ülempiiri"
 
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"No window can be shown by itself now: this desktop only offers whole "
+"screens, and no open window of this kind was found."
+msgstr ""
+"Üksikut akent ei saa praegu näidata: see töölaud pakub ainult terveid "
+"ekraane ja sobivat avatud akent ei leitud."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Nobody answered the call."
+msgstr "Keegi ei vastanud kõnele."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Nobody is here yet. Invite someone, or use the invitation you received."
+msgstr "Siin pole veel kedagi. Kutsu keegi või kasuta saadud kutset."
+
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Nobody is playing now. The line starts when a device plays."
 msgstr "Praegu keegi ei mängi. Joon algab, kui mõni seade mängib."
@@ -6350,6 +6681,10 @@ msgstr "Seadistamata"
 msgid "Not connected"
 msgstr "Pole ühendatud"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Not connected now"
+msgstr "Praegu pole ühendatud"
+
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
@@ -6383,6 +6718,10 @@ msgstr "Mitte praegu"
 msgid "Not public, ignored: {addresses}"
 msgstr "Pole avalikud, eirati: {addresses}"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Not reachable from this network"
+msgstr "Sellest võrgust kättesaamatu"
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "Pole veel valmis"
@@ -6413,6 +6752,10 @@ msgstr ""
 #: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "Pole hiljuti nähtud"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Not sent"
+msgstr "Saatmata"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -6531,6 +6874,10 @@ msgstr "Midagi ei muudetud. Oota minut ja proovi uuesti."
 msgid "Nothing was enabled. See the technical details."
 msgstr "Midagi ei lubatud. Vaata tehnilisi üksikasju."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Notifications"
+msgstr "Teavitused"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 268
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -6582,6 +6929,7 @@ msgstr "Väljas: sõrmed töötavad hiirena"
 # line: 1529
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Offline"
 msgstr "Võrguühenduseta"
@@ -6771,6 +7119,14 @@ msgstr "Üks pult korraga"
 msgid "One entry per screen"
 msgstr "Üks kirje ekraani kohta"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "One of the two devices needs an update of Big Remote Play."
+msgstr "Üks kahest seadmest vajab Big Remote Play uuendust."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "One window"
+msgstr "Üks aken"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
 msgid "One-time key"
@@ -6781,6 +7137,7 @@ msgstr "Ühekordne võti"
 # line: 1529
 # line: 1572
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Online"
 msgstr "Veebis"
@@ -6808,9 +7165,18 @@ msgstr ""
 msgid "Only in fullscreen"
 msgstr "Ainult täisekraanil"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Only listen"
+msgstr "Ainult kuula"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Only needed when reporting a problem."
 msgstr "Vajalik ainult probleemist teatades."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Only on this computer."
+msgstr "Ainult selles arvutis."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid ""
@@ -6944,6 +7310,10 @@ msgstr "Ava ZeroTier Central"
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Open ZeroTier to search this network for computers that share games."
 msgstr "Ava ZeroTier, et otsida sellest võrgust mänge jagavaid arvuteid."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Open call"
+msgstr "Ava kõne"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Open console"
@@ -7119,6 +7489,10 @@ msgstr ""
 "Muul juhul ära usalda seda: sinu Sunshine'i asemel võib vastata mõni teine "
 "programm või mõni teine selle arvuti kasutaja."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Otherwise notifications only say who wrote."
+msgstr "Muidu ütlevad teavitused ainult, kes kirjutas."
+
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
 "Over a private network the streaming ports must be allowed on the VPN "
@@ -7272,6 +7646,10 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Kleebi kõigepealt mandaat."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Paste the invitation you received."
+msgstr "Kleebi saadud kutse."
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Kleebi kogu teises arvutis kuvatud sisselogimislink."
@@ -7389,6 +7767,20 @@ msgstr "Mängige koos kõikjalt"
 #: src/big_remote_play/ui/guest_view.py
 msgid "Playback on this computer"
 msgstr "Taasesitus selles arvutis"
+
+#. TRANSLATORS: sidebar entry and page: the people this person plays, writes and talks with.
+#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Players"
+msgstr "Mängijad"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players could not start"
+msgstr "Mängijate osa ei saanud käivitada"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players settings"
+msgstr "Mängijate seaded"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Playing a short tone…"
@@ -7618,6 +8010,10 @@ msgstr "Avalik IPv6"
 msgid "Push these settings to Sunshine and restart it (no manual stop)."
 msgstr "Saada need sätted Sunshine'ile ja taaskäivita see (käsitsi peatamata)."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Push to talk"
+msgstr "Vajuta rääkimiseks"
+
 #: src/big_remote_play/ui/network_common.py
 msgid "QR code"
 msgstr "QR-kood"
@@ -7626,6 +8022,10 @@ msgstr "QR-kood"
 #, python-brace-format
 msgid "QR code for {name}"
 msgstr "QR-kood: {name}"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "QR code of the invitation"
+msgstr "Kutse QR-kood"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "QR code of the server address for the Tailscale app"
@@ -7855,6 +8255,8 @@ msgid "Refresh logs"
 msgstr "Värskenda logisid"
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Reject"
 msgstr "Keeldu"
 
@@ -7895,7 +8297,9 @@ msgid "Remote mouse, keyboard and controllers cannot work"
 msgstr "Kaughiir, -klaviatuur ja -mängupuldid ei saa töötada"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Remove"
 msgstr "Eemalda"
@@ -7972,11 +8376,18 @@ msgstr "Eemalda see võrk ajaloost?"
 msgid "Remove {name} from Moonlight"
 msgstr "Eemalda {name} Moonlightist"
 
+#. TRANSLATORS: {name} is someone in the call.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Remove {name} from the call"
+msgstr "Eemalda kõnest: {name}"
+
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format
 msgid "Remove {name} from the network"
 msgstr "Eemalda {name} võrgust"
 
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Remove {name}?"
@@ -7986,6 +8397,10 @@ msgstr "Kas eemaldada {name}?"
 #, python-brace-format
 msgid "Remove “{name}”? It will need to pair again with a new PIN."
 msgstr "Kas eemaldada „{name}”? See tuleb uue PIN-iga uuesti siduda."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Removed you from their players"
+msgstr "Eemaldas sind oma mängijate hulgast"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
@@ -8022,6 +8437,16 @@ msgstr "Asenda praegused seaded salvestatud failiga"
 #: src/big_remote_play/ui/preferences.py
 msgid "Replace the current settings?"
 msgstr "Kas asendada praegused seaded?"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Reply"
+msgstr "Vasta"
+
+#. TRANSLATORS: above the text being written: {text} is the message that is answered.
+#: src/big_remote_play/ui/players_conversation.py
+#, python-brace-format
+msgid "Reply to: {text}"
+msgstr "Vastus sõnumile: {text}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Request cancelled"
@@ -8205,6 +8630,10 @@ msgstr "Kas võtta juurdepääs tagasi?"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Right click"
 msgstr "Paremklõps"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Ringing…"
+msgstr "Heliseb…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Route not measured"
@@ -8398,6 +8827,11 @@ msgstr "Turvaline ühendus (HTTPS)"
 msgid "Security and access"
 msgstr "Turvalisus ja juurdepääs"
 
+#. TRANSLATORS: six digits that are the same on both devices when nobody is in between.
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Security digits"
+msgstr "Turvanumbrid"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "See details"
 msgstr "Vaata üksikasju"
@@ -8450,7 +8884,12 @@ msgstr "Vali hõivatav ekraan"
 msgid "Select, on controllers without that button"
 msgstr "Select, ilma selle nuputa mängupultidel"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Send"
+msgstr "Saada"
+
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Send invitation"
 msgstr "Saada kutse"
 
@@ -8473,6 +8912,14 @@ msgid ""
 msgstr ""
 "Saada neile need käsud; esimest on vaja ainult üks kord. See leht jätkab "
 "ise, kui nad need käivitavad."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Send this invitation to one person, or let their phone scan it. It works "
+"once, for 15 minutes, while Big Remote Play is open here."
+msgstr ""
+"Saada see kutse ühele inimesele või lase tema telefonil see skannida. See "
+"kehtib üks kord, 15 minutit, kuni Big Remote Play on siin avatud."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -8508,6 +8955,11 @@ msgstr "Saadab sinu mängu teise arvutisse."
 #: src/big_remote_play/utils/dependencies.py
 msgid "Sends your game to the other computer."
 msgstr "Saadab sinu mängu teise arvutisse."
+
+#. TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Sent"
+msgstr "Saadetud"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -8699,6 +9151,14 @@ msgstr "Jaga"
 msgid "Share a game and approve devices with their PIN"
 msgstr "Jaga mängu ja kinnita seadmed nende PIN-koodiga"
 
+#: src/big_remote_play/ui/players_call.py
+msgid ""
+"Share also sends this computer's microphone with the game, so your friend "
+"can hear you twice. Turn off Microphone in Share while you talk here."
+msgstr ""
+"„Jaga“ saadab koos mänguga ka selle arvuti mikrofoni, nii et sõber võib sind "
+"kaks korda kuulda. Lülita „Mikrofon“ jaotises „Jaga“ välja, kuni siin räägid."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Share from this PC"
 msgstr "Jaga sellest arvutist"
@@ -8839,11 +9299,20 @@ msgstr "Näita igal ühendatud ekraanil numbrit"
 msgid "Show all open windows"
 msgstr "Näita kõiki avatud aknaid"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Show earlier messages"
+msgstr "Näita varasemaid sõnumeid"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 269
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Show icon in system tray and display desktop notifications"
 msgstr "Kuva ikoon süsteemisalves ja näita töölauateateid"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Show my screen"
+msgstr "Näita minu ekraani"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show or hide the connection statistics"
@@ -8872,6 +9341,10 @@ msgstr "Näita voogedastuse ajal jõudlusstatistikat"
 #: src/big_remote_play/ui/host_view.py
 msgid "Show the mouse pointer"
 msgstr "Näita hiirekursorit"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Show the text of messages"
+msgstr "Näita sõnumite teksti"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show this computer's mouse pointer"
@@ -9070,6 +9543,11 @@ msgid ""
 msgstr ""
 "Mänguarvuti heli kaob teel. Aitab juhtmega või vähem koormatud ühendus."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Sound of the call"
+msgstr "Kõne heli"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Source"
 msgstr "Allikas"
@@ -9079,6 +9557,11 @@ msgstr "Allikas"
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Spatial AQ"
 msgstr "Ruumiiline AQ"
+
+#. TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
+#: src/big_remote_play/ui/players_call.py
+msgid "Speaking"
+msgstr "Räägib"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Stable"
@@ -9107,10 +9590,12 @@ msgid "Start it to play with your other devices."
 msgstr "Lülita see sisse, et mängida oma teiste seadmetega."
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over"
 msgstr "Alusta otsast"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over?"
 msgstr "Kas alustada otsast?"
 
@@ -9152,6 +9637,10 @@ msgstr "Seotud seadmete näitamiseks alusta jagamist"
 msgid "Start sharing, then press Check again."
 msgstr "Alusta jagamist, seejärel vajuta „Kontrolli uuesti“."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Start showing"
+msgstr "Alusta näitamist"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Start the shared game on this computer now"
 msgstr "Käivita jagatud mäng selles arvutis kohe"
@@ -9190,12 +9679,17 @@ msgstr ""
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing starts.
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/input_priority.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 #: src/big_remote_play/ui/task_activity.py
 msgid "Starting…"
 msgstr "Käivitamine…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "State"
+msgstr "Olek"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 224
@@ -9290,6 +9784,11 @@ msgstr "Liikumatu pilt"
 msgid "Stop"
 msgstr "Peata"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Stop presenting"
+msgstr "Lõpeta näitamine"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing"
 msgstr "Peata jagamine"
@@ -9305,6 +9804,10 @@ msgstr "Peata kõigepealt mänguakna jagamine."
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
 msgstr "Ära enam käivita koos seansiga"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Stop watching"
+msgstr "Lõpeta vaatamine"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -9926,6 +10429,10 @@ msgstr "Süsteemi heli pole saadaval: väljundseadet ei leitud."
 msgid "System audio unavailable: there is no output to test."
 msgstr "Süsteemi heli pole saadaval: testitavat väljundit pole."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "System choice"
+msgstr "Süsteemi valik"
+
 #: src/big_remote_play/host/health_checks.py
 msgid "System keyring"
 msgstr "Süsteemi võtmehoidja"
@@ -10006,6 +10513,14 @@ msgid ""
 msgstr ""
 "Tailscale, ZeroTier või Headscale töötavad tavaliselt iga ruuteri taga, ka "
 "CGNAT-i korral, ilma porte avamata ja Sunshine'i internetile avamata."
+
+#: src/big_remote_play/ui/components.py
+msgid "Talk with the other person"
+msgstr "Räägi teise inimesega"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Talk with the people you play with"
+msgstr "Räägi nendega, kellega mängid"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Tap with one finger"
@@ -10255,6 +10770,27 @@ msgstr ""
 msgid "The base port must be between 6 and 65514."
 msgstr "Baasport peab olema vahemikus 6 kuni 65514."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is full."
+msgstr "Kõne on täis."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is over."
+msgstr "Kõne on lõppenud."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was answered on another device."
+msgstr "Kõnele vastati teises seadmes."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was declined."
+msgstr "Kõnest keelduti."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The camera could not be used. Another program may have it open."
+msgstr ""
+"Kaamerat ei saanud kasutada. Võib-olla on see avatud teises programmis."
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 223
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -10310,6 +10846,10 @@ msgstr "Ühenduste ajalugu ei õnnestunud lugeda"
 msgid "The connection is slow"
 msgstr "Ühendus on aeglane"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The connection of the call was lost."
+msgstr "Kõne ühendus katkes."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The connection request from {name} expired."
@@ -10330,6 +10870,11 @@ msgstr "Ühenduse tüüpi ei õnnestunud määrata."
 #: src/big_remote_play/ui/controls_help.py
 msgid "The controller's guide (home) button"
 msgstr "Mängupuldi Guide-nupp (kodunupp)"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The conversations could not be read or saved. Check the free disk space."
+msgstr "Vestlusi ei saanud lugeda või salvestada. Kontrolli vaba kettaruumi."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The credential could not be saved."
@@ -10443,6 +10988,24 @@ msgstr "Tulemüür laseb teised arvutid sisse"
 #: src/big_remote_play/ui/host_view.py
 msgid "The firewall now allows Sunshine's ports."
 msgstr "Tulemüür lubab nüüd Sunshine'i porte."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr "Selle arvuti tulemüür blokeerib teised mängijad: sinu kutsed ei tööta."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"Tulemüür lubab sissetulevad ühendused pordil TCP {port}, mille kaudu sinu "
+"kutsutud mängijad selle arvutini jõuavad. Reegel jääb tavaliselt pärast "
+"taaskäivitust kehtima ja kehtib kõigil võrguliidestel. Kutsumata inimesed "
+"lükatakse endiselt tagasi."
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -10673,6 +11236,18 @@ msgstr ""
 msgid "The main configuration file for Sunshine."
 msgstr "Sunshine'i peamine konfiguratsioonifail."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"The microphone is open only while you hold the button of the call, or the "
+"space bar on it."
+msgstr ""
+"Mikrofon on avatud ainult siis, kui hoiad all kõne nuppu või sellel "
+"tühikuklahvi."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The microphone stopped working. Check it and turn it on again."
+msgstr "Mikrofon lakkas töötamast. Kontrolli seda ja lülita uuesti sisse."
+
 #: src/big_remote_play/ui/support_center.py
 msgid "The mouse pointer is missing"
 msgstr "Hiirekursor puudub"
@@ -10789,6 +11364,18 @@ msgstr ""
 "siin luua. Taaskäivita see arvuti üks kord pärast Sunshine'i paigaldamist "
 "või uuendamist ja ühenda siis uuesti."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The other device could not be reached. Both must be on the same network or "
+"private network, with Big Remote Play open."
+msgstr ""
+"Teise seadmega ei saanud ühendust. Mõlemad peavad olema samas võrgus või "
+"privaatvõrgus ja Big Remote Play peab olema avatud."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other device is answering another request. Try again in a moment."
+msgstr "Teine seade vastab teisele päringule. Proovi hetke pärast uuesti."
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "The other device is in another house, city or network."
 msgstr "Teine seade on teises majas, linnas või võrgus."
@@ -10818,6 +11405,18 @@ msgstr ""
 "Teine paigaldus ei lõppenud. Tehnilised üksikasjad näitavad, mis juhtus; "
 "saad siin uuesti proovida."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person cannot be reached now."
+msgstr "Teise inimesega ei saa praegu ühendust."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person did not accept."
+msgstr "Teine inimene ei nõustunud."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person is in another call."
+msgstr "Teine inimene on teises kõnes."
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "The other person picks this computer under Connect. If it is not listed, "
@@ -10825,6 +11424,10 @@ msgid ""
 msgstr ""
 "Teine inimene valib selle arvuti jaotises Ühenda. Kui seda loendis pole, "
 "saada talle ühenduse teave."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "The others see only this window. This is the safest choice."
+msgstr "Teised näevad ainult seda akent. See on kõige turvalisem valik."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid ""
@@ -11325,7 +11928,16 @@ msgstr ""
 "Selle arvuti Sunshine'i kasutajanimi ja parool, samad mis selle "
 "veebipaneelil. Küsitakse ainult üks kord."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The voices of the call stopped. Check the speaker, then leave the call and "
+"enter it again."
+msgstr ""
+"Kõne hääled katkesid. Kontrolli kõlarit, seejärel lahku kõnest ja liitu "
+"sellega uuesti."
+
 #: src/big_remote_play/ui/game_library_dialog.py
+#: src/big_remote_play/ui/players_present.py
 msgid "The whole screen"
 msgstr "Kogu ekraan"
 
@@ -11342,6 +11954,10 @@ msgstr ""
 #, python-brace-format
 msgid "The {platform} games could not be read"
 msgstr "Platvormi {platform} mänge ei õnnestunud lugeda"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Their devices ring together, and the first to answer takes the call."
+msgstr "Tema seadmed helisevad koos ja kõne saab esimene, mis vastab."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11374,6 +11990,11 @@ msgstr ""
 msgid "These checks run on this computer and do not change the game PC."
 msgstr "Need kontrollid töötavad selles arvutis ega muuda mänguarvutit."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"These choices are only for the call. The sound of the game does not change."
+msgstr "Need valikud kehtivad ainult kõnele. Mängu heli ei muutu."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "These choices control how sound is played during this connection."
 msgstr "Need valikud juhivad heli esitamist selle ühenduse ajal."
@@ -11384,7 +12005,7 @@ msgstr "Need valikud juhivad heli esitamist selle ühenduse ajal."
 msgid "These could not be put back: {items}"
 msgstr "Neid ei õnnestunud taastada: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Need reeglid kehtivad selle arvuti taaskäivitamiseni."
 
@@ -11395,6 +12016,24 @@ msgid ""
 msgstr ""
 "Need seaded saadavad mänguarvutile taotluse või kontrollivad ühendust. "
 "Mänguarvuti võib eirata taotlusi, mida see ei toeta."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "They are deleted from this computer. The other devices keep theirs."
+msgstr ""
+"Need kustutatakse sellest arvutist. Teistes seadmetes jäävad need alles."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"They can no longer write, call or see your screen. The messages with them "
+"are deleted from this computer. A new invitation is needed to talk again."
+msgstr ""
+"See inimene ei saa enam kirjutada, helistada ega sinu ekraani näha. Temaga "
+"vahetatud sõnumid kustutatakse sellest arvutist. Uuesti rääkimiseks on vaja "
+"uut kutset."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "They hear you"
+msgstr "Sind kuuldakse"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "This PC did not appear in the list?"
@@ -11500,6 +12139,10 @@ msgstr "Seda arvutit ei saanud kontrollida."
 msgid "This computer could not join."
 msgstr "See arvuti ei saanud liituda."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This computer could not start the sound of the call."
+msgstr "See arvuti ei saanud kõne heli käivitada."
+
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "This computer has no system keyring running (KWallet or GNOME Keyring), so "
@@ -11563,6 +12206,22 @@ msgstr "See arvuti pole selle võrguga ühendatud."
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Seda arvutit pole veel Tailscale'i seadmete loendis."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"This computer is not on a network that others can reach. Connect it to a "
+"network or open Connect your devices."
+msgstr ""
+"See arvuti pole võrgus, kuhu teised pääsevad. Ühenda see võrku või ava "
+"„Ühenda oma seadmed“."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer is not on a network that others can reach. Messages are sent "
+"when it is."
+msgstr ""
+"See arvuti pole võrgus, kuhu teised pääsevad. Sõnumid saadetakse siis, kui "
+"on."
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This computer is not on the network"
 msgstr "See arvuti pole võrgus"
@@ -11619,6 +12278,14 @@ msgid ""
 "This computer stops using this network. The network itself is not deleted."
 msgstr "See arvuti lõpetab selle võrgu kasutamise. Võrku ennast ei kustutata."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer will be new to your friends: they need an invitation again, "
+"and your groups end. Your messages stay here."
+msgstr ""
+"Sinu sõprade jaoks on see arvuti siis uus: nad vajavad uuesti kutset ja sinu "
+"rühmad lõpevad. Sinu sõnumid jäävad siia."
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "This computer will no longer see devices on this network until it joins "
@@ -11661,6 +12328,10 @@ msgstr ""
 "'vbr_latency' sõltuvad HRD jõustamisest, mis aitab piirata bitikiiruse "
 "ületamist."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "This could not be captured. Choose another window or screen."
+msgstr "Seda ei saanud jäädvustada. Vali teine aken või ekraan."
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential could not be saved."
 msgstr "Seda mandaati ei õnnestunud salvestada."
@@ -11687,6 +12358,14 @@ msgid ""
 msgstr ""
 "See töölaud ei saa jagada üksikut akent. Uuenda KDE Plasmat või vali Kogu "
 "töölaud."
+
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"This desktop does not let programs show windows or screens. Install its xdg-"
+"desktop-portal."
+msgstr ""
+"See töölaud ei luba programmidel aknaid ega ekraane näidata. Paigalda selle "
+"xdg-desktop-portal."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 289
@@ -11758,6 +12437,26 @@ msgstr ""
 "pildihõive automaatsed sätted välja, vali graafikakaardiks Software (CPU) ja "
 "taaskäivita jagamine."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation expired. Ask for a new one."
+msgstr "See kutse on aegunud. Küsi uus."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation needs a newer version of Big Remote Play."
+msgstr "See kutse vajab Big Remote Play uuemat versiooni."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was cancelled. Ask for a new one."
+msgstr "See kutse tühistati. Küsi uus."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was made on this computer. Send it to the other person."
+msgstr "See kutse tehti selles arvutis. Saada see teisele inimesele."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was used already. Ask for a new one."
+msgstr "See kutse on juba kasutatud. Küsi uus."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "This is a request. It only works when the game PC supports it."
 msgstr "See on taotlus. See töötab ainult siis, kui mänguarvuti seda toetab."
@@ -11777,6 +12476,10 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "This is not a code from the other device."
 msgstr "See ei ole teise seadme kood."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This is not a complete invitation. Copy all of it and try again."
+msgstr "Kutse pole täielik. Kopeeri see tervikuna ja proovi uuesti."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This is not a domain."
@@ -11813,6 +12516,10 @@ msgstr "See on arvuti, milles mäng töötab."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This key adds one computer; it is not an API key."
 msgstr "See võti lisab ühe arvuti; see ei ole API-võti."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "This message is too long"
+msgstr "See sõnum on liiga pikk"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This name does not lead to a server yet."
@@ -11872,6 +12579,10 @@ msgid ""
 msgstr ""
 "See ainult otsib arvutit, mitte ei seo seda. Kui võrk blokeerib leidmise, "
 "kasuta aadressi."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "This player is blocked. Nothing can be sent or received."
+msgstr "See mängija on blokeeritud. Midagi ei saa saata ega vastu võtta."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -12060,6 +12771,8 @@ msgstr "Usaldatud veebiliidese lähtekohad"
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12110,6 +12823,18 @@ msgstr ""
 "Häälestamisvalikud, mis rakendatakse pärast eelmääratletud seadeid. "
 "Vaikimisi on nullviivitus."
 
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera off"
+msgstr "Lülita kaamera välja"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera on"
+msgstr "Lülita kaamera sisse"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Turn notifications on"
+msgstr "Lülita teavitused sisse"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn off"
 msgstr "Lülita välja"
@@ -12118,6 +12843,11 @@ msgstr "Lülita välja"
 msgid "Turn off ZeroTier?"
 msgstr "Kas lülitada ZeroTier välja?"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Turn off players"
+msgstr "Lülita mängijad välja"
+
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn on"
 msgstr "Lülita sisse"
@@ -12230,6 +12960,10 @@ msgstr "Pole saadaval"
 msgid "Unavailable: {device}"
 msgstr "Pole saadaval: {device}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Unblock"
+msgstr "Eemalda blokeering"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/system_check.py, line:
 # 106
@@ -12276,6 +13010,11 @@ msgstr "Eemalda bitikiiruse piirang"
 msgid "Unlock the system keyring if it asks, then press Save."
 msgstr "Ava süsteemi võtmehoidja, kui see küsib, seejärel vajuta „Salvesta“."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Unmute"
+msgstr "Eemalda vaigistus"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Unnamed device"
 msgstr "Nimetu seade"
@@ -12288,6 +13027,10 @@ msgstr "Ebastabiilne"
 #: src/big_remote_play/ui/host_view.py
 msgid "Unstable network mode"
 msgstr "Ebastabiilse võrgu režiim"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Until I delete them"
+msgstr "Kuni ma need kustutan"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid ""
@@ -12374,6 +13117,11 @@ msgstr ""
 "DigitalPlat pakuvad saadavuse, pikendamise reeglite ja tingimuste alusel "
 "tasuta avalikke domeeninimesid. See on valikuline: kättesaadav avalik IP-"
 "aadress töötab ka ilma domeenita."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Use an invitation"
+msgstr "Kasuta kutset"
 
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
@@ -12624,6 +13372,14 @@ msgstr "Virtuaalne mängupult"
 msgid "Voice calls"
 msgstr "Häälkõned"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Voices play on"
+msgstr "Hääled kostavad seadmest"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Volume of the voices"
+msgstr "Häälte tugevus"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Vulkan (experimental)"
 msgstr "Vulkan (katseline)"
@@ -12680,13 +13436,26 @@ msgstr "Volituse ootamine"
 msgid "Waiting for data…"
 msgstr "Ootan andmeid…"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting for others"
+msgstr "Oodatakse teisi"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Waiting for the game to open again…"
 msgstr "Ootan, kuni mäng uuesti avaneb…"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Waiting for the person who keeps the group."
+msgstr "Oodatakse inimest, kes rühma hoiab."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Waiting for the server owner"
 msgstr "Serveri omaniku ootamine"
+
+#. TRANSLATORS: state of a chat message: the other device is offline, it will be sent later.
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting to be sent"
+msgstr "Ootab saatmist"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Warn when connection quality drops"
@@ -12699,6 +13468,10 @@ msgstr "Hoiatab, kui tulemüüri- või võrgureeglid võivad ühendust takistada
 #: src/big_remote_play/ui/host_view.py
 msgid "Washed out on devices without HDR"
 msgstr "HDR-ita seadmetes tuhm"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Watch"
+msgstr "Vaata"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "We are still waiting for DNS"
@@ -12773,6 +13546,10 @@ msgid ""
 msgstr ""
 "Milliseks puldiks muutub teise seadme oma pult selles arvutis. Rakendub "
 "järgmisel jagamise alustamisel."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "What the others would see"
+msgstr "Mida teised näeksid"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "What the server recorded, for troubleshooting"
@@ -12896,9 +13673,21 @@ msgstr ""
 "See, kas kursor pildil paistab, sõltub Sunshine'i kasutatavast "
 "ekraanihõivest, mis on teada ainult jagamise ajal."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Which camera?"
+msgstr "Milline kaamera?"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Which computer shows this code?"
 msgstr "Milline arvuti kuvab seda koodi?"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"While Big Remote Play is open, it then waits for your players on your own "
+"networks. No server and no account are used."
+msgstr ""
+"Kuni Big Remote Play on avatud, ootab see sinu mängijaid sinu enda võrkudes. "
+"Serverit ega kontot ei kasutata."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -12923,6 +13712,15 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "Who is the other computer for?"
 msgstr "Kelle jaoks teine arvuti on?"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Who may watch"
+msgstr "Kes tohib vaadata"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Who to invite"
+msgstr "Keda kutsuda"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13026,6 +13824,24 @@ msgstr ""
 "Töötab ametliku Moonlightiga: lülita selle seadetes sisse Näita "
 "ekraaninuppe. Nupud joonistatakse telefoni ja mitu töötavad korraga."
 
+#: build-aux/i18n/br.com.biglinux.remoteplay.metainfo.xml.in
+msgid ""
+"Write, call and show a window or screen to the people you invited, also "
+"without a game"
+msgstr ""
+"Kirjuta, helista ja näita akent või ekraani kutsutud inimestele, ka ilma "
+"mänguta"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Write, call and show each other a window or a screen, also without a game. "
+"Only people you invite can reach you, and nobody controls your computer from "
+"here."
+msgstr ""
+"Kirjutage, helistage ja näidake üksteisele akent või ekraani, ka ilma "
+"mänguta. Sinuga saavad ühendust ainult sinu kutsutud inimesed ja keegi ei "
+"juhi siit sinu arvutit."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "X11 screen capture"
 msgstr "X11 ekraanihõive"
@@ -13064,6 +13880,40 @@ msgstr "Eile"
 msgid "Yesterday at {time}"
 msgstr "Eile kell {time}"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You"
+msgstr "Sina"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "You are no longer in this group"
+msgstr "Sa pole enam selles rühmas"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"You are no longer in this group. Its messages stay here until you clear them."
+msgstr ""
+"Sa pole enam selles rühmas. Selle sõnumid jäävad siia, kuni need tühjendad."
+
+#. TRANSLATORS: {what} is the window or screen this person shows, {names} who is watching it.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "You are showing: {what}. Watching now: {names}."
+msgstr "Näitad: {what}. Praegu vaatavad: {names}."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"You blocked {name}, who keeps this group. Nothing can be sent or received."
+msgstr ""
+"Sa blokeerisid mängija {name}, kes seda rühma hoiab. Midagi ei saa saata ega "
+"vastu võtta."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You can come back only with a new invitation."
+msgstr "Tagasi saad tulla ainult uue kutsega."
+
 #: src/big_remote_play/ui/input_priority.py
 msgid "You can control the mouse and keyboard again"
 msgstr "Saad hiirt ja klaviatuuri jälle juhtida"
@@ -13074,6 +13924,10 @@ msgid ""
 msgstr ""
 "Võid kasutada domeeni, mis sul juba on, või registreerida uue domeenipakkuja "
 "juures."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You keep this group: leaving ends it for everyone."
+msgstr "Sina hoiad seda rühma: kui lahkud, lõpeb see kõigi jaoks."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13086,6 +13940,10 @@ msgstr ""
 "ruuteri ja tulemüüri seadistamiseks. Domeen ei lähe mööda CGNAT-ist ega "
 "topelt-NAT-ist. Kui sissetulevad ühendused on blokeeritud, küsige "
 "internetiteenuse pakkujalt või kasutage VPN-i."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "You were removed from the call."
+msgstr "Sind eemaldati kõnest."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "You're controlling this PC"
@@ -13146,6 +14004,15 @@ msgstr ""
 "Sinu sõber paigaldab Tailscale'i, avab lingi ja logib sisse oma kontoga. Ta "
 "näeb ainult seda arvutit."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your friends know this computer by a key that is not in this keyring. Open "
+"the desktop session where you turned Players on, or start over."
+msgstr ""
+"Sinu sõbrad tunnevad seda arvutit võtme järgi, mida selles võtmehoidjas ei "
+"ole. Ava töölauaseanss, kus sa lülitasid sisse jaotise Mängijad, või alusta "
+"otsast."
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Your games. Any screen. Anywhere."
 msgstr "Sinu mängud. Iga ekraan. Kõikjal."
@@ -13161,6 +14028,11 @@ msgstr "Sinu internetiteenuse pakkuja blokeerib sissetulevad ühendused."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your internet provider may block incoming connections."
 msgstr "Sinu internetiteenuse pakkuja võib sissetulevaid ühendusi blokeerida."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Your name for other players"
+msgstr "Sinu nimi teistele mängijatele"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your other device is connected"
@@ -13184,6 +14056,14 @@ msgstr "Sinu oma privaatvõrgu server."
 msgid "Your own {names} was kept as it is."
 msgstr "Sinu enda {names} jäeti muutmata."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your password keyring did not open. If a window asks for its password, "
+"answer it, then try again."
+msgstr ""
+"Sinu võtmehoidja ei avanenud. Kui mõni aken küsib selle parooli, sisesta see "
+"ja proovi uuesti."
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Your password may be requested."
 msgstr "Sinult võidakse küsida parooli."
@@ -13199,6 +14079,17 @@ msgstr "Sinu hiljutised seansid ilmuvad siia."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your router needs one more step"
 msgstr "Sinu ruuter vajab veel üht sammu"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Your screen is being shown."
+msgstr "Sinu ekraani näidatakse."
+
+#: src/big_remote_play/ui/players_present.py
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"Your screen is no longer shown: the window was closed or the permission "
+"ended."
+msgstr "Sinu ekraani enam ei näidata: aken suleti või luba lõppes."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Your secure connection is turned off"
@@ -13299,6 +14190,10 @@ msgstr "journalctl -u headscale"
 msgctxt "screen"
 msgid "main"
 msgstr "peamine"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "nobody"
+msgstr "mitte keegi"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
@@ -13426,6 +14321,14 @@ msgid_plural "{count} games found on this computer."
 msgstr[0] "Selles arvutis leiti {count} mäng."
 msgstr[1] "Selles arvutis leiti {count} mängu."
 
+#. TRANSLATORS: how many people take part in the call, including this person.
+#: src/big_remote_play/ui/players_words.py
+#, python-brace-format
+msgid "{count} in the call"
+msgid_plural "{count} in the call"
+msgstr[0] "{count} kõnes"
+msgstr[1] "{count} kõnes"
+
 #. TRANSLATORS: tooltip and accessible text of the exclamation next to Share in the sidebar; {count} is how many checks need attention.
 #: src/big_remote_play/ui/main_window.py
 #, python-brace-format
@@ -13456,12 +14359,26 @@ msgid_plural "{count} more paired devices"
 msgstr[0] "Veel {count} seotud seade"
 msgstr[1] "Veel {count} seotud seadet"
 
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} new message"
+msgid_plural "{count} new messages"
+msgstr[0] "{count} uus sõnum"
+msgstr[1] "{count} uut sõnumit"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{count} online"
 msgid_plural "{count} online"
 msgstr[0] "{count} võrgus"
 msgstr[1] "{count} võrgus"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} inimene"
+msgstr[1] "{count} inimest"
 
 #: src/big_remote_play/ui/input_priority.py
 #, python-brace-format
@@ -13541,6 +14458,16 @@ msgstr "{name} (pole ühendatud)"
 msgid "{name} (this computer)"
 msgstr "{name} (see arvuti)"
 
+#. TRANSLATORS: {name} is the person's name and {device} their device, as they typed them.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} ({device}) uses your invitation. Accept only if their screen shows "
+"the same digits."
+msgstr ""
+"{name} ({device}) kasutab sinu kutset. Nõustu ainult siis, kui tema ekraanil "
+"on samad numbrid."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "{name} can now play on this computer."
@@ -13569,6 +14496,16 @@ msgstr "Teenust {name} ei õnnestunud sisse lülitada."
 #, python-brace-format
 msgid "{name} could not be stopped."
 msgstr "Teenust {name} ei õnnestunud välja lülitada."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} invited you to this group."
+msgstr "{name} kutsus sind sellesse rühma."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} is calling"
+msgstr "{name} helistab"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -13604,6 +14541,18 @@ msgstr "{name} on väljas"
 msgid "{name} is on"
 msgstr "{name} on sees"
 
+#. TRANSLATORS: only one person of a call shows a screen at a time.
+#: src/big_remote_play/ui/players_present.py
+#, python-brace-format
+msgid "{name} is showing a screen now. Yours takes its place."
+msgstr "{name} näitab praegu ekraani. Sinu oma asendab selle."
+
+#. TRANSLATORS: {name} is the person of the call who shows a window or a whole screen.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "{name} is showing their screen"
+msgstr "{name} näitab oma ekraani"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{name} is using the Tailscale app now"
@@ -13613,6 +14562,15 @@ msgstr "{name} kasutab nüüd Tailscale'i rakendust"
 #, python-brace-format
 msgid "{name} is waiting. Type the PIN it shows."
 msgstr "{name} ootab. Sisesta PIN-kood, mida see näitab."
+
+#. TRANSLATORS: {name} is the person who made the invitation.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} must accept now. Check together that both screens show these digits:"
+msgstr ""
+"{name} peab nüüd nõustuma. Kontrollige koos, et mõlemal ekraanil on need "
+"numbrid:"
 
 #. TRANSLATORS: one line of the text copied for the other person; {provider} is Tailscale, ZeroTier or Headscale.
 #: src/big_remote_play/ui/host_view.py
@@ -13641,6 +14599,7 @@ msgid "{name} stopped waiting."
 msgstr "{name} lõpetas ootamise."
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_page.py
 #, python-brace-format
 msgid "{name} wants to connect"
 msgstr "{name} soovib ühenduda"

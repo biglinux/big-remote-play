@@ -1,0 +1,966 @@
+{
+ "_about": "Shared by the Linux and Android programs; both run every case. See docs/comunicacao/02-arquitetura-e-protocolo.md.",
+ "version": 1,
+ "valid": [
+  {
+   "t": "hello",
+   "v": 1,
+   "min": 1,
+   "name": "Ana",
+   "device": "PC",
+   "platform": "linux",
+   "port": 48210,
+   "caps": [
+    "chat",
+    "voice"
+   ],
+   "rank": 20,
+   "addrs": [
+    "192.168.0.2:48210"
+   ]
+  },
+  {
+   "t": "hello",
+   "v": 2,
+   "min": 1,
+   "name": "Ana",
+   "device": "",
+   "platform": "android",
+   "port": 0,
+   "caps": [],
+   "rank": 10,
+   "extra": {
+    "x": 1
+   }
+  },
+  {
+   "t": "bye",
+   "reason": "going"
+  },
+  {
+   "t": "ping"
+  },
+  {
+   "t": "pong"
+  },
+  {
+   "t": "pair",
+   "v": 1,
+   "min": 1,
+   "invite": "0123456789abcdef0123456789abcdef",
+   "secret": "s3cret",
+   "cert": "AAAA",
+   "name": "Bia",
+   "device": "Phone",
+   "platform": "android",
+   "port": 48210
+  },
+  {
+   "t": "pair.wait",
+   "name": "Ana",
+   "device": "PC",
+   "platform": "linux"
+  },
+  {
+   "t": "pair.done"
+  },
+  {
+   "t": "pair.no",
+   "reason": "expired"
+  },
+  {
+   "t": "msg",
+   "id": "0123456789abcdef0123456789abcdef",
+   "conv": "direct",
+   "text": "Olá 👋🏽 שלום\nfim",
+   "at": 1700000000000
+  },
+  {
+   "t": "msg",
+   "id": "0123456789abcdef0123456789abcdef",
+   "conv": "ffffffffffffffffffffffffffffffff",
+   "text": "x",
+   "at": 0,
+   "re": "ffffffffffffffffffffffffffffffff",
+   "from": {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "name": "Ana",
+    "device": "PC"
+   }
+  },
+  {
+   "t": "msg.ok",
+   "ids": [
+    "0123456789abcdef0123456789abcdef",
+    "ffffffffffffffffffffffffffffffff"
+   ]
+  },
+  {
+   "t": "msg.no",
+   "id": "0123456789abcdef0123456789abcdef",
+   "reason": "not-member"
+  },
+  {
+   "t": "group",
+   "id": "0123456789abcdef0123456789abcdef",
+   "name": "Friday",
+   "rev": 3,
+   "members": [
+    {
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "Ana",
+     "device": "PC"
+    }
+   ]
+  },
+  {
+   "t": "group.invite",
+   "id": "0123456789abcdef0123456789abcdef",
+   "name": "Friday"
+  },
+  {
+   "t": "group.join",
+   "id": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "group.leave",
+   "id": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "group.gone",
+   "id": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "call.start",
+   "call": "0123456789abcdef0123456789abcdef",
+   "group": "ffffffffffffffffffffffffffffffff",
+   "video": false
+  },
+  {
+   "t": "call.ring",
+   "call": "0123456789abcdef0123456789abcdef",
+   "from": {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "name": "Ana",
+    "device": "PC"
+   },
+   "video": true,
+   "secs": 45
+  },
+  {
+   "t": "call.ring",
+   "call": "0123456789abcdef0123456789abcdef",
+   "from": {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "name": "Ana",
+    "device": "PC"
+   },
+   "video": false,
+   "secs": 45,
+   "group": "ffffffffffffffffffffffffffffffff"
+  },
+  {
+   "t": "call.accept",
+   "call": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "call.decline",
+   "call": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "call.busy",
+   "call": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "call.leave",
+   "call": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "call.rejoin",
+   "call": "0123456789abcdef0123456789abcdef"
+  },
+  {
+   "t": "call.self",
+   "call": "0123456789abcdef0123456789abcdef",
+   "muted": true,
+   "camera": false
+  },
+  {
+   "t": "call.stage",
+   "call": "0123456789abcdef0123456789abcdef",
+   "on": true
+  },
+  {
+   "t": "call.roster",
+   "call": "0123456789abcdef0123456789abcdef",
+   "rev": 1,
+   "members": [
+    {
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "Ana",
+     "device": "PC",
+     "rank": 20,
+     "joined": true,
+     "muted": false,
+     "camera": false,
+     "away": false
+    }
+   ],
+   "presenter": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "t": "call.roster",
+   "call": "0123456789abcdef0123456789abcdef",
+   "rev": 1,
+   "members": [
+    {
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "Ana",
+     "device": "PC",
+     "rank": 20,
+     "joined": true,
+     "muted": false,
+     "camera": false,
+     "away": false
+    }
+   ]
+  },
+  {
+   "t": "call.signal",
+   "call": "0123456789abcdef0123456789abcdef",
+   "peer": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "kind": "offer",
+   "gen": 1,
+   "body": {
+    "sdp": "v=0"
+   }
+  },
+  {
+   "t": "call.end",
+   "call": "0123456789abcdef0123456789abcdef",
+   "reason": "ended"
+  }
+ ],
+ "invalid": [
+  {
+   "why": "a list",
+   "message": []
+  },
+  {
+   "why": "no type",
+   "message": {}
+  },
+  {
+   "why": "type is a number",
+   "message": {
+    "t": 3
+   }
+  },
+  {
+   "why": "upper case id",
+   "message": {
+    "t": "msg.ok",
+    "ids": [
+     "0123456789ABCDEF0123456789ABCDEF"
+    ]
+   }
+  },
+  {
+   "why": "short id",
+   "message": {
+    "t": "group.join",
+    "id": "abc"
+   }
+  },
+  {
+   "why": "number as text",
+   "message": {
+    "t": "msg",
+    "id": "0123456789abcdef0123456789abcdef",
+    "conv": "direct",
+    "text": 5,
+    "at": 1
+   }
+  },
+  {
+   "why": "blank text",
+   "message": {
+    "t": "msg",
+    "id": "0123456789abcdef0123456789abcdef",
+    "conv": "direct",
+    "text": " \n",
+    "at": 1
+   }
+  },
+  {
+   "why": "text of 4001 emoji",
+   "message": {
+    "t": "msg",
+    "id": "0123456789abcdef0123456789abcdef",
+    "conv": "direct",
+    "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "at": 1
+   }
+  },
+  {
+   "why": "negative time",
+   "message": {
+    "t": "msg",
+    "id": "0123456789abcdef0123456789abcdef",
+    "conv": "direct",
+    "text": "x",
+    "at": -1
+   }
+  },
+  {
+   "why": "time as a fraction",
+   "message": {
+    "t": "msg",
+    "id": "0123456789abcdef0123456789abcdef",
+    "conv": "direct",
+    "text": "x",
+    "at": 1.5
+   }
+  },
+  {
+   "why": "time past 2^53",
+   "message": {
+    "t": "msg",
+    "id": "0123456789abcdef0123456789abcdef",
+    "conv": "direct",
+    "text": "x",
+    "at": 9007199254740992
+   }
+  },
+  {
+   "why": "flag as a number",
+   "message": {
+    "t": "call.stage",
+    "call": "0123456789abcdef0123456789abcdef",
+    "on": 1
+   }
+  },
+  {
+   "why": "number as a flag",
+   "message": {
+    "t": "call.roster",
+    "call": "0123456789abcdef0123456789abcdef",
+    "rev": true,
+    "members": []
+   }
+  },
+  {
+   "why": "missing field",
+   "message": {
+    "t": "call.start",
+    "call": "0123456789abcdef0123456789abcdef",
+    "group": "ffffffffffffffffffffffffffffffff"
+   }
+  },
+  {
+   "why": "null field",
+   "message": {
+    "t": "bye",
+    "reason": null
+   }
+  },
+  {
+   "why": "reason with spaces",
+   "message": {
+    "t": "bye",
+    "reason": "not a word"
+   }
+  },
+  {
+   "why": "wrong optional",
+   "message": {
+    "t": "call.ring",
+    "call": "0123456789abcdef0123456789abcdef",
+    "from": {
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "Ana",
+     "device": "PC"
+    },
+    "video": true,
+    "secs": 45,
+    "group": "direct"
+   }
+  },
+  {
+   "why": "person without a name",
+   "message": {
+    "t": "call.ring",
+    "call": "0123456789abcdef0123456789abcdef",
+    "from": {
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "",
+     "device": ""
+    },
+    "video": true,
+    "secs": 45
+   }
+  },
+  {
+   "why": "17 members",
+   "message": {
+    "t": "group",
+    "id": "0123456789abcdef0123456789abcdef",
+    "name": "x",
+    "rev": 1,
+    "members": [
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     },
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ana",
+      "device": "PC"
+     }
+    ]
+   }
+  },
+  {
+   "why": "257 receipts",
+   "message": {
+    "t": "msg.ok",
+    "ids": [
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef",
+     "0123456789abcdef0123456789abcdef"
+    ]
+   }
+  },
+  {
+   "why": "body is text",
+   "message": {
+    "t": "call.signal",
+    "call": "0123456789abcdef0123456789abcdef",
+    "peer": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "kind": "ice",
+    "gen": 1,
+    "body": "x"
+   }
+  },
+  {
+   "why": "address inside a description",
+   "message": {
+    "t": "call.signal",
+    "call": "0123456789abcdef0123456789abcdef",
+    "peer": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "kind": "offer",
+    "gen": 1,
+    "body": {
+     "sdp": "v=0\r\na=candidate:1 1 UDP 1 203.0.113.9 9 typ host\r\n"
+    }
+   }
+  },
+  {
+   "why": "name of 49",
+   "message": {
+    "t": "group.invite",
+    "id": "0123456789abcdef0123456789abcdef",
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  }
+ ],
+ "unknown_types": [
+  {
+   "t": "poll",
+   "q": 1
+  },
+  {
+   "t": "call.hologram",
+   "call": "0123456789abcdef0123456789abcdef"
+  }
+ ],
+ "bad_json": [
+  "",
+  "{",
+  "nul",
+  "{\"t\":\"ping\"",
+  "[1,2"
+ ],
+ "certificate": {
+  "base64": "MIIBiDCCAS6gAwIBAgIUNtqO17k4ULhAukBRdlwzbpshklAwCgYIKoZIzj0EAwIwKTEnMCUGA1UEAwwecGxheWVyLmJpZy1yZW1vdGUtcGxheS5pbnZhbGlkMCAXDTIwMDEwMTAwMDAwMFoYDzIxMjAwMTAxMDAwMDAwWjApMScwJQYDVQQDDB5wbGF5ZXIuYmlnLXJlbW90ZS1wbGF5LmludmFsaWQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAShiPodiRwyZbcv9wcLFkazJoDUo8UyafiAiKnhbFktL1Z9EvFYHMLXJT5oBlJnYzOJfIzljcAlq3dZJwGSUPB8ozIwMDAdBgNVHQ4EFgQUX5dzGkVTCgToOE/Lg5jMPv2gy3MwDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiBlfFQQD/lrcUWCZsvDg8z027XZWuwjRH4vTapl0llgIAIhALqiK0zAIerytUQTlb36+YSDuc1t/Phu0I01jKouTL1k",
+  "device": "361b1405f311ac0d612e3f88a527fce74b0cfb31a9c8279904e07f416e3fda0a"
+ },
+ "safety_codes": [
+  {
+   "one": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "other": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "code": "178 761"
+  },
+  {
+   "one": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "other": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "code": "178 761"
+  },
+  {
+   "one": "0000000000000000000000000000000000000000000000000000000000000000",
+   "other": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "code": "751 967"
+  },
+  {
+   "one": "7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+   "other": "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+   "code": "620 272"
+  }
+ ],
+ "versions": [
+  {
+   "theirs": 1,
+   "oldest": 1,
+   "common": 1
+  },
+  {
+   "theirs": 3,
+   "oldest": 1,
+   "common": 1
+  },
+  {
+   "theirs": 3,
+   "oldest": 2,
+   "common": null
+  },
+  {
+   "theirs": 0,
+   "oldest": 0,
+   "common": null
+  }
+ ],
+ "offers": [
+  {
+   "my_rank": 20,
+   "my_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "their_rank": 10,
+   "their_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "offers": true
+  },
+  {
+   "my_rank": 10,
+   "my_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "their_rank": 20,
+   "their_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "offers": false
+  },
+  {
+   "my_rank": 10,
+   "my_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "their_rank": 10,
+   "their_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "offers": true
+  },
+  {
+   "my_rank": 20,
+   "my_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "their_rank": 20,
+   "their_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "offers": false
+  }
+ ],
+ "invites": {
+  "uri": "brpplayers://invite/eyJ2IjoxLCJpIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJzIjoiczNjcmV0LV8iLCJrIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsIm4iOiJBbmEg8J-OriIsImEiOlsiMTkyLjE2OC4wLjI6NDgyMTAiLCJbZmQ3YToxMTVjOmExZTA6OjFdOjQ4MjEwIl0sImUiOjE3MDAwMDA5MDB9",
+  "id": "0123456789abcdef0123456789abcdef",
+  "secret": "s3cret-_",
+  "device": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "name": "Ana 🎮",
+  "addresses": [
+   "192.168.0.2:48210",
+   "[fd7a:115c:a1e0::1]:48210"
+  ],
+  "expires": 1700000900,
+  "refused": [
+   "https://example.org",
+   "brpplayers://invite/",
+   "brpplayers://invite/!!!!",
+   "brpplayers://invite/bm90IGpzb24"
+  ]
+ },
+ "addresses": {
+  "accepted": [
+   "10.1.2.3:48210",
+   "172.16.0.1:1",
+   "192.168.1.9:65535",
+   "100.64.0.1:48210",
+   "169.254.3.4:48210",
+   "[fd00::1]:48210",
+   "[fe80::1]:48210"
+  ],
+  "refused": [
+   "8.8.8.8:48210",
+   "[2001:4860:4860::8888]:48210",
+   "192.168.1.9",
+   "192.168.1.9:0",
+   "192.168.1.9:65536",
+   "192.168.1.9:x",
+   "host.example:48210",
+   "224.0.0.1:48210",
+   "0.0.0.0:48210",
+   "100.128.0.1:48210",
+   ""
+  ]
+ },
+ "names": [
+  {
+   "from": "  Ana \n Bia ",
+   "clean": "Ana Bia"
+  },
+  {
+   "from": "a‮gnp.exe",
+   "clean": "agnp.exe"
+  },
+  {
+   "from": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "from": "\u0007",
+   "clean": ""
+  }
+ ],
+ "texts": [
+  {
+   "from": " a\r\nb\u0000c ",
+   "clean": "a\nbc"
+  },
+  {
+   "from": "tab\there",
+   "clean": "tab\there"
+  },
+  {
+   "from": "⁦x⁩",
+   "clean": "x"
+  }
+ ]
+}

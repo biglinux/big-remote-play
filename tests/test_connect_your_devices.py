@@ -445,12 +445,12 @@ def test_the_search_keeps_the_keyboard_focus_from_start_to_end(ui):
     service.find_zerotier_computers = lambda *_args, **_kwargs: go_on.wait(5) and None
     page = open_page(ui, service, "zerotier")
     ui.present()
-    assert wait(lambda: page._search_button.grab_focus() and page._search_button.has_focus())
+    assert wait(lambda: page._search_button.grab_focus() and ui.get_focus() is page._search_button)
     page._search_button.emit("clicked")
-    assert page._search_button.get_label() == "Cancel" and page._search_button.has_focus()
+    assert page._search_button.get_label() == "Cancel" and ui.get_focus() is page._search_button
     go_on.set()
     assert wait(lambda: page._search_button.get_label() == "Search")
-    assert page._search_button.has_focus()
+    assert ui.get_focus() is page._search_button
 
 
 def test_off_starts_and_on_stops_after_a_confirmation(ui, monkeypatch):

@@ -23,6 +23,9 @@
 , pciutils
 , xrandr
 , hicolor-icon-theme
+, openssl
+, gst_all_1
+, libnice
 }:
 python3Packages.buildPythonApplication {
   pname = "big-remote-play";
@@ -35,7 +38,10 @@ python3Packages.buildPythonApplication {
   dependencies = with python3Packages; [ pygobject3 pycairo ];
 
   nativeBuildInputs = [ pkg-config wrapGAppsHook4 gobject-introspection gettext ];
-  buildInputs = [ gtk4 libadwaita libsecret hicolor-icon-theme ];
+  # wrapGAppsHook4 puts the GStreamer plugins found here on the program's path.
+  buildInputs = [ gtk4 libadwaita libsecret hicolor-icon-theme libnice ]
+    ++ (with gst_all_1; [ gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-rs ])
+    ++ [ pipewire ];
 
   # Sunshine, Moonlight, Tailscale and ZeroTier are found on PATH at use time
   # and are not build inputs; the app says when one is missing.
@@ -48,7 +54,7 @@ python3Packages.buildPythonApplication {
       --set BIG_REMOTE_PLAY_LOCALEDIR "$out/share/locale"
       # The tools the app runs itself (network checks, discovery, processes,
       # sound routing and graphics/monitor detection).
-      --prefix PATH : ${lib.makeBinPath [ curl iproute2 iputils avahi jq procps pulseaudio pipewire pciutils xrandr ]}
+      --prefix PATH : ${lib.makeBinPath [ curl iproute2 iputils avahi jq openssl procps pulseaudio pipewire pciutils xrandr ]}
     )
   '';
 

@@ -36,7 +36,7 @@ from big_remote_play.utils.uri import open_path, open_uri
 
 if TYPE_CHECKING:
     from big_remote_play.host.health_checks import Facts
-from .components import action_row, boxed_rows, content_dialog, intro, name_icon_button, physical_size, preferences_dialog, set_row_icon
+from .components import action_row, boxed_rows, content_dialog, intro, name_icon_button, physical_size, players_row, preferences_dialog, set_row_icon
 from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
 
 # Source row order. Saved as the key, so a new source never shifts old choices.
@@ -1382,6 +1382,7 @@ class HostView(Gtk.Box):
         overview_body.append(self.direct_access_group)
         overview_body.append(self.quality_card)
         overview_body.append(self._create_paired_devices_overview())
+        overview_body.append(players_row())
         overview_page = Adw.Clamp(maximum_size=820, tightening_threshold=560)
         overview_page.set_child(overview_body)
         self.view_stack.add_titled_with_icon(overview_page, "overview", _("Overview"), "brp-host-symbolic")
@@ -4007,15 +4008,13 @@ class HostView(Gtk.Box):
         self.show_toast(_("Configuring the firewall… Your password may be requested."))
 
         try:
-            # Resolve the bundled script (installed /usr/share path, dev fallback)
-            script_path = paths.script_path("configure_firewall.sh")
+            from big_remote_play.host import firewall_check
 
+            script_path = paths.script_path("configure_firewall.sh")
             if not os.path.exists(script_path):
                 self.show_error_dialog(_("Error"), _("The firewall helper was not found: {path}").format(path=script_path))
                 return
-
-            # Run with pkexec
-            cmd = ["pkexec", script_path, str(self.sunshine.api_port - 1)]
+            base = str(self.sunshine.api_port - 1)
 
             def on_done(ok, out):
                 if ok:
@@ -4029,9 +4028,7 @@ class HostView(Gtk.Box):
 
             def run():
                 try:
-                    # Generous bound: pkexec waits on the user's polkit dialog.
-                    res = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=300)
-                    GLib.idle_add(on_done, res.returncode == 0, res.stdout + res.stderr)
+                    GLib.idle_add(on_done, *firewall_check.allow(base))
                 except Exception as e:  # noqa: BLE001 - the end of the worker is always reported
                     GLib.idle_add(on_done, False, str(e))
 

@@ -21,6 +21,8 @@ Share's pairing requests come from `host/pairing_requests.py` (`RequestTracker`:
 
 **Host input priority** (`host/input_priority.py`, GTK-free; `ui/input_priority.py` for Share's preference and status row) is a helper process started with sharing when the setting is on. It reads this computer's physical keyboards and mice and, while one is used, holds Sunshine's virtual keyboard and mouse with an exclusive evdev grab after releasing their held keys; controllers are never touched. It runs as the user when the input devices allow it, otherwise as a fixed program through the PolicyKit action `br.com.biglinux.remoteplay.input-priority`. See [host input priority](host-input-priority.md).
 
+**Players** (`players/`, GTK-free; `ui/players_*.py`) is the channel between people: invitations, messages, calls and screens. It shares nothing with Sunshine or Moonlight. `players/session.Players` owns one asyncio thread with the connections, the SQLite history and the call; the page calls its methods, which return at once, and is told what changed on the GTK thread. GStreamer is imported at the first call. `players/protocol.py` is the contract with the Android application and both run the same vectors (`tests/fixtures/players-protocol.json`). The voices of a call never enter the sound Sunshine records (`utils/audio.is_players_call`). See [arquitetura e protocolo](comunicacao/02-arquitetura-e-protocolo.md).
+
 ## Navigation map
 
 ```text
@@ -34,6 +36,7 @@ Sidebar                        Content
                                  Connection history · server log · diagnostics
   Connect     ─ Computers        one card per computer; choosing it connects
               ─ Advanced options Connect again · Other ways to connect · On this computer
+  Players                        people and groups · conversation · call
   Connect your devices           three cards (switch, state, network, devices); Advanced links
     a method (card)              its page: Devices | Advanced
   ─────────────

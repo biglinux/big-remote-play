@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 22:43+0000\n"
+"POT-Creation-Date: 2026-12-29 08:57+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Hungarian\n"
@@ -128,6 +128,7 @@ msgid "3. Sign in"
 msgstr "3. Jelentkezzen be"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "30 days"
 msgstr "30 nap"
 
@@ -164,6 +165,7 @@ msgid "720p · 60 FPS · 8 Mbps"
 msgstr "720p · 60 FPS · 8 Mbps"
 
 #: src/big_remote_play/ui/history_dialog.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "90 days"
 msgstr "90 nap"
 
@@ -378,6 +380,14 @@ msgstr "API-token"
 #: src/big_remote_play/ui/main_window.py
 msgid "About"
 msgstr "Névjegy"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept"
+msgstr "Elfogadás"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Accept this player?"
+msgstr "Elfogadja ezt a játékost?"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Accepts touch"
@@ -707,7 +717,8 @@ msgstr ""
 "Sunshine és a Moonlight beállításai is."
 
 #: src/big_remote_play/host/health_checks.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -731,7 +742,8 @@ msgstr "Engedélyezze a Lassú HEVC Kódolást"
 msgid "Allow Sunshine through the firewall?"
 msgstr "Átengedi a Sunshine-t a tűzfalon?"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/support_center.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
+#: src/big_remote_play/ui/support_center.py
 msgid "Allow in firewall"
 msgstr "Engedélyezés a tűzfalon"
 
@@ -770,6 +782,10 @@ msgid ""
 msgstr ""
 "Engedélyezze egyszer. A rendszer kéri a jelszavát; utána a Tailscale nélküle "
 "működik."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Allow players through the firewall?"
+msgstr "Átengedi a játékosokat a tűzfalon?"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
@@ -903,6 +919,14 @@ msgstr ""
 msgid "Animation"
 msgstr "Animáció"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Announces this computer to the local network, without your name, so that "
+"your players find it when its address changes."
+msgstr ""
+"Bejelenti ezt a számítógépet a helyi hálózaton, az Ön neve nélkül, hogy a "
+"játékosai megtalálják, amikor megváltozik a címe."
+
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
 msgstr "A kiszolgáló egy másik módosítása még folyamatban van."
@@ -922,6 +946,10 @@ msgstr ""
 "senki sem játszik: az új eszközön ez jelenik meg: „The computer is currently "
 "in a game”. Állítsa le a streamet a többi eszközön, párosítsa az újat, majd "
 "csatlakoztassa őket újra. A párosításra csak egyszer van szükség."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Another device of someone here"
+msgstr "Valaki másik eszköze az itteniek közül"
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -967,6 +995,11 @@ msgstr "Másik kiszolgáló"
 #: src/big_remote_play/ui/main_window.py
 msgid "Another way to connect distant PCs."
 msgstr "Egy másik módja a távoli gépek összekapcsolásának."
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Answer"
+msgstr "Hívás fogadása"
 
 #: src/big_remote_play/ui/main_window.py
 msgid ""
@@ -1313,7 +1346,7 @@ msgid "BW (target)"
 msgstr "Sávszélesség (cél)"
 
 #: src/big_remote_play/ui/headscale_wizard.py
-#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
 msgid "Back"
 msgstr "Vissza"
 
@@ -1338,6 +1371,10 @@ msgstr "Vissza a kezdőlapra"
 #: src/big_remote_play/ui/provider_page.py
 msgid "Back to Share"
 msgstr "Vissza a Megosztáshoz"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Back to the conversations"
+msgstr "Vissza a beszélgetésekhez"
 
 #: src/big_remote_play/ui/main_window.py
 msgid "Back to the previous page"
@@ -1582,7 +1619,11 @@ msgstr "Big WM Virtual Keyboard megtalálva"
 msgid "Bind Address"
 msgstr "Figyelési cím"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Block"
+msgstr "Letiltás"
+
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_words.py
 msgid "Blocked"
 msgstr "Letiltva"
 
@@ -1621,6 +1662,14 @@ msgstr "Mindkét számítógépnek ugyanazt a lehetőséget kell használnia."
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "Mindkét eszköz ugyanahhoz a Wi-Fi-hez vagy routerhez csatlakozik."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Both people see the same six digits before anything is accepted, and you "
+"confirm on this computer."
+msgstr ""
+"Mindketten ugyanazt a hat számjegyet látják, mielőtt bármi elfogadásra "
+"kerül, és Ön ezen a számítógépen erősíti meg."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Browse files on this computer"
@@ -1683,9 +1732,45 @@ msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr ""
 "A Caddy automatikusan beszerzi a HTTPS-tanúsítványt a Let's Encrypttől."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Call"
+msgstr "Hívás"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Call someone else in"
+msgstr "Még valaki behívása"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Call with camera"
+msgstr "Hívás kamerával"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Calling…"
+msgstr "Hívás…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Calls"
+msgstr "Hívások"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "A streamből kihagyott hívások"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"Calls need programs that are not installed: {packages}. Messages work "
+"without them."
+msgstr ""
+"A hívásokhoz nem telepített programok kellenek: {packages}. Az üzenetek "
+"nélkülük is működnek."
+
+#. TRANSLATORS: accessible name of the picture of a camera.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Camera of {name}"
+msgstr "{name} kamerája"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 227
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 434
@@ -1713,6 +1798,9 @@ msgstr "Új PIN-kód nélkül is csatlakozhat"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
@@ -1722,6 +1810,10 @@ msgstr "Mégse"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Cancel the request"
 msgstr "Kérés visszavonása"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Cancel this invitation"
+msgstr "Meghívó visszavonása"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 211
 #: src/big_remote_play/ui/host_view.py
@@ -1763,6 +1855,10 @@ msgstr ""
 msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr ""
 "A router módosítása valószínűleg nem segít. A megbízható megoldás egy VPS."
+
+#: src/big_remote_play/ui/components.py src/big_remote_play/ui/main_window.py
+msgid "Chat, calls and screens with your friends"
+msgstr "Csevegés, hívások és képernyők a barátaival"
 
 #: src/big_remote_play/host/health_checks.py
 msgctxt "check state"
@@ -1988,6 +2084,10 @@ msgstr "Az újrapróbáláshoz válassza a „Kiszolgáló beállítása” lehe
 msgid "Choose a computer"
 msgstr "Válasszon számítógépet"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Choose a conversation"
+msgstr "Válasszon beszélgetést"
+
 #: src/big_remote_play/ui/preferences.py
 msgid "Choose a file created by “Create a backup”."
 msgstr ""
@@ -1997,9 +2097,17 @@ msgstr ""
 msgid "Choose a password for sharing"
 msgstr "Válasszon jelszót a megosztáshoz"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a screen…"
+msgstr "Képernyő kiválasztása…"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Choose a source, then start sharing."
 msgstr "Válasszon forrást, majd indítsa el a megosztást."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Choose a window…"
+msgstr "Ablak kiválasztása…"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "Choose another option"
@@ -2104,6 +2212,10 @@ msgstr "Naplók törlése"
 msgid "Clear history"
 msgstr "Előzmények törlése"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Clear messages…"
+msgstr "Üzenetek törlése…"
+
 #: src/big_remote_play/ui/connection_history.py
 #: src/big_remote_play/ui/history_dialog.py
 msgid "Clear the connection history?"
@@ -2126,6 +2238,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1233
 #: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/touch_controls.py usr/bin/big-remote-play
 msgid "Close"
 msgstr "Bezárás"
@@ -2510,7 +2623,8 @@ msgstr "Kapcsolódás a hálózathoz…"
 msgid "Connecting to {name}…"
 msgstr "Csatlakozás ehhez: {name}…"
 
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/task_activity.py
@@ -2557,6 +2671,11 @@ msgstr "Kapcsolati előzmények"
 #: src/big_remote_play/ui/host_view.py
 msgid "Connection information"
 msgstr "Kapcsolat adatai"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_words.py
+msgid "Connection lost. Trying again…"
+msgstr "Megszakadt a kapcsolat. Újrapróbálás…"
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Connection methods"
@@ -2629,6 +2748,7 @@ msgstr "Kapcsolódás a szolgáltatáshoz…"
 
 #: src/big_remote_play/ui/guided_setup.py
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Continue"
 msgstr "Folytatás"
 
@@ -2694,7 +2814,12 @@ msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr ""
 "Az olyan rendszerbillentyűket kezeli, mint az Alt+Tab és a Super billentyű."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Conversations"
+msgstr "Beszélgetések"
+
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Copied"
 msgstr "Másolva"
 
@@ -2732,6 +2857,10 @@ msgstr "Kód másolása"
 #: src/big_remote_play/ui/host_view.py
 msgid "Copy connection information"
 msgstr "Kapcsolati adatok másolása"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Copy invitation"
+msgstr "Meghívó másolása"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py
@@ -2922,6 +3051,10 @@ msgid "Create a one-time sign-in key that expires in one hour."
 msgstr ""
 "Egyszer használatos, egy óra múlva lejáró bejelentkezési kulcs létrehozása."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Create group"
+msgstr "Csoport létrehozása"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Create invitation"
 msgstr "Meghívó létrehozása"
@@ -3072,12 +3205,18 @@ msgstr ""
 "Régebbi rendszeren előbb adja hozzá a Caddy saját tárolóját "
 "(caddyserver.com)."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Decline"
+msgstr "Elutasítás"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
 msgstr "Alapértelmezett mikrofon"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 815
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete"
 msgstr "Törlés"
@@ -3094,9 +3233,18 @@ msgstr "Minden törlése"
 msgid "Delete entry?"
 msgstr "Bejegyzés törlése?"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Delete these messages?"
+msgstr "Törli ezeket az üzeneteket?"
+
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Delete this saved network"
 msgstr "A mentett hálózat törlése"
+
+#. TRANSLATORS: state of a chat message: it arrived on the other device. It does not say that anyone read it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Delivered"
+msgstr "Kézbesítve"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Desktop"
@@ -3131,6 +3279,7 @@ msgid "Detailed Logs"
 msgstr "Részletes naplók"
 
 #: src/big_remote_play/ui/connection_cards.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Details"
 msgstr "Részletek"
 
@@ -3141,6 +3290,10 @@ msgstr "A részletek és a hangteszt a Beállítások oldalon találhatók."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Detected automatically"
 msgstr "Automatikusan észlelve"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Device"
+msgstr "Eszköz"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Device approved"
@@ -3317,6 +3470,14 @@ msgstr ""
 "A stream fölött megjeleníti a késleltetést, a képkockasebességet és a "
 "dekódolási adatokat."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Do not disturb during the game"
+msgstr "Ne zavarjanak játék közben"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Do not reply"
+msgstr "Mégsem válaszolok"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Do you already have a domain?"
 msgstr "Van már tartománya?"
@@ -3395,6 +3556,10 @@ msgstr ""
 "Minden ujj ennek a számítógépnek a képernyőjét érinti, ahol az asztal "
 "fogadja az érintést."
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Earlier message"
+msgstr "Korábbi üzenet"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "Egyszerűbb és biztonságosabb. Példa: headscale.example.com"
@@ -3441,6 +3606,10 @@ msgstr "E-mail"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Email (optional)"
 msgstr "E-mail (nem kötelező)"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Emoji"
+msgstr "Emodzsi"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 302
@@ -3530,6 +3699,10 @@ msgstr "Befejezi a streamet mindenkinél?"
 #: src/big_remote_play/ui/host_view.py
 msgid "Ending the stream and restoring this computer's settings…"
 msgstr "A közvetítés befejezése és a számítógép beállításainak visszaállítása…"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Enlarge"
+msgstr "Nagyítás"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Enter Sunshine password"
@@ -3724,6 +3897,10 @@ msgstr "Minden más enélkül is működik."
 msgid "Everything is ready"
 msgstr "Minden készen áll"
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Everything on it is seen, also messages and passwords that appear."
+msgstr "Minden látszik, ami rajta van, a megjelenő üzenetek és jelszavak is."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Example: headscale.example.com"
 msgstr "Példa: headscale.example.com"
@@ -3742,7 +3919,7 @@ msgid "Excellent"
 msgstr "Kiváló"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 795
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "Execution failed or cancelled."
 msgstr "A végrehajtás nem sikerült vagy megszakadt."
 
@@ -3929,6 +4106,10 @@ msgstr ""
 msgid "Form filled for {name}"
 msgstr "Űrlap kitöltve a(z) {name} számára"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Found by your players on this network"
+msgstr "A játékosai megtalálhatják ezen a hálózaton"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 90
@@ -3971,7 +4152,7 @@ msgstr "Teljes asztal"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 125
-#: src/big_remote_play/ui/guest_view.py
+#: src/big_remote_play/ui/guest_view.py src/big_remote_play/ui/players_call.py
 msgid "Fullscreen"
 msgstr "Teljes képernyő"
 
@@ -4123,6 +4304,10 @@ msgstr "Grafikus kártya / Kódoló"
 #, python-brace-format
 msgid "Graphics card: {value}"
 msgstr "Grafikus kártya: {value}"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Group"
+msgstr "Csoport"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guest control resumes after"
@@ -4367,6 +4552,10 @@ msgstr "Egy ujj nyomva tartása fél másodpercig, majd mozgatása"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Hold one finger, then tap with a second"
 msgstr "Egy ujj nyomva tartása, majd koppintás egy másodikkal"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Hold to talk"
+msgstr "Tartsa nyomva a beszédhez"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 54
 #: src/big_remote_play/ui/main_window.py
@@ -4741,6 +4930,10 @@ msgstr ""
 "A ZeroTier Centralban nyissa meg a hálózatot, és engedélyezze az egyes "
 "számítógépeket a Members részben. Addig jóváhagyásra várnak."
 
+#: src/big_remote_play/ui/main_window.py
+msgid "In a call"
+msgstr "Hívásban"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
@@ -4976,6 +5169,7 @@ msgid "Invalid port"
 msgstr "Érvénytelen port"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Invitation"
 msgstr "Meghívó"
 
@@ -4986,6 +5180,19 @@ msgstr "Meghívó létrehozva"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Invitation link"
 msgstr "Meghívóhivatkozás"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Invitation to a group"
+msgstr "Meghívó egy csoportba"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Invite someone"
+msgstr "Valaki meghívása"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Is calling you"
+msgstr "Önt hívja"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5199,6 +5406,10 @@ msgstr "Csatlakozás a hálózathoz"
 msgid "Join or create a network first"
 msgstr "Előbb csatlakozzon egy hálózathoz, vagy hozzon létre egyet"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Join the group"
+msgstr "Csatlakozás a csoporthoz"
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Join this network"
 msgstr "Csatlakozás ehhez a hálózathoz"
@@ -5236,6 +5447,10 @@ msgstr "A vezérlőbemenet aktívan tartása a háttérben"
 msgid "Keep history"
 msgstr "Előzmények megőrzése"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keep messages"
+msgstr "Üzenetek megőrzése"
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
@@ -5271,6 +5486,10 @@ msgstr "A képernyő aktívan tartása streamelés közben"
 #: src/big_remote_play/ui/host_view.py
 msgid "Keep this screen's resolution"
 msgstr "A képernyő felbontásának megtartása"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Keeps the group on this device"
+msgstr "Ezen az eszközön tartja fenn a csoportot"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Keeps your screen choice and video bitrate ceiling."
@@ -5383,6 +5602,15 @@ msgstr "Indítás {game}…"
 msgid "Least privilege"
 msgstr "Legkisebb jogosultság"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave"
+msgstr "Kilépés"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Leave call"
+msgstr "Kilépés a hívásból"
+
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave network"
@@ -5396,6 +5624,10 @@ msgstr "A mentett jelszó használatához hagyja üresen a jelenlegi jelszót."
 msgid "Leave the game. It keeps running on the game PC."
 msgstr "Kilépés a játékból. A játékgépen tovább fut."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Leave the group"
+msgstr "Kilépés a csoportból"
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Leave this ZeroTier network"
 msgstr "A ZeroTier-hálózat elhagyása"
@@ -5407,6 +5639,11 @@ msgstr "Elhagyja ezt a ZeroTier-hálózatot?"
 #: src/big_remote_play/ui/network_devices.py
 msgid "Leave this network?"
 msgstr "Elhagyja ezt a hálózatot?"
+
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid "Leave {name}?"
+msgstr "Kilép innen: {name}?"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leaving"
@@ -5514,6 +5751,7 @@ msgstr "Párosított eszközök betöltése…"
 # line: 712
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Loading…"
 msgstr "Betöltés…"
 
@@ -5545,6 +5783,10 @@ msgstr "Naplófájl elérési útja"
 #: src/big_remote_play/ui/host_view.py
 msgid "Look again for open games"
 msgstr "Megnyitott játékok keresése újra"
+
+#: src/big_remote_play/ui/players_present.py
+msgid "Look first"
+msgstr "Előbb nézze meg"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -5683,9 +5925,36 @@ msgstr "Mérések: {count}"
 msgid "Measuring…"
 msgstr "Mérés…"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Members"
+msgstr "Tagok"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Message"
+msgstr "Üzenet"
+
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Messages"
+msgstr "Üzenetek"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Messages arrive in silence while a game is shared or played here. Calls "
+"still show a notification."
+msgstr ""
+"Az üzenetek csendben érkeznek, amíg itt játékot osztanak meg vagy játszanak. "
+"A hívások továbbra is értesítést mutatnak."
+
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Microphone"
 msgstr "Mikrofon"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Microphone on"
+msgstr "Mikrofon bekapcsolva"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Microphone sent to Sunshine"
@@ -5708,6 +5977,12 @@ msgid ""
 msgstr ""
 "A képrögzítés legkisebb frissítési gyakorisága. Nulla esetén a Sunshine "
 "választ. Ez nem az átvitel képkockasebessége."
+
+#. TRANSLATORS: {name} is the person who called, or a group.
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "Missed call from {name}"
+msgstr "Nem fogadott hívás: {name}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 287
@@ -5877,6 +6152,7 @@ msgstr "További műveletek"
 msgid "More exposed than a private VPN"
 msgstr "Nyitottabb az internet felé, mint egy magán-VPN"
 
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "More options"
 msgstr "További lehetőségek"
@@ -5926,11 +6202,20 @@ msgstr "Egér, billentyűzet, érintőképernyő és vezérlők"
 msgid "Move the pointer"
 msgstr "Mutató mozgatása"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute"
+msgstr "Némítás"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Mute notifications"
+msgstr "Értesítések némítása"
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "Mute when Moonlight is not the active window"
 msgstr "Némítás, amikor nem a Moonlight az aktív ablak"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_call.py
 msgid "Muted"
 msgstr "Némítva"
 
@@ -5963,6 +6248,10 @@ msgstr "Név"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Name found"
 msgstr "Név megtalálva"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Name of the group"
+msgstr "A csoport neve"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Name on the network"
@@ -6001,6 +6290,10 @@ msgstr ""
 #: src/big_remote_play/ui/main_window.py
 msgid "Needs a quick installation"
 msgstr "Gyors telepítés szükséges"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Needs an update of Big Remote Play"
+msgstr "Frissíteni kell a Big Remote Play programot"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
@@ -6120,6 +6413,15 @@ msgstr ""
 "streamet mindenkinél, majd indítsa újra a párosítást az új eszközön. A már "
 "párosított eszközök rögtön ezután újra csatlakozhatnak."
 
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "New group"
+msgstr "Új csoport"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "New message"
+msgstr "Új üzenet"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "New passwords do not match."
 msgstr "Az új jelszavak nem egyeznek."
@@ -6130,6 +6432,7 @@ msgstr "Tovább"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "No"
 msgstr "Nem"
 
@@ -6170,6 +6473,10 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "No call app is playing into the shared sound"
 msgstr "Egyetlen hívásalkalmazás sem játszik le a megosztott hangba"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "No camera was found on this computer."
+msgstr "Nem található kamera ezen a számítógépen."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "No client is receiving sound right now"
@@ -6259,6 +6566,12 @@ msgstr ""
 msgid "No devices to show"
 msgstr "Nincs megjeleníthető eszköz"
 
+#: src/big_remote_play/ui/players_call.py
+msgid "No direct connection. You both need to be on the same network or VPN."
+msgstr ""
+"Nincs közvetlen kapcsolat. Mindkettőjüknek ugyanazon a hálózaton vagy VPN-en "
+"kell lennie."
+
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "No free local port was found for Headscale. Nothing was changed."
 msgstr ""
@@ -6318,6 +6631,10 @@ msgstr "Nincs korlát"
 msgid "No logs available (Sunshine not running or no credentials)."
 msgstr ""
 "Nincs elérhető napló (a Sunshine nem fut, vagy hiányoznak a belépési adatok)."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "No messages yet"
+msgstr "Még nincsenek üzenetek"
 
 #: src/big_remote_play/ui/guided_setup.py
 msgid "No network code?"
@@ -6428,6 +6745,23 @@ msgstr ""
 msgid "No video bitrate ceiling"
 msgstr "Nincs felső korlát a videó adatsebességére"
 
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"No window can be shown by itself now: this desktop only offers whole "
+"screens, and no open window of this kind was found."
+msgstr ""
+"Most nem mutatható meg önálló ablak: ez az asztal csak teljes képernyőket "
+"kínál, és nem található ilyen nyitott ablak."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Nobody answered the call."
+msgstr "Senki sem fogadta a hívást."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Nobody is here yet. Invite someone, or use the invitation you received."
+msgstr ""
+"Még nincs itt senki. Hívjon meg valakit, vagy használja a kapott meghívót."
+
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Nobody is playing now. The line starts when a device plays."
 msgstr ""
@@ -6482,6 +6816,10 @@ msgstr "Nincs beállítva"
 msgid "Not connected"
 msgstr "Nincs csatlakoztatva"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Not connected now"
+msgstr "Most nincs csatlakoztatva"
+
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
@@ -6516,6 +6854,10 @@ msgstr "Most nem"
 msgid "Not public, ignored: {addresses}"
 msgstr "Nem nyilvános, figyelmen kívül hagyva: {addresses}"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Not reachable from this network"
+msgstr "Erről a hálózatról nem érhető el"
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "Még nem áll készen"
@@ -6546,6 +6888,10 @@ msgstr ""
 #: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "Mostanában nem volt látható"
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Not sent"
+msgstr "Nincs elküldve"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -6673,6 +7019,10 @@ msgstr "Semmi sem változott. Várjon egy percet, és próbálja újra."
 msgid "Nothing was enabled. See the technical details."
 msgstr "Semmi sem lett engedélyezve. Nézze meg a műszaki részleteket."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Notifications"
+msgstr "Értesítések"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 270
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -6728,6 +7078,7 @@ msgstr "Ki: az ujjak egérként működnek"
 # line: 1529
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Offline"
 msgstr "Kapcsolat nélkül"
@@ -6921,6 +7272,14 @@ msgstr "Egyszerre egy kontroller"
 msgid "One entry per screen"
 msgstr "Képernyőnként egy bejegyzés"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "One of the two devices needs an update of Big Remote Play."
+msgstr "A két eszköz egyikén frissíteni kell a Big Remote Play programot."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "One window"
+msgstr "Egy ablak"
+
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
 msgid "One-time key"
@@ -6931,6 +7290,7 @@ msgstr "Egyszer használatos kulcs"
 # line: 1529
 # line: 1572
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_words.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "Online"
 msgstr "Online"
@@ -6958,9 +7318,18 @@ msgstr ""
 msgid "Only in fullscreen"
 msgstr "Csak teljes képernyőn"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Only listen"
+msgstr "Csak hallgatás"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Only needed when reporting a problem."
 msgstr "Csak hibajelentéshez kell."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Only on this computer."
+msgstr "Csak ezen a számítógépen."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid ""
@@ -7099,6 +7468,10 @@ msgid "Open ZeroTier to search this network for computers that share games."
 msgstr ""
 "Nyissa meg a ZeroTiert, hogy játékokat megosztó számítógépeket keressen ezen "
 "a hálózaton."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Open call"
+msgstr "Hívás megnyitása"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Open console"
@@ -7276,6 +7649,10 @@ msgstr ""
 "Egyébként ne bízzon meg benne: lehet, hogy egy másik program vagy a "
 "számítógép egy másik felhasználója válaszol az Ön Sunshine-ja helyett."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Otherwise notifications only say who wrote."
+msgstr "Egyébként az értesítések csak azt mondják meg, ki írt."
+
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
 "Over a private network the streaming ports must be allowed on the VPN "
@@ -7429,6 +7806,10 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Előbb illessze be a hitelesítési adatot."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Paste the invitation you received."
+msgstr "Illessze be a kapott meghívót."
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr ""
@@ -7532,6 +7913,20 @@ msgstr "Játsszatok együtt, bárhonnan"
 #: src/big_remote_play/ui/guest_view.py
 msgid "Playback on this computer"
 msgstr "Lejátszás ezen a számítógépen"
+
+#. TRANSLATORS: sidebar entry and page: the people this person plays, writes and talks with.
+#: src/big_remote_play/ui/main_window.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Players"
+msgstr "Játékosok"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players could not start"
+msgstr "A Játékosok nem indult el"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Players settings"
+msgstr "Játékosok beállításai"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Playing a short tone…"
@@ -7771,6 +8166,10 @@ msgstr ""
 "Küldje el ezeket a beállításokat a Sunshine-nak, és indítsa újra (kézi "
 "leállítás nélkül)."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Push to talk"
+msgstr "Lenyomásra beszéd"
+
 #: src/big_remote_play/ui/network_common.py
 msgid "QR code"
 msgstr "QR-kód"
@@ -7779,6 +8178,10 @@ msgstr "QR-kód"
 #, python-brace-format
 msgid "QR code for {name}"
 msgstr "QR-kód ehhez: {name}"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "QR code of the invitation"
+msgstr "A meghívó QR-kódja"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "QR code of the server address for the Tailscale app"
@@ -8011,6 +8414,8 @@ msgid "Refresh logs"
 msgstr "Naplók frissítése"
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Reject"
 msgstr "Elutasítás"
 
@@ -8051,7 +8456,9 @@ msgid "Remote mouse, keyboard and controllers cannot work"
 msgstr "A távoli egér, billentyűzet és vezérlők nem működhetnek"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
+#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Remove"
 msgstr "Eltávolítás"
@@ -8128,11 +8535,18 @@ msgstr "Eltávolítja ezt a hálózatot az előzményekből?"
 msgid "Remove {name} from Moonlight"
 msgstr "{name} eltávolítása a Moonlightból"
 
+#. TRANSLATORS: {name} is someone in the call.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "Remove {name} from the call"
+msgstr "{name} eltávolítása a hívásból"
+
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format
 msgid "Remove {name} from the network"
 msgstr "A(z) {name} eltávolítása a hálózatból"
 
+#: src/big_remote_play/ui/players_dialogs.py
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Remove {name}?"
@@ -8143,6 +8557,10 @@ msgstr "Eltávolítja ezt: {name}?"
 msgid "Remove “{name}”? It will need to pair again with a new PIN."
 msgstr ""
 "Eltávolítja a(z) „{name}” eszközt? Újra kell párosítani egy új PIN-kóddal."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "Removed you from their players"
+msgstr "Eltávolította Önt a játékosai közül"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
@@ -8179,6 +8597,16 @@ msgstr "A jelenlegi beállítások cseréje mentett fájlra"
 #: src/big_remote_play/ui/preferences.py
 msgid "Replace the current settings?"
 msgstr "Lecseréli a jelenlegi beállításokat?"
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Reply"
+msgstr "Válasz"
+
+#. TRANSLATORS: above the text being written: {text} is the message that is answered.
+#: src/big_remote_play/ui/players_conversation.py
+#, python-brace-format
+msgid "Reply to: {text}"
+msgstr "Válasz erre: {text}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Request cancelled"
@@ -8362,6 +8790,10 @@ msgstr "Visszavonja a hozzáférést?"
 #: src/big_remote_play/ui/controls_help.py
 msgid "Right click"
 msgstr "Jobb kattintás"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Ringing…"
+msgstr "Csörög…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Route not measured"
@@ -8556,6 +8988,11 @@ msgstr "Biztonságos kapcsolat (HTTPS)"
 msgid "Security and access"
 msgstr "Biztonság és hozzáférés"
 
+#. TRANSLATORS: six digits that are the same on both devices when nobody is in between.
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Security digits"
+msgstr "Biztonsági számjegyek"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "See details"
 msgstr "Részletek megtekintése"
@@ -8608,7 +9045,12 @@ msgstr "A rögzítendő kijelző kiválasztása"
 msgid "Select, on controllers without that button"
 msgstr "Select, az ilyen gomb nélküli vezérlőkön"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Send"
+msgstr "Küldés"
+
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/players_dialogs.py
 msgid "Send invitation"
 msgstr "Meghívó küldése"
 
@@ -8631,6 +9073,14 @@ msgid ""
 msgstr ""
 "Küldje el nekik ezeket a parancsokat; az elsőre csak egyszer van szükség. Ez "
 "az oldal magától továbblép, amint lefuttatják őket."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"Send this invitation to one person, or let their phone scan it. It works "
+"once, for 15 minutes, while Big Remote Play is open here."
+msgstr ""
+"Küldje el ezt a meghívót egy embernek, vagy olvastassa be a telefonjával. "
+"Egyszer használható, 15 percig, amíg a Big Remote Play itt nyitva van."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -8668,6 +9118,11 @@ msgstr "Elküldi a játékot a másik gépre."
 #: src/big_remote_play/utils/dependencies.py
 msgid "Sends your game to the other computer."
 msgstr "Elküldi a játékát a másik számítógépre."
+
+#. TRANSLATORS: state of a chat message: it left this computer, but no device confirmed it.
+#: src/big_remote_play/ui/players_words.py
+msgid "Sent"
+msgstr "Elküldve"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -8862,6 +9317,15 @@ msgstr "Megosztás"
 msgid "Share a game and approve devices with their PIN"
 msgstr "Ossza meg a játékot, és hagyja jóvá az eszközöket a PIN-kódjukkal"
 
+#: src/big_remote_play/ui/players_call.py
+msgid ""
+"Share also sends this computer's microphone with the game, so your friend "
+"can hear you twice. Turn off Microphone in Share while you talk here."
+msgstr ""
+"A „Megosztás” a játékkal együtt ennek a számítógépnek a mikrofonját is "
+"küldi, ezért a barátja kétszer hallhatja Önt. Kapcsolja ki a „Mikrofon” "
+"lehetőséget a „Megosztás” oldalon, amíg itt beszél."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Share from this PC"
 msgstr "Megosztás erről a gépről"
@@ -9007,12 +9471,21 @@ msgstr "Szám megjelenítése minden csatlakoztatott képernyőn"
 msgid "Show all open windows"
 msgstr "Az összes megnyitott ablak megjelenítése"
 
+#: src/big_remote_play/ui/players_conversation.py
+msgid "Show earlier messages"
+msgstr "Korábbi üzenetek megjelenítése"
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 271
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Show icon in system tray and display desktop notifications"
 msgstr ""
 "Ikon megjelenítése a rendszer tálcán és asztali értesítések megjelenítése"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Show my screen"
+msgstr "Képernyőm megmutatása"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show or hide the connection statistics"
@@ -9042,6 +9515,10 @@ msgstr "Teljesítménystatisztikák megjelenítése streamelés közben"
 #: src/big_remote_play/ui/host_view.py
 msgid "Show the mouse pointer"
 msgstr "Egérmutató megjelenítése"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Show the text of messages"
+msgstr "Üzenetek szövegének megjelenítése"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Show this computer's mouse pointer"
@@ -9245,6 +9722,11 @@ msgstr ""
 "A játékgépről érkező hang egy része útközben elvész. Vezetékes vagy kevésbé "
 "terhelt kapcsolat segíthet."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Sound of the call"
+msgstr "A hívás hangja"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Source"
 msgstr "Forrás"
@@ -9254,6 +9736,11 @@ msgstr "Forrás"
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Spatial AQ"
 msgstr "Térbeli AQ"
+
+#. TRANSLATORS: next to a person of the call: their voice is heard now, or their microphone is on but quiet.
+#: src/big_remote_play/ui/players_call.py
+msgid "Speaking"
+msgstr "Beszél"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Stable"
@@ -9282,10 +9769,12 @@ msgid "Start it to play with your other devices."
 msgstr "Kapcsolja be, hogy a többi eszközével játszhasson."
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over"
 msgstr "Újrakezdés"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/players_page.py
 msgid "Start over?"
 msgstr "Újrakezdi?"
 
@@ -9328,6 +9817,10 @@ msgstr "Indítsa el a megosztást a párosított eszközök megtekintéséhez"
 msgid "Start sharing, then press Check again."
 msgstr "Indítsa el a megosztást, majd nyomja meg az „Újraellenőrzés” gombot."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "Start showing"
+msgstr "Mutatás indítása"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Start the shared game on this computer now"
 msgstr "A megosztott játék indítása most ezen a számítógépen"
@@ -9366,12 +9859,17 @@ msgstr ""
 
 #. TRANSLATORS: short state next to Share in the sidebar while sharing starts.
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/input_priority.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 #: src/big_remote_play/ui/task_activity.py
 msgid "Starting…"
 msgstr "Indítás…"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "State"
+msgstr "Állapot"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 225
@@ -9469,6 +9967,11 @@ msgstr "Állókép"
 msgid "Stop"
 msgstr "Leállítás"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Stop presenting"
+msgstr "Mutatás leállítása"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing"
 msgstr "Megosztás leállítása"
@@ -9484,6 +9987,10 @@ msgstr "Előbb állítsa le a játékablak megosztását."
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
 msgstr "Ne induljon el a munkamenettel"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Stop watching"
+msgstr "Nézés leállítása"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -10121,6 +10628,10 @@ msgstr "A rendszerhang nem érhető el: nem található kimeneti eszköz."
 msgid "System audio unavailable: there is no output to test."
 msgstr "A rendszerhang nem érhető el: nincs tesztelhető kimenet."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "System choice"
+msgstr "A rendszer választása"
+
 #: src/big_remote_play/host/health_checks.py
 msgid "System keyring"
 msgstr "Rendszerkulcstartó"
@@ -10200,6 +10711,14 @@ msgstr ""
 "A Tailscale, a ZeroTier vagy a Headscale általában bármilyen útválasztó "
 "mögött működik, CGNAT esetén is, portnyitás nélkül és anélkül, hogy a "
 "Sunshine elérhetővé válna az interneten."
+
+#: src/big_remote_play/ui/components.py
+msgid "Talk with the other person"
+msgstr "Beszélgetés a másik emberrel"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Talk with the people you play with"
+msgstr "Beszélgessen azokkal, akikkel játszik"
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Tap with one finger"
@@ -10453,6 +10972,26 @@ msgstr ""
 msgid "The base port must be between 6 and 65514."
 msgstr "Az alapportnak 6 és 65514 között kell lennie."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is full."
+msgstr "A hívás megtelt."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call is over."
+msgstr "A hívás véget ért."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was answered on another device."
+msgstr "A hívást egy másik eszközön fogadták."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The call was declined."
+msgstr "A hívást elutasították."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The camera could not be used. Another program may have it open."
+msgstr "A kamera nem használható. Lehet, hogy egy másik program használja."
+
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 224
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -10511,6 +11050,10 @@ msgstr "A kapcsolati előzményeket nem sikerült beolvasni"
 msgid "The connection is slow"
 msgstr "Lassú a kapcsolat"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The connection of the call was lost."
+msgstr "Megszakadt a hívás kapcsolata."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The connection request from {name} expired."
@@ -10531,6 +11074,13 @@ msgstr "A kapcsolat típusát nem sikerült megállapítani."
 #: src/big_remote_play/ui/controls_help.py
 msgid "The controller's guide (home) button"
 msgstr "A vezérlő Guide (kezdőlap) gombja"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The conversations could not be read or saved. Check the free disk space."
+msgstr ""
+"A beszélgetések nem olvashatók vagy nem menthetők. Ellenőrizze a szabad "
+"lemezterületet."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The credential could not be saved."
@@ -10650,6 +11200,26 @@ msgstr "A tűzfal beengedi a többi számítógépet"
 #: src/big_remote_play/ui/host_view.py
 msgid "The firewall now allows Sunshine's ports."
 msgstr "A tűzfal most már engedi a Sunshine portjait."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"The firewall of this computer blocks other players: your invitations will "
+"not work."
+msgstr ""
+"A számítógép tűzfala blokkolja a többi játékost: a meghívói nem fognak "
+"működni."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"The firewall will allow incoming TCP {port}, where the players you invited "
+"reach this computer. The rule normally stays after a restart and applies to "
+"every network interface. Anyone you did not invite is still refused."
+msgstr ""
+"A tűzfal engedélyezi a bejövő forgalmat a TCP {port} porton, amelyen a "
+"meghívott játékosok elérik ezt a számítógépet. A szabály általában "
+"újraindítás után is megmarad, és minden hálózati csatolóra érvényes. Akit "
+"nem hívott meg, azt a számítógép továbbra is elutasítja."
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -10885,6 +11455,18 @@ msgstr ""
 msgid "The main configuration file for Sunshine."
 msgstr "A Sunshine fő konfigurációs fájlja."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"The microphone is open only while you hold the button of the call, or the "
+"space bar on it."
+msgstr ""
+"A mikrofon csak addig van nyitva, amíg lenyomva tartja a hívás gombját vagy "
+"rajta a szóközt."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The microphone stopped working. Check it and turn it on again."
+msgstr "A mikrofon nem működik tovább. Ellenőrizze, és kapcsolja be újra."
+
 #: src/big_remote_play/ui/support_center.py
 msgid "The mouse pointer is missing"
 msgstr "Hiányzik az egérmutató"
@@ -11004,6 +11586,19 @@ msgstr ""
 "vezérlőt létrehozni. A Sunshine telepítése vagy frissítése után indítsa újra "
 "egyszer ezt a számítógépet, majd csatlakozzon újra."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The other device could not be reached. Both must be on the same network or "
+"private network, with Big Remote Play open."
+msgstr ""
+"A másik eszköz nem érhető el. Mindkettőnek ugyanazon a hálózaton vagy "
+"magánhálózaton kell lennie, nyitott Big Remote Play programmal."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other device is answering another request. Try again in a moment."
+msgstr ""
+"A másik eszköz egy másik kérésre válaszol. Próbálja újra kicsit később."
+
 #: src/big_remote_play/ui/guided_setup.py
 msgid "The other device is in another house, city or network."
 msgstr "A másik eszköz egy másik házban, városban vagy hálózatban van."
@@ -11033,6 +11628,18 @@ msgstr ""
 "A másik telepítés nem fejeződött be. A Műszaki részletek elmondják, mi "
 "történt; itt újra megpróbálhatja."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person cannot be reached now."
+msgstr "A másik ember most nem érhető el."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person did not accept."
+msgstr "A másik ember nem fogadta el."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "The other person is in another call."
+msgstr "A másik ember egy másik hívásban van."
+
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "The other person picks this computer under Connect. If it is not listed, "
@@ -11040,6 +11647,11 @@ msgid ""
 msgstr ""
 "A másik személy a Csatlakozás alatt választja ki ezt a számítógépet. Ha nem "
 "szerepel a listában, küldje el neki a kapcsolati adatokat."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "The others see only this window. This is the safest choice."
+msgstr ""
+"A többiek csak ezt az ablakot látják. Ez a legbiztonságosabb választás."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid ""
@@ -11560,7 +12172,16 @@ msgstr ""
 "A számítógépen futó Sunshine felhasználóneve és jelszava, ugyanaz, mint a "
 "webes felületén. Csak egyszer kérjük."
 
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"The voices of the call stopped. Check the speaker, then leave the call and "
+"enter it again."
+msgstr ""
+"A hívás hangjai elhallgattak. Ellenőrizze a hangszórót, majd lépjen ki a "
+"hívásból, és lépjen be újra."
+
 #: src/big_remote_play/ui/game_library_dialog.py
+#: src/big_remote_play/ui/players_present.py
 msgid "The whole screen"
 msgstr "A teljes képernyő"
 
@@ -11577,6 +12198,10 @@ msgstr ""
 #, python-brace-format
 msgid "The {platform} games could not be read"
 msgstr "A {platform}-játékokat nem sikerült beolvasni"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Their devices ring together, and the first to answer takes the call."
+msgstr "Az eszközei együtt csörögnek, és a hívást az első válaszoló kapja."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11611,6 +12236,12 @@ msgstr ""
 "Ezek az ellenőrzések ezen a számítógépen futnak, és nem módosítják a "
 "játékgépet."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"These choices are only for the call. The sound of the game does not change."
+msgstr ""
+"Ezek a beállítások csak a hívásra vonatkoznak. A játék hangja nem változik."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "These choices control how sound is played during this connection."
 msgstr ""
@@ -11623,7 +12254,7 @@ msgstr ""
 msgid "These could not be put back: {items}"
 msgstr "Ezeket nem sikerült visszaállítani: {items}"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/players_page.py
 msgid "These rules last until this computer restarts."
 msgstr "Ezek a szabályok a számítógép újraindításáig érvényesek."
 
@@ -11634,6 +12265,23 @@ msgid ""
 msgstr ""
 "Ezek a beállítások vagy kérést küldenek a játékgépnek, vagy ellenőrzik a "
 "kapcsolatot. A játékgép figyelmen kívül hagyhatja a nem támogatott kéréseket."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "They are deleted from this computer. The other devices keep theirs."
+msgstr "Erről a számítógépről törlődnek. A többi eszköz megtartja a sajátját."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"They can no longer write, call or see your screen. The messages with them "
+"are deleted from this computer. A new invitation is needed to talk again."
+msgstr ""
+"Ez az ember többé nem írhat, nem hívhat, és nem láthatja a képernyőjét. A "
+"vele váltott üzenetek törlődnek erről a számítógépről. Az újbóli "
+"beszélgetéshez új meghívó kell."
+
+#: src/big_remote_play/ui/players_call.py
+msgid "They hear you"
+msgstr "Hallják Önt"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "This PC did not appear in the list?"
@@ -11743,6 +12391,10 @@ msgstr "Ezt a számítógépet nem sikerült ellenőrizni."
 msgid "This computer could not join."
 msgstr "Ez a számítógép nem tudott csatlakozni."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This computer could not start the sound of the call."
+msgstr "Ez a számítógép nem tudta elindítani a hívás hangját."
+
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "This computer has no system keyring running (KWallet or GNOME Keyring), so "
@@ -11807,6 +12459,22 @@ msgstr "Ez a számítógép nem csatlakozik ehhez a hálózathoz."
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Ez a számítógép még nem szerepel a Tailscale eszközlistájában."
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid ""
+"This computer is not on a network that others can reach. Connect it to a "
+"network or open Connect your devices."
+msgstr ""
+"Ez a számítógép nincs mások által elérhető hálózaton. Csatlakoztassa egy "
+"hálózathoz, vagy nyissa meg ezt: „Eszközök összekapcsolása”."
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer is not on a network that others can reach. Messages are sent "
+"when it is."
+msgstr ""
+"Ez a számítógép nincs mások által elérhető hálózaton. Az üzenetek akkor "
+"lesznek elküldve, amikor elérhető lesz."
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This computer is not on the network"
 msgstr "Ez a számítógép nincs a hálózaton"
@@ -11869,6 +12537,14 @@ msgstr ""
 "Ez a számítógép nem használja tovább ezt a hálózatot. Maga a hálózat nem "
 "törlődik."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"This computer will be new to your friends: they need an invitation again, "
+"and your groups end. Your messages stay here."
+msgstr ""
+"A barátai számára ez a számítógép új lesz: ismét meghívóra lesz szükségük, "
+"és a csoportjai megszűnnek. Az üzenetei itt maradnak."
+
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "This computer will no longer see devices on this network until it joins "
@@ -11912,6 +12588,10 @@ msgstr ""
 "'vbr_latency'-n kívüli egyéb lehetőségek az HRD végrehajtására támaszkodnak "
 "a bitráta-túllépések korlátozása érdekében."
 
+#: src/big_remote_play/ui/players_present.py
+msgid "This could not be captured. Choose another window or screen."
+msgstr "Ezt nem sikerült rögzíteni. Válasszon másik ablakot vagy képernyőt."
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential could not be saved."
 msgstr "Ezt a hitelesítési adatot nem sikerült menteni."
@@ -11941,6 +12621,14 @@ msgid ""
 msgstr ""
 "Ez az asztal nem tud egyetlen ablakot megosztani. Frissítse a KDE Plasmát, "
 "vagy válassza a Teljes asztal lehetőséget."
+
+#: src/big_remote_play/ui/players_present.py
+msgid ""
+"This desktop does not let programs show windows or screens. Install its xdg-"
+"desktop-portal."
+msgstr ""
+"Ez az asztal nem engedi, hogy a programok ablakokat vagy képernyőket "
+"mutassanak. Telepítse a hozzá való xdg-desktop-portal csomagot."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 291
@@ -12013,6 +12701,26 @@ msgstr ""
 "rögzítés részben kapcsolja ki az automatikus beállításokat, válassza a(z) "
 "Software (CPU) lehetőséget videokártyaként, majd indítsa újra a megosztást."
 
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation expired. Ask for a new one."
+msgstr "Ez a meghívó lejárt. Kérjen újat."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation needs a newer version of Big Remote Play."
+msgstr "Ehhez a meghívóhoz a Big Remote Play újabb verziója kell."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was cancelled. Ask for a new one."
+msgstr "Ezt a meghívót visszavonták. Kérjen újat."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was made on this computer. Send it to the other person."
+msgstr "Ez a meghívó ezen a számítógépen készült. Küldje el a másik embernek."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This invitation was used already. Ask for a new one."
+msgstr "Ezt a meghívót már felhasználták. Kérjen újat."
+
 #: src/big_remote_play/ui/guest_view.py
 msgid "This is a request. It only works when the game PC supports it."
 msgstr "Ez egy kérés. Csak akkor működik, ha a játékgép támogatja."
@@ -12033,6 +12741,10 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "This is not a code from the other device."
 msgstr "Ez nem a másik eszköz kódja."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "This is not a complete invitation. Copy all of it and try again."
+msgstr "A meghívó nem teljes. Másolja ki az egészet, és próbálja újra."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This is not a domain."
@@ -12069,6 +12781,10 @@ msgstr "Ez az a számítógép, amelyen a játék futni fog."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This key adds one computer; it is not an API key."
 msgstr "Ez a kulcs egy számítógépet ad hozzá; nem API-kulcs."
+
+#: src/big_remote_play/ui/players_conversation.py
+msgid "This message is too long"
+msgstr "Ez az üzenet túl hosszú"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This name does not lead to a server yet."
@@ -12129,6 +12845,10 @@ msgid ""
 msgstr ""
 "Ez csak megkeresi a gépet, nem párosítja. Ha a hálózat tiltja a felderítést, "
 "használjon címet."
+
+#: src/big_remote_play/ui/players_page.py
+msgid "This player is blocked. Nothing can be sent or received."
+msgstr "Ez a játékos le van tiltva. Semmi sem küldhető vagy fogadható."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -12321,6 +13041,8 @@ msgstr "Megbízható webes felület eredetek"
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12373,6 +13095,18 @@ msgstr ""
 "Hangolási lehetőségek, amelyeket a beállítások után alkalmaznak. "
 "Alapértelmezés szerint zerolatency."
 
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera off"
+msgstr "Kamera kikapcsolása"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Turn camera on"
+msgstr "Kamera bekapcsolása"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Turn notifications on"
+msgstr "Értesítések bekapcsolása"
+
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn off"
 msgstr "Kikapcsolás"
@@ -12381,6 +13115,11 @@ msgstr "Kikapcsolás"
 msgid "Turn off ZeroTier?"
 msgstr "Kikapcsolja a ZeroTiert?"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Turn off players"
+msgstr "Játékosok kikapcsolása"
+
+#: src/big_remote_play/ui/players_page.py
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Turn on"
 msgstr "Bekapcsolás"
@@ -12496,6 +13235,10 @@ msgstr "Nem érhető el"
 msgid "Unavailable: {device}"
 msgstr "Nem érhető el: {device}"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Unblock"
+msgstr "Letiltás feloldása"
+
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/system_check.py, line:
 # 124
@@ -12544,6 +13287,11 @@ msgstr ""
 "Ha kéri, oldja fel a rendszer kulcstartóját, majd nyomja meg a „Mentés” "
 "gombot."
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Unmute"
+msgstr "Némítás feloldása"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Unnamed device"
 msgstr "Névtelen eszköz"
@@ -12556,6 +13304,10 @@ msgstr "Instabil"
 #: src/big_remote_play/ui/host_view.py
 msgid "Unstable network mode"
 msgstr "Instabil hálózat mód"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Until I delete them"
+msgstr "Amíg nem törlöm őket"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid ""
@@ -12646,6 +13398,11 @@ msgstr ""
 "hasonló szolgáltatások a rendelkezésre állás, a megújítási szabályok és a "
 "feltételek függvényében ingyenes nyilvános tartományneveket kínálnak. Ez nem "
 "kötelező: egy elérhető nyilvános IP-cím tartomány nélkül is működik."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Use an invitation"
+msgstr "Meghívó használata"
 
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
@@ -12906,6 +13663,14 @@ msgstr "Virtuális kontroller"
 msgid "Voice calls"
 msgstr "Hanghívások"
 
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Voices play on"
+msgstr "A hangok lejátszása itt"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Volume of the voices"
+msgstr "A hangok hangereje"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Vulkan (experimental)"
 msgstr "Vulkan (kísérleti)"
@@ -12963,13 +13728,26 @@ msgstr "Várakozás engedélyezésre"
 msgid "Waiting for data…"
 msgstr "Várakozás adatokra…"
 
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting for others"
+msgstr "Várakozás a többiekre"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Waiting for the game to open again…"
 msgstr "Várakozás a játék újbóli megnyitására…"
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Waiting for the person who keeps the group."
+msgstr "Várakozás arra, aki a csoportot fenntartja."
+
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Waiting for the server owner"
 msgstr "Várakozás a kiszolgáló tulajdonosára"
+
+#. TRANSLATORS: state of a chat message: the other device is offline, it will be sent later.
+#: src/big_remote_play/ui/players_words.py
+msgid "Waiting to be sent"
+msgstr "Küldésre vár"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Warn when connection quality drops"
@@ -12984,6 +13762,10 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "Washed out on devices without HDR"
 msgstr "Fakó a HDR nélküli eszközökön"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "Watch"
+msgstr "Nézés"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "We are still waiting for DNS"
@@ -13058,6 +13840,10 @@ msgid ""
 msgstr ""
 "Milyen kontroller lesz ezen a számítógépen a másik eszköz saját kontrollere. "
 "A megosztás következő indításakor lép életbe."
+
+#: src/big_remote_play/ui/players_present.py
+msgid "What the others would see"
+msgstr "Amit a többiek látnának"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "What the server recorded, for troubleshooting"
@@ -13182,9 +13968,21 @@ msgstr ""
 "Az, hogy a mutató megjelenik-e a képen, a Sunshine által használt "
 "képernyőrögzítéstől függ, amely csak megosztás közben ismert."
 
+#: src/big_remote_play/ui/players_page.py
+msgid "Which camera?"
+msgstr "Melyik kamera?"
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Which computer shows this code?"
 msgstr "Melyik számítógép mutatja ezt a kódot?"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"While Big Remote Play is open, it then waits for your players on your own "
+"networks. No server and no account are used."
+msgstr ""
+"Amíg a Big Remote Play nyitva van, a saját hálózatain várja a játékosait. "
+"Nem használ sem kiszolgálót, sem fiókot."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -13210,6 +14008,15 @@ msgstr ""
 #: src/big_remote_play/ui/network_devices.py
 msgid "Who is the other computer for?"
 msgstr "Kinek szól a másik számítógép?"
+
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_present.py
+msgid "Who may watch"
+msgstr "Ki nézheti"
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "Who to invite"
+msgstr "Kit hívjon meg"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13318,6 +14125,24 @@ msgstr ""
 "vezérlők megjelenítését. A gombok a telefonon jelennek meg, és egyszerre "
 "több is működik."
 
+#: build-aux/i18n/br.com.biglinux.remoteplay.metainfo.xml.in
+msgid ""
+"Write, call and show a window or screen to the people you invited, also "
+"without a game"
+msgstr ""
+"Írjon, telefonáljon, és mutasson ablakot vagy képernyőt a meghívottaknak, "
+"játék nélkül is"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Write, call and show each other a window or a screen, also without a game. "
+"Only people you invite can reach you, and nobody controls your computer from "
+"here."
+msgstr ""
+"Írjanak, hívják egymást, és mutassanak egymásnak ablakot vagy képernyőt, "
+"játék nélkül is. Csak az Ön által meghívottak érhetik el, és innen senki sem "
+"irányítja a számítógépét."
+
 #: src/big_remote_play/ui/host_view.py
 msgid "X11 screen capture"
 msgstr "X11 képernyőrögzítés"
@@ -13356,6 +14181,40 @@ msgstr "Tegnap"
 msgid "Yesterday at {time}"
 msgstr "Tegnap, {time}"
 
+#: src/big_remote_play/ui/players_call.py
+#: src/big_remote_play/ui/players_conversation.py
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You"
+msgstr "Ön"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "You are no longer in this group"
+msgstr "Már nincs ebben a csoportban"
+
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"You are no longer in this group. Its messages stay here until you clear them."
+msgstr ""
+"Már nincs ebben a csoportban. Az üzenetei itt maradnak, amíg nem törli őket."
+
+#. TRANSLATORS: {what} is the window or screen this person shows, {names} who is watching it.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "You are showing: {what}. Watching now: {names}."
+msgstr "Ezt mutatja: {what}. Most nézi: {names}."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid ""
+"You blocked {name}, who keeps this group. Nothing can be sent or received."
+msgstr ""
+"Letiltotta {name} játékost, aki ezt a csoportot fenntartja. Semmit sem lehet "
+"küldeni vagy fogadni."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You can come back only with a new invitation."
+msgstr "Csak új meghívóval térhet vissza."
+
 #: src/big_remote_play/ui/input_priority.py
 msgid "You can control the mouse and keyboard again"
 msgstr "Ismét irányíthatja az egeret és a billentyűzetet"
@@ -13366,6 +14225,10 @@ msgid ""
 msgstr ""
 "Használhat egy már meglévő saját tartományt, vagy regisztrálhat egyet egy "
 "tartományszolgáltatónál."
+
+#: src/big_remote_play/ui/players_dialogs.py
+msgid "You keep this group: leaving ends it for everyone."
+msgstr "Ön tartja fenn ezt a csoportot: ha kilép, mindenki számára véget ér."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -13378,6 +14241,10 @@ msgstr ""
 "a tűzfal beállításának jogára van szükség. A tartománynév nem kerüli meg a "
 "CGNAT-ot vagy a dupla NAT-ot. Ha a bejövő kapcsolatok tiltva vannak, kérje "
 "internetszolgáltatója segítségét, vagy használjon VPN-t."
+
+#: src/big_remote_play/ui/players_words.py
+msgid "You were removed from the call."
+msgstr "Eltávolították a hívásból."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "You're controlling this PC"
@@ -13438,6 +14305,15 @@ msgstr ""
 "A barátja telepíti a Tailscale-t, megnyitja a hivatkozást, és bejelentkezik "
 "a saját fiókjával. Csak ezt a számítógépet fogja látni."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your friends know this computer by a key that is not in this keyring. Open "
+"the desktop session where you turned Players on, or start over."
+msgstr ""
+"A barátai egy olyan kulcsról ismerik ezt a számítógépet, amely nincs ebben a "
+"kulcstartóban. Nyissa meg azt az asztali munkamenetet, amelyben bekapcsolta "
+"a Játékosok funkciót, vagy kezdje újra."
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Your games. Any screen. Anywhere."
 msgstr "Az Ön játékai. Bármely képernyő. Bárhol."
@@ -13453,6 +14329,11 @@ msgstr "Az internetszolgáltatója blokkolja a bejövő kapcsolatokat."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your internet provider may block incoming connections."
 msgstr "Az internetszolgáltatója blokkolhatja a bejövő kapcsolatokat."
+
+#: src/big_remote_play/ui/players_dialogs.py
+#: src/big_remote_play/ui/players_page.py
+msgid "Your name for other players"
+msgstr "Az Ön neve a többi játékosnak"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your other device is connected"
@@ -13476,6 +14357,14 @@ msgstr "Saját magánhálózati kiszolgáló."
 msgid "Your own {names} was kept as it is."
 msgstr "Az Ön saját {names} bejegyzése változatlanul megmaradt."
 
+#: src/big_remote_play/ui/players_page.py
+msgid ""
+"Your password keyring did not open. If a window asks for its password, "
+"answer it, then try again."
+msgstr ""
+"A kulcstartó nem nyílt meg. Ha egy ablak a jelszavát kéri, írja be, majd "
+"próbálja újra."
+
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Your password may be requested."
 msgstr "Előfordulhat, hogy meg kell adnia a jelszavát."
@@ -13491,6 +14380,18 @@ msgstr "A legutóbbi munkamenetei itt jelennek meg."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Your router needs one more step"
 msgstr "A routerének még egy lépésre van szüksége"
+
+#: src/big_remote_play/ui/players_page.py
+msgid "Your screen is being shown."
+msgstr "A képernyője látható a többieknek."
+
+#: src/big_remote_play/ui/players_present.py
+#: src/big_remote_play/ui/players_words.py
+msgid ""
+"Your screen is no longer shown: the window was closed or the permission "
+"ended."
+msgstr ""
+"A képernyője már nem látható: az ablak bezárult, vagy az engedély megszűnt."
 
 #: src/big_remote_play/ui/remote_connection.py
 msgid "Your secure connection is turned off"
@@ -13593,6 +14494,10 @@ msgstr "journalctl -u headscale"
 msgctxt "screen"
 msgid "main"
 msgstr "fő"
+
+#: src/big_remote_play/ui/players_call.py
+msgid "nobody"
+msgstr "senki"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
@@ -13720,6 +14625,14 @@ msgid_plural "{count} games found on this computer."
 msgstr[0] "{count} játék található ezen a számítógépen."
 msgstr[1] "{count} játék található ezen a számítógépen."
 
+#. TRANSLATORS: how many people take part in the call, including this person.
+#: src/big_remote_play/ui/players_words.py
+#, python-brace-format
+msgid "{count} in the call"
+msgid_plural "{count} in the call"
+msgstr[0] "{count} a hívásban"
+msgstr[1] "{count} a hívásban"
+
 #. TRANSLATORS: tooltip and accessible text of the exclamation next to Share in the sidebar; {count} is how many checks need attention.
 #: src/big_remote_play/ui/main_window.py
 #, python-brace-format
@@ -13750,12 +14663,26 @@ msgid_plural "{count} more paired devices"
 msgstr[0] "További {count} párosított eszköz"
 msgstr[1] "További {count} párosított eszköz"
 
+#: src/big_remote_play/ui/main_window.py src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} new message"
+msgid_plural "{count} new messages"
+msgstr[0] "{count} új üzenet"
+msgstr[1] "{count} új üzenet"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{count} online"
 msgid_plural "{count} online"
 msgstr[0] "{count} online"
 msgstr[1] "{count} online"
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} ember"
+msgstr[1] "{count} ember"
 
 #: src/big_remote_play/ui/input_priority.py
 #, python-brace-format
@@ -13835,6 +14762,16 @@ msgstr "{name} (nincs csatlakoztatva)"
 msgid "{name} (this computer)"
 msgstr "{name} (ez a számítógép)"
 
+#. TRANSLATORS: {name} is the person's name and {device} their device, as they typed them.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} ({device}) uses your invitation. Accept only if their screen shows "
+"the same digits."
+msgstr ""
+"{name} ({device}) az Ön meghívóját használja. Csak akkor fogadja el, ha a "
+"képernyőjén ugyanezek a számjegyek láthatók."
+
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "{name} can now play on this computer."
@@ -13863,6 +14800,16 @@ msgstr "A(z) {name} nem kapcsolható be."
 #, python-brace-format
 msgid "{name} could not be stopped."
 msgstr "A(z) {name} nem kapcsolható ki."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} invited you to this group."
+msgstr "{name} meghívta ebbe a csoportba."
+
+#: src/big_remote_play/ui/players_page.py
+#, python-brace-format
+msgid "{name} is calling"
+msgstr "{name} hívja Önt"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -13898,6 +14845,18 @@ msgstr "A(z) {name} ki van kapcsolva"
 msgid "{name} is on"
 msgstr "A(z) {name} be van kapcsolva"
 
+#. TRANSLATORS: only one person of a call shows a screen at a time.
+#: src/big_remote_play/ui/players_present.py
+#, python-brace-format
+msgid "{name} is showing a screen now. Yours takes its place."
+msgstr "{name} most képernyőt mutat. Az Öné átveszi a helyét."
+
+#. TRANSLATORS: {name} is the person of the call who shows a window or a whole screen.
+#: src/big_remote_play/ui/players_call.py
+#, python-brace-format
+msgid "{name} is showing their screen"
+msgstr "{name} a képernyőjét mutatja"
+
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
 msgid "{name} is using the Tailscale app now"
@@ -13907,6 +14866,15 @@ msgstr "A(z) {name} most a Tailscale alkalmazást használja"
 #, python-brace-format
 msgid "{name} is waiting. Type the PIN it shows."
 msgstr "{name} várakozik. Írja be az általa mutatott PIN-kódot."
+
+#. TRANSLATORS: {name} is the person who made the invitation.
+#: src/big_remote_play/ui/players_dialogs.py
+#, python-brace-format
+msgid ""
+"{name} must accept now. Check together that both screens show these digits:"
+msgstr ""
+"Most {name} következik az elfogadással. Ellenőrizzék együtt, hogy mindkét "
+"képernyőn ezek a számjegyek láthatók:"
 
 #. TRANSLATORS: one line of the text copied for the other person; {provider} is Tailscale, ZeroTier or Headscale.
 #: src/big_remote_play/ui/host_view.py
@@ -13936,6 +14904,7 @@ msgid "{name} stopped waiting."
 msgstr "{name} már nem vár."
 
 #: src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/players_page.py
 #, python-brace-format
 msgid "{name} wants to connect"
 msgstr "{name} csatlakozni szeretne"

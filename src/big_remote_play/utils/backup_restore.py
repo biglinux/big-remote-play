@@ -60,7 +60,8 @@ class _Entry:
     mode: int = 0o600
 
 
-_TRANSIENT_TOP_LEVEL = frozenset({"logs", "audio-session.json"})
+# Players: conversations are private and belong to the device key, which is never saved.
+_TRANSIENT_TOP_LEVEL = frozenset({"logs", "audio-session.json", "players"})
 # Files that belong to this computer: neither saved, restored nor removed. A
 # restored certificate pin would fail every call to Sunshine, and a restored
 # plain-text password would replace a newer one in the keyring.

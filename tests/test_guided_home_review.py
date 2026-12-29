@@ -252,6 +252,7 @@ def test_a_server_that_does_not_stop_is_told(ui, monkeypatch):
     monkeypatch.setattr(host, "show_error_dialog", lambda _heading, message: errors.append(message))
     monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
     monkeypatch.setattr(host, "_refresh_paired_devices", lambda: None)
+    monkeypatch.setattr(host, "_schedule_support_check", lambda *_args: None)
     monkeypatch.setattr(GLib, "idle_add", lambda callback, *args, **_kw: callback(*args) and 0)
     audio = host.audio_session = Mock()
     host._run_start_hosting({"sunshine_config": {}})

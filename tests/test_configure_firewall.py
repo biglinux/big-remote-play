@@ -60,3 +60,18 @@ def test_no_firewall_program_is_a_failure(tmp_path):
     computer = RootSandbox(tmp_path, without=("firewall-cmd", "ufw", "iptables"))
     result = computer.run(SCRIPT, "47989")
     assert result.returncode == 1 and "BRP_DATA" not in result.stdout
+
+
+@needs_sandbox
+def test_players_open_only_their_port(tmp_path):
+    computer = RootSandbox(tmp_path)
+    computer.units(firewalld="active")
+    result = computer.run(SCRIPT, "--players", "48210")
+    assert result.returncode == 0, result.stderr
+    assert (computer.state / "permanent").read_text().splitlines() == ["port=48210/tcp"]
+
+
+@pytest.mark.parametrize("argv", [("22",), ("48209",), ("48220",), ("48210; id",), ("",), (), ("48210", "22")])
+def test_other_players_ports_are_refused(argv):
+    result = subprocess.run(["bash", str(SCRIPTS / SCRIPT), "--dry-run", "--players", *argv], capture_output=True, text=True, timeout=10, check=False)
+    assert (result.returncode, result.stdout) == (2, "")
