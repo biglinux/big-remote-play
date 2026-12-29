@@ -216,9 +216,14 @@ class LibsecretBackend:
     def lookup(self, key: SecretKey) -> str | None:
         secret = self._require_secret()
         try:
-            return secret.password_lookup_sync(self._schema, key.attributes, None)
+            value = secret.password_lookup_sync(self._schema, key.attributes, None)
+            # A dismissed unlock prompt reads as "not there" and reports no error.
+            locked = value is None and secret.password_search_sync(self._schema, key.attributes, secret.SearchFlags.ALL, None)
         except Exception as exc:
             raise _unavailable("Cannot read credentials from the system keyring", exc) from exc
+        if locked:
+            raise SecretStoreUnavailable("The system keyring stayed locked")
+        return value
 
     def _clear(self, attributes: dict[str, str]) -> bool:
         secret = self._require_secret()
