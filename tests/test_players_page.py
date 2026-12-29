@@ -65,7 +65,7 @@ class Bench:
         wait_for(lambda: self.page.my_id)
 
     def friend(self, name: str) -> Device:
-        friend = Device(self.folder / name, name).start()
+        friend = Device(self.folder / f"friend {len(self.friends)}", name).start()
         self.friends.append(friend)
         done: list = []
         made: list = []
@@ -262,7 +262,7 @@ def test_a_message_can_be_tried_again_only_where_it_can_be_written(bench):
 
 def test_a_full_queue_is_told_until_the_next_attempt(bench, monkeypatch):
     bench.turn_on()
-    ana = bench.friend("Ana")
+    ana, namesake = bench.friend("Ana"), bench.friend("Ana")
     ana.stop()
     wait_for(lambda: not bench.page._overview.player(ana.id).online)
     monkeypatch.setattr("big_remote_play.players.store.MAX_QUEUED", 0)
@@ -271,6 +271,8 @@ def test_a_full_queue_is_told_until_the_next_attempt(bench, monkeypatch):
     banner = bench.page._told
     wait_for(banner.get_revealed)
     assert "Ana" in banner.get_title()
+    bench.page._no_room_over(namesake.id)
+    assert banner.get_revealed()
     monkeypatch.setattr("big_remote_play.players.store.MAX_QUEUED", 1)
     bench.press("Try again")
     assert not banner.get_revealed()

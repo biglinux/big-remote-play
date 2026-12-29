@@ -86,6 +86,14 @@ class Chat:
         """A device that has been away for too long misses what is new; the others do not wait for it."""
         return [device for device in devices if not self._store.queue_full(device)]
 
+    def _addressed(self, conversation: str) -> tuple[list[str], str]:
+        """Who gets a message written now, and the state it begins with."""
+        wanted = self._recipients(conversation)
+        recipients = self._with_room(wanted)
+        if len(recipients) == len(wanted):
+            return recipients, store.WAITING if wanted else store.DELIVERED
+        return recipients, store.MISSED if recipients else store.FAILED
+
     # Sending
 
     def write(self, conversation: str, text: str, reply_to: str = "") -> ChatMessage | None:
@@ -93,12 +101,7 @@ class Chat:
         text = protocol.clean_text(text)
         if not text or not self._may_write(conversation):
             return None
-        wanted = self._recipients(conversation)
-        recipients = self._with_room(wanted)
-        if len(recipients) == len(wanted):
-            state = store.WAITING if wanted else store.DELIVERED
-        else:
-            state = store.MISSED if recipients else store.FAILED
+        recipients, state = self._addressed(conversation)
         if state == store.FAILED:
             self._no_room(conversation)
         now = self._clock()
@@ -117,12 +120,11 @@ class Chat:
         message = self._store.message(seq)
         if message is None or message.state != store.FAILED or message.author or not self._may_write(message.conversation):
             return
-        wanted = self._recipients(message.conversation)
-        recipients = self._with_room(wanted)
-        if not recipients:
+        recipients, state = self._addressed(message.conversation)
+        if state == store.FAILED:
             self._no_room(message.conversation)
             return
-        message = replace(message, state=store.WAITING if len(recipients) == len(wanted) else store.MISSED)
+        message = replace(message, state=state)
         self._store.retry(message, recipients)
         for device in recipients:
             self._deliver(device, message)

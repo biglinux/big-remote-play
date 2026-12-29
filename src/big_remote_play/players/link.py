@@ -158,6 +158,10 @@ class _Connection:
         if self.send({"t": "ping"}):
             self.marks.append(mark)
 
+    def answered(self) -> str:
+        """The mark of the ping that a pong answers."""
+        return self.marks.popleft() if self.marks else ""
+
 
 class Link:
     """This device's listening port and its connection to each known player."""
@@ -398,8 +402,7 @@ class Link:
                 if message is None:
                     continue
                 if message["t"] == "pong":
-                    mark = connection.marks.popleft() if connection.marks else ""
-                    if mark:
+                    if mark := connection.answered():
                         self._listener.player_heard(connection.device, mark)
                 elif message["t"] == "ping":
                     connection.send({"t": "pong"})
