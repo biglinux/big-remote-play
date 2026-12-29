@@ -56,7 +56,7 @@ class _Person(Gtk.Box):
         words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
         title = Gtk.Label(label=name, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=18)
         title.add_css_class("caption-heading")
-        self._state = Gtk.Label(xalign=0)
+        self._state = Gtk.Label(xalign=0, wrap=True, max_width_chars=36)
         self._state.add_css_class("caption")
         words.append(title)
         words.append(self._state)
@@ -312,6 +312,8 @@ class CallPanel(Gtk.Box):
                 text = _("Ringing…")
             elif member.away or (device != me and member.link == "failed"):
                 text = _("Connection lost. Trying again…")
+            elif device != me and member.link == "unreachable":
+                text = _("No direct connection. You both need to be on the same network or VPN.")
             elif device != me and member.link != "connected":
                 text = _("Connecting…")
             elif member.muted:

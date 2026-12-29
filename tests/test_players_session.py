@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from big_remote_play.players import protocol, session
-from players_lab import Device, befriend, invitation, until
+from big_remote_play.players import calls, protocol, session
+from players_lab import Device, FakeMedia, befriend, invitation, until
 
 
 @pytest.fixture
@@ -297,6 +297,20 @@ def test_group_members_enter_and_leave_the_same_call(group):
     until(lambda: caio.call.state == "idle")
     assert caio.call.ended == "removed"
     assert not caio.media.began
+
+
+def test_a_silent_connection_is_reported_and_tried_again(pair, monkeypatch):
+    ana, bia = pair
+    monkeypatch.setattr(calls, "CONNECT_SECONDS", 0.5)
+    monkeypatch.setattr(calls, "RETRY_SECONDS", 0.1)
+    with monkeypatch.context() as silence:
+        silence.setattr(FakeMedia, "signal", lambda *_message: None)
+        ana.players.call(bia.id)
+        until(lambda: bia.call.state == "ringing")
+        bia.players.accept_call()
+        for one in pair:
+            until(lambda one=one: one.call.members and one.call.members[0].link == "unreachable")
+    until(lambda: all(one.call.members[0].link == "connected" for one in pair))
 
 
 # Presenting

@@ -35,7 +35,7 @@ def _sheet(title: str, box: Gtk.Box, *, width: int = 460) -> Adw.Dialog:
     toolbar.add_top_bar(Adw.HeaderBar())
     scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True, child=box)
     toolbar.set_content(scroll)
-    dialog = Adw.Dialog(title=title, child=toolbar, content_width=width, follows_content_size=True)
+    dialog = Adw.Dialog(title=title, child=toolbar, content_width=width)
     dialog.add_css_class("brp-dialog")
     return dialog
 

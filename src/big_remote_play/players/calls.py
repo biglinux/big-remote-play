@@ -22,6 +22,7 @@ from big_remote_play.players import protocol
 RING_SECONDS = 45
 AWAY_SECONDS = 30
 RETRY_SECONDS = 2.0
+CONNECT_SECONDS = 20.0
 
 Message = dict[str, Any]
 
@@ -292,7 +293,7 @@ class CallMember:
     muted: bool = True
     camera: bool = False
     away: bool = False
-    link: str = "connecting"  # "connecting", "connected" or "failed"
+    link: str = "connecting"  # "connecting", "connected", "failed", or "unreachable" when it never was connected
 
 
 @dataclass(frozen=True)
@@ -322,6 +323,7 @@ class _Peer:
     offer: bool
     gen: int = 1
     link: str = "connecting"
+    reached: bool = False
     timer: Timer | None = field(default=None)
 
 
@@ -497,6 +499,7 @@ class CallClient:
         for peer, member in joined.items():
             if peer not in self._peers and self.view.state == "active":
                 self._peers[peer] = _Peer(offer=protocol.offers(self._rank, self._me, member["rank"], peer))
+                self._await_link(peer)
                 self._media.add_peer(peer, offer=self._peers[peer].offer, gen=1)
         presenter = message.get("presenter", "")
         presenting = presenter == self._me
@@ -546,8 +549,9 @@ class CallClient:
             if known.offer and message["gen"] >= known.gen:
                 self._offer_again(peer)
         else:
-            if kind == "offer":
-                known.gen = max(known.gen, message["gen"])
+            if kind == "offer" and message["gen"] > known.gen:
+                known.gen = message["gen"]
+                self._await_link(peer)
             self._media.signal(peer, kind, message["gen"], message["body"])
 
     def _update_viewers(self) -> None:
@@ -568,31 +572,48 @@ class CallClient:
     def peer_link(self, peer: str, gen: int, link: str) -> None:
         """The direct connection to ``peer`` changed; a failed one is made anew, not patched."""
         known = self._peers.get(peer)
+        if known is not None and link == "failed" and not known.reached:
+            link = "unreachable"
         if known is None or gen != known.gen or link == known.link:
             return
+        if link == "connecting":
+            self._await_link(peer)
+        elif link == "connected":
+            self._next_step(known, None)
+            known.reached = True
+            if peer == self.view.presenter and self.view.watching:
+                self._to_peer(peer, "watch", {"on": True})
+        else:
+            self._next_step(known, self._schedule(RETRY_SECONDS, lambda: self._renew(peer)))
         known.link = link
-        if link == "connected" and peer == self.view.presenter and self.view.watching:
-            self._to_peer(peer, "watch", {"on": True})
-        if link == "failed" and known.timer is None:
-            known.timer = self._schedule(RETRY_SECONDS, lambda: self._renew(peer))
         self._show(members=tuple(replace(member, link=link) if member.id == peer else member for member in self.view.members))
+
+    @staticmethod
+    def _next_step(known: _Peer, timer: Timer | None) -> None:
+        if known.timer is not None:
+            known.timer.cancel()
+        known.timer = timer
+
+    def _await_link(self, peer: str) -> None:
+        """A connection that says nothing for too long counts as failed: a lost signal leaves both sides waiting."""
+        known = self._peers[peer]
+        known.link = "connecting"
+        self._next_step(known, self._schedule(CONNECT_SECONDS, lambda: self.peer_link(peer, known.gen, "failed")))
 
     def _renew(self, peer: str) -> None:
         known = self._peers.get(peer)
         if known is None:
             return
-        known.timer = None
         if known.offer:
             self._offer_again(peer)
         else:
             self._to_peer(peer, "renew", {}, known.gen)
-            # Asked again if that signal was lost too.
-            known.link = "connecting"
+            self._await_link(peer)
 
     def _offer_again(self, peer: str) -> None:
         known = self._peers[peer]
         known.gen += 1
-        known.link = "connecting"
+        self._await_link(peer)
         self._media.remove_peer(peer)
         self._media.add_peer(peer, offer=True, gen=known.gen)
 
