@@ -389,6 +389,19 @@ def test_a_message_without_room_says_so_each_time(pair, monkeypatch):
     assert [message.state for message in ana.messages(bia.id)] == ["waiting", "failed"]
 
 
+def test_nobody_left_in_the_group_is_no_full_queue(group, monkeypatch):
+    ana, bia, caio, party = group
+    monkeypatch.setattr("big_remote_play.players.store.MAX_QUEUED", 0)
+    ana.players.write(party, "too soon")
+    until(lambda: ana.full == [party])
+    for guest in (bia, caio):
+        ana.players.remove_from_group(party, guest.id)
+    until(lambda: len(ana.players.overview.group(party).members) == 1)
+    ana.players.write_again(ana.messages(party)[0].seq)
+    until(lambda: ana.messages(party)[0].state == "delivered")
+    assert ana.full == [party]
+
+
 def test_starting_over_ends_the_groups_of_the_old_key(group):
     ana, _bia, _caio, party = group
     ana.players.write(party, "before")
