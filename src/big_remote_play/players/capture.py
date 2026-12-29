@@ -132,6 +132,8 @@ class PortalPicture:
     def make(self) -> list[Any]:
         from big_remote_play.players.media import Gst, make_element
 
+        if self._fd < 0:  # without it the source would open whatever PipeWire offers
+            raise RuntimeError("the picture was given up before its capture started")
         return [
             make_element("pipewiresrc", fd=self._fd, path=str(self._node), do_timestamp=True, keepalive_time=_REPEAT_MS, always_copy=True),
             # KWin names no pixel shape, and the source would settle for the narrowest one: a picture one pixel wide.
