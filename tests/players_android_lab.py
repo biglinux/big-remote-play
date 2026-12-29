@@ -72,7 +72,9 @@ class Desktop(Device):
 
 
 def tone(sink: str, seconds: float) -> subprocess.Popen:
-    pipeline = f"audiotestsrc wave=red-noise volume=0.6 num-buffers={int(seconds * 47)} ! audioconvert ! pulsesink device={sink}"
+    # Bursts, as in speech: noise suppression takes a steady sound away.
+    burst = "wave=ticks freq=300 sine-periods-per-tick=60 tick-interval=300000000 apply-tick-ramp=true"
+    pipeline = f"audiotestsrc {burst} volume=0.6 num-buffers={int(seconds * 47)} ! audioconvert ! pulsesink device={sink}"
     return subprocess.Popen(["gst-launch-1.0", "-q", *pipeline.split()])
 
 
