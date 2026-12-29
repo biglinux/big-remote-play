@@ -398,6 +398,7 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 - 🔕 **Quiet while you play**: messages arrive in silence during a game, unless you choose otherwise.
 - 🧱 **Firewall**: when it blocks other players the page says so, and **Allow in firewall** opens only what Players needs.
 - 📦 **Package**: it now brings everything the calls need and names every optional program.
+- 🛠️ **Fixed in the second build**: a group you turned down while its owner was away no longer asks again, and a message that finds the queue full says why, each time you try.
 
 Players on the phone comes with the next version of Big Remote Play Controller.
 
