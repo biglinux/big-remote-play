@@ -13,6 +13,7 @@ import ssl
 import subprocess
 from collections.abc import Iterable
 from pathlib import Path
+from typing import ClassVar
 
 from big_remote_play.players.protocol import device_id
 from big_remote_play.private_network.credentials import KeyringOrFile
@@ -41,6 +42,9 @@ def _new_pem() -> str:
 class Identity:
     """The key pair in memory; :meth:`load` may wait for the keyring, so never on the GTK thread."""
 
+    # Made while the keyring still waited for its password: a save that finishes late must save the key in use.
+    _unsaved: ClassVar[dict[Path, str]] = {}
+
     def __init__(self, pem: str) -> None:
         self._pem = pem
         self.certificate = ssl.PEM_cert_to_DER_cert(pem[pem.index("-----BEGIN CERTIFICATE-----") :])
@@ -51,8 +55,9 @@ class Identity:
         secrets = KeyringOrFile(keyring or SecretStore(), folder / "secrets.json")
         pem = secrets.lookup(_KEY)
         if not pem:
-            pem = _new_pem()
+            pem = cls._unsaved.setdefault(folder, _new_pem())
             secrets.store(_KEY, pem, "Big Remote Play: this device among players")
+        cls._unsaved.pop(folder, None)
         return cls(pem)
 
     def _present(self, context: ssl.SSLContext) -> None:

@@ -24,6 +24,7 @@ from big_remote_play.players.store import ChatMessage, Group
 from big_remote_play.utils.audio import AudioManager
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.i18n import _, ngettext
+from big_remote_play.utils.secret_store import retry_keyring
 
 from . import players_dialogs as dialogs
 from .components import name_icon_button, preferences_dialog, show_split_content, weakly
@@ -87,7 +88,7 @@ class PlayersPage(Adw.Bin, session.Window):
         failed = Adw.StatusPage(icon_name="brp-players-symbolic", title=_("Players could not start"))
         again = Gtk.Button(label=_("Try again"), halign=Gtk.Align.CENTER)
         again.add_css_class("pill")
-        again.connect("clicked", weakly(self.turn_on))
+        again.connect("clicked", weakly(self._try_again))
         failed.set_child(again)
         self._failed = failed
         self._stack.add_named(failed, "failed")
@@ -141,7 +142,9 @@ class PlayersPage(Adw.Bin, session.Window):
 
     def _profile(self) -> Profile:
         settings = self.settings()
-        name = protocol.clean_name(settings["name"]) or protocol.clean_name(GLib.get_real_name() or "") or GLib.get_user_name()
+        real = GLib.get_real_name()
+        # "Unknown" is GLib's word for an account without a full name.
+        name = protocol.clean_name(settings["name"]) or protocol.clean_name("" if real == "Unknown" else real) or GLib.get_user_name()
         return Profile(name[: protocol.MAX_NAME], protocol.clean_name(platform.node())[: protocol.MAX_NAME], settings["keep_days"], settings["discoverable"])
 
     def read_sound_devices(self, answer: Callable[[dict[str, list[tuple[str, str]]] | None], object]) -> None:
@@ -169,6 +172,10 @@ class PlayersPage(Adw.Bin, session.Window):
         if not self.players.running:
             self._stack.set_visible_child_name("starting")
             self.players.start()
+
+    def _try_again(self) -> None:
+        retry_keyring()
+        self.turn_on()
 
     def turn_off(self) -> None:
         self._config.set("players", {**self.settings(), "enabled": False})
@@ -370,7 +377,8 @@ class PlayersPage(Adw.Bin, session.Window):
         self._overview = overview
         self._stack.set_visible_child_name({session.ON: "on", session.STARTING: "starting", session.FAILED: "failed"}.get(overview.state, "off"))
         if overview.state == session.FAILED:
-            self._failed.set_description(GLib.markup_escape_text(overview.error))
+            locked = _("Your password keyring did not open. If a window asks for its password, answer it, then try again.")
+            self._failed.set_description(GLib.markup_escape_text(locked if overview.error == session.KEYRING else overview.error))
         if overview.state != session.ON:
             self._clear_conversations()
         else:

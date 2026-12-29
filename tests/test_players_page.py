@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from functools import partial
 
 import gi
@@ -9,11 +10,10 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from big_remote_play.players.identity import Identity
 from big_remote_play.players.session import Players
-from big_remote_play.ui import players_present
+from big_remote_play.ui import players_page, players_present
 from big_remote_play.ui.players_page import PlayersPage
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
@@ -29,7 +29,7 @@ class Bench:
         self.friends: list[Device] = []
         self.notices: dict[str, object] = {}
         keyring = SecretStore(InMemorySecretBackend())
-        make = partial(Players, make_media=self._media, load_identity=lambda where: Identity.load(where, keyring), addresses=lambda: ("127.0.0.1",), missing=list, port=0)
+        make = partial(Players, make_media=self._media, make_keyring=lambda **_: keyring, addresses=lambda: ("127.0.0.1",), missing=list, port=0)
         self.page = PlayersPage(Config(), open_page=lambda: None, sending_microphone=lambda: False, folder=folder / "me", make_players=make)
         self.page._notify = self.notices.__setitem__
         self.page._withdraw = lambda key: self.notices.pop(key, None)
@@ -102,6 +102,40 @@ def test_nothing_listens_before_the_person_turns_it_on(bench):
     assert not bench.page.players.running
     bench.turn_on()
     assert bench.page.players.running and bench.page.settings()["enabled"]
+
+
+class Waiting(InMemorySecretBackend):
+    """A keyring whose window waits for the person's password before it saves."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.answered = threading.Event()
+        self.saved: list[str] = []
+
+    def store(self, key, value, label) -> None:
+        self.answered.wait(10)
+        self.saved.append(value)
+        super().store(key, value, label)
+
+
+def test_an_answered_keyring_starts_players_by_itself(bench):
+    keyring = Waiting()
+    bench.page.players._make_keyring = lambda on_late: SecretStore(keyring, timeout=0.2, on_late=on_late)
+    bench.press("Turn on")
+    wait_for(lambda: bench.button("Try again"))
+    assert "keyring" in bench.page._failed.get_description()
+    bench.press("Try again")
+    wait_for(lambda: bench.page._stack.get_visible_child_name() == "starting")
+    wait_for(lambda: bench.button("Try again"))
+    keyring.answered.set()
+    wait_for(lambda: bench.page.my_id)
+    wait_for(lambda: len(keyring.saved) == 2)
+    assert len(set(keyring.saved)) == 1, "the key in use is the one that was saved"
+
+
+def test_an_account_without_a_full_name_is_called_by_its_login(bench, monkeypatch):
+    monkeypatch.setattr(players_page.GLib, "get_real_name", lambda: "Unknown")
+    assert bench.page._profile().name == GLib.get_user_name()
 
 
 def test_a_message_is_shown_as_it_was_written_and_answered(bench):

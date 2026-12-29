@@ -8,7 +8,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from big_remote_play.players.calls import CallView
-from big_remote_play.players.identity import Identity
 from big_remote_play.players.session import Players, Profile, Window
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
 
@@ -89,7 +88,7 @@ class Device(Window):
             lambda work, *arguments: work(*arguments),
             profile=lambda: Profile(self.name, f"{self.name}'s device", discoverable=False),
             make_media=self._make_media,
-            load_identity=lambda where: Identity.load(where, keyring),
+            make_keyring=lambda **_: keyring,
             addresses=lambda: ("127.0.0.1",),
             missing=lambda: list(missing),
             port=0,

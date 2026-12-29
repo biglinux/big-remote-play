@@ -29,6 +29,7 @@ from big_remote_play.players.identity import Identity
 from big_remote_play.players.link import SECOND_DIALER_WAITS, Contact, Link, PairError, PairRequest
 from big_remote_play.players.store import ChatMessage, Group, Player, Store
 from big_remote_play.utils.network import is_virtual_interface
+from big_remote_play.utils.secret_store import SecretStore, SecretStoreUnavailable
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -36,6 +37,7 @@ INVITE_SECONDS = 15 * 60
 MAX_INVITES = 8
 DAY_MS = 24 * 60 * 60 * 1000
 ON, OFF, STARTING, FAILED = "on", "off", "starting", "failed"
+KEYRING = "keyring"  # Overview.error: the keyring is locked, waits for its password or refused
 
 Message = dict[str, Any]
 
@@ -202,7 +204,7 @@ class Players:
         *,
         profile: Callable[[], Profile],
         make_media: Callable[[Players], Media] | None = None,
-        load_identity: Callable[[Path], Identity] = Identity.load,
+        make_keyring: Callable[..., SecretStore] = SecretStore,
         addresses: Callable[[], tuple[str, ...]] = local_addresses,
         missing: Callable[[], list[str]] = lambda: requirements.missing_packages(requirements.NEEDED),
         port: int = protocol.DEFAULT_PORT,
@@ -211,7 +213,7 @@ class Players:
         self._window = window
         self._to_window = to_window
         self._profile_now = profile
-        self._load_identity = load_identity
+        self._make_keyring = make_keyring
         self._find_addresses = addresses
         self._find_missing = missing
         self._wanted_port = port
@@ -255,6 +257,14 @@ class Players:
                 _log.debug("[PLAYERS] Stopped already")
         return self._thread
 
+    def _load_identity(self, folder: Path) -> Identity:
+        return Identity.load(folder, self._make_keyring(on_late=lambda: self._to_window(self._start_again)))
+
+    def _start_again(self) -> None:
+        """The person answered the keyring after this gave up on it."""
+        if self.overview.state == FAILED:
+            self.start()
+
     def _do(self, work: Callable[..., object], *arguments: Any) -> None:
         """Run ``work`` on the asyncio thread; nothing before it is ready or once it stopped."""
         loop = self._loop
@@ -281,7 +291,7 @@ class Players:
         except (OSError, RuntimeError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
             _log.error("[PLAYERS] Not started: %s: %s", type(error).__name__, error)
             self._loop = None
-            self._publish(Overview(state=FAILED, error=str(error)))
+            self._publish(Overview(state=FAILED, error=KEYRING if isinstance(error, SecretStoreUnavailable) else str(error)))
             return
         self.call_addresses, self._missing = addresses, tuple(missing)
         self._id = identity.id
