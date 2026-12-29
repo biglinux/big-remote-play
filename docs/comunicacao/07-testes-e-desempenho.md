@@ -25,11 +25,11 @@ laboratório não tem) e **não executado**. Compilar não conta como teste de u
 | Desktop, verificações | `make lint typecheck translations-check metadata-check release-check` |
 | Android, sem aparelho | `./gradlew :app:testNonRootDebugUnitTest :app:lintNonRootDebug :app:assembleNonRootDebug` |
 | Android, com emulador | `./gradlew :app:connectedNonRootDebugAndroidTest` |
-| Dois desktops | `python tests/players_lab.py` |
 | Desktop e Android juntos | `python tests/players_android_lab.py --address ENDEREÇO --serial APARELHO` |
 
-Os dois últimos usam os programas reais, com TLS, WebRTC e som, e ficam fora da suíte
-porque precisam de dispositivos de som ou de um aparelho.
+O último usa os programas reais, com TLS, WebRTC e som, e fica fora da suíte porque
+precisa de um aparelho ou emulador. `make test` já liga vários desktops entre si, com
+TLS real, e dois motores de mídia, com WebRTC real.
 
 Os dois lados leem os mesmos vetores (`tests/fixtures/players-protocol.json`): uma
 mensagem que um aceita e o outro recusa reprova um dos dois.
@@ -88,7 +88,7 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 
 | Caso | Estado | Evidência |
 |---|---|---|
-| Suíte do desktop | passou | 3.496 testes, em sessão gráfica isolada |
+| Suíte do desktop | passou | 3.515 testes, em sessão gráfica isolada |
 | Testes locais e lint do Android | passou | 52 testes, lint sem erros |
 | Testes no Android 16 | passou | 13 de 13, repetidos |
 | APK de distribuição, com o código reduzido pelo R8 | passou | conversa, chamadas e transmissão |
@@ -107,7 +107,6 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 | Chamada pelo serviço da Tailscale | não executado | exige uma conta; o cliente é o mesmo do Headscale |
 | Flatpak | passou | construído; convite e chamada com o programa nativo |
 | Nix | passou | construído; a página abre |
-| Revisão por outro modelo ou pessoa | bloqueado | a ferramenta não estava disponível |
 
 ## Medidas
 

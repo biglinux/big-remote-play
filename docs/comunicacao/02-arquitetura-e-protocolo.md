@@ -41,6 +41,10 @@ primeira chamada.
 - Cada aparelho cria uma chave EC P-256 e um certificado autoassinado. O
   identificador é o SHA-256 do certificado. No Linux a chave fica no chaveiro (ou,
   sem chaveiro, num arquivo só do dono); no Android, no Android Keystore.
+- No Linux, `device-id` guarda o identificador público. Se o chaveiro da sessão não
+  tiver a chave dele, como em outra área de trabalho, Jogadores não liga nem cria
+  outra chave por conta própria: os amigos seriam perdidos. A página explica e
+  oferece **Recomeçar**.
 - Nome, endereço e estar na mesma rede ou VPN não provam nada: só vale o certificado
   aceito antes. Duas pessoas com o mesmo apelido são distinguidas pelo nome do
   aparelho e pelos **Dígitos de segurança**.

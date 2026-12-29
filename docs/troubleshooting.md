@@ -125,6 +125,13 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 - **Removed you from their players**: the person removed you. Ask for a new invitation.
 - **Needs an update of Big Remote Play**: the two versions do not understand each other. Update the one that says so.
 
+## Players: "Your friends know this computer by a key that is not in this keyring"
+
+Friends recognize a computer by a key kept in the desktop's keyring. KDE Plasma and GNOME each have their own, so a session of the other desktop does not find it. Big Remote Play never replaces the key by itself, because every friend would be lost.
+
+- Open the desktop session where you turned **Players** on: everything is there as before.
+- If that keyring no longer exists, choose **Start over**. The messages stay on the computer, and each friend needs a new invitation.
+
 ## Players: a call has no sound, camera or screen
 
 - **Calls need programs that are not installed**: install the packages the page names and open Big Remote Play again. Messages work without them.

@@ -15,9 +15,9 @@
 | Estado | O que garante |
 |---|---|
 | Aguardando envio | está na fila deste aparelho |
-| Enviada | saiu deste aparelho; ainda sem confirmação |
+| Enviada | saiu deste aparelho; ainda sem confirmação, ou só parte do grupo a guardou |
 | Entregue | o aparelho da pessoa guardou; não quer dizer que ela leu |
-| Não enviada | a pessoa foi removida ou bloqueada, ou a fila encheu |
+| Não enviada | a pessoa foi removida ou bloqueada, ou a fila encheu; dá para enviar de novo |
 
 Num grupo, *Entregue* quer dizer que o aparelho que mantém o grupo guardou a mensagem;
 só para quem mantém o grupo quer dizer que todos a receberam.
@@ -28,12 +28,16 @@ só para quem mantém o grupo quer dizer que todos a receberam.
 - A ordem é a de chegada neste aparelho. Um relógio adiantado mais de dois minutos
   não coloca a hora no futuro.
 - A fila guarda 500 mensagens por aparelho e só entrega a quem ainda está autorizado.
+  Num grupo, quem ficou fora por tempo demais perde só as mensagens novas; os outros
+  continuam recebendo.
+- O texto só sai do campo depois de guardado neste computador.
 
 ## Grupos
 
-Até 16 pessoas. Quem cria convida; cada um aceita entrar. Numa conversa de grupo os
-membros não ficam conhecidos entre si para conversas individuais: para isso, um
-convite próprio.
+Até 16 pessoas. Quem cria convida; cada um aceita entrar. O convite espera quem está
+ausente, também depois de reiniciar, e quem saiu pode ser convidado de novo.
+Numa conversa de grupo os membros não ficam conhecidos entre si para conversas
+individuais: para isso, um convite próprio.
 
 ## Onde ficam as mensagens
 
