@@ -48,10 +48,14 @@ A imagem dos jogadores cede antes do jogo.
 | 3 | 1280×720 | 8 | 700 kbit/s |
 | 4 | 960×540 | 5 | 350 kbit/s |
 
-Perda de pacotes ou falta de processador descem um degrau na hora; seis relatórios
-bons seguidos (cerca de 12 s) sobem um. No Android a tela sai com o lado maior em
-1.280 a 15 quadros e, durante um jogo, 960 a 10 quadros. São limites configurados,
-não qualidade medida.
+Quem assiste informa a cada segundo, mais ou menos, quantos pacotes se perderam. A conta
+soma os últimos seis segundos, porque um relatório também pode se perder. Acima de 8% de
+perda a imagem desce um degrau; cerca de 12 s com menos de 2% sobem um. Se falta
+processador, quadros são descartados em vez de atrasar.
+
+No Android a tela sai com o lado maior em 1.280 a 15 quadros e, durante um jogo, 960 a
+10 quadros; o WebRTC reduz a imagem dentro desses limites. São limites configurados, não
+qualidade medida.
 
 A Janela do Jogo continua independente: a captura daqui nunca reutiliza nem encerra a
 dela.

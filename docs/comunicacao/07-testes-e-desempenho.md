@@ -9,8 +9,11 @@ laboratório não tem) e **não executado**. Compilar não conta como teste de u
   microfone e alto-falante virtuais próprios (PipeWire separado do sistema).
 - Emuladores Android 16 (dois, com som ligado aos mesmos dispositivos virtuais),
   Android 8.0 e Android 5.0.
-- Ambientes gráficos: KWin virtual, wlmaker com o portal
-  `xdg-desktop-portal-wlr` e Window Maker em X11.
+- Ambientes gráficos: KWin virtual, wlmaker e labwc com o portal
+  `xdg-desktop-portal-wlr`, Window Maker em X11 e uma máquina virtual com o KDE Plasma.
+- Um Sunshine só do laboratório, com um jogo 3D livre em 720p60 e placa AMD Radeon
+  RX 9060 XT, transmitido ao APK de distribuição no emulador Android 16.
+- Um Headscale e um controlador ZeroTier próprios, em redes isoladas do computador.
 - Identidades fictícias. Os aparelhos falam pela rede local do computador, sem perdas:
   as medidas não representam Wi-Fi nem VPN.
 
@@ -52,7 +55,9 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 | Android ↔ Android com troca de apresentador | passou | dois emuladores |
 | Sala mista de 3 e de 4 pessoas (2 Linux + 2 Android) | passou | todos se ouvem |
 | Queda de rede e volta | passou | mesma chamada, microfone como estava |
+| Rede que perde pacotes: a imagem fica mais leve e depois volta | passou | Linux ↔ Linux; medidas abaixo |
 | Dez entradas e saídas seguidas, Linux ↔ Linux e Linux ↔ Android | passou | nenhum processo, conexão ou captura sobrando |
+| 200 ou mais mensagens guardadas durante uma ausência | passou | chegam todas, uma vez e em ordem |
 | 30 minutos com voz e tela, 2 Linux + 1 Android | passou | 30 de 30 amostras ligadas; medidas abaixo |
 | Conversa e chamada sem jogo aberto | passou | todos os casos acima |
 
@@ -64,7 +69,7 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 | Janela X11 (Xwayland) no wlmaker | passou | idem; fechar a janela encerra só a imagem |
 | Monitor pelo portal no wlmaker | passou | 1280×720, imagem contínua |
 | Janela Wayland pelo portal no wlmaker | bloqueado | o portal desse ambiente só oferece monitor |
-| Portal do KDE Plasma | não executado | `xdg-desktop-portal-kde` não estava no laboratório |
+| Portal do KDE Plasma: monitor, janela, região e tela virtual | passou | máquina virtual com Plasma |
 
 ### Durante o jogo
 
@@ -72,26 +77,37 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 |---|---|---|
 | Android: chamada, conversa e texto sobre a transmissão, sem nada chegar ao computador | passou | transmissão simulada dentro do aplicativo |
 | Encerrar a chamada mantém a transmissão e o contrário | passou | idem |
-| Transmissão real de um jogo com chamada | não executado | exige parear com um Sunshine de verdade |
-| FPS, latência p95 e quadros perdidos do jogo com e sem chamada | não executado | depende da linha acima |
-| Uso de GPU | não executado | idem |
+| Transmissão real de um jogo com voz de três pessoas | passou | medidas abaixo |
+| Atender, silenciar e abrir a conversa sobre o jogo transmitido | passou | o jogo seguiu a 60 quadros por segundo |
+| Mostrar o jogo aos outros enquanto ele é transmitido | passou | medidas abaixo |
+| Mostrar a tela do Android durante a transmissão | passou | 960×432 a 10 quadros; no emulador a transmissão caiu para 48 quadros |
+| Microfone do Android durante a transmissão real | bloqueado | o som do emulador falha com a transmissão, mesmo sem chamada |
+| Uso de GPU | passou | medidas abaixo |
 
 ### Aplicativos
 
 | Caso | Estado | Evidência |
 |---|---|---|
-| Suíte do desktop | passou | 3.463 testes, em sessão gráfica isolada |
-| Testes locais e lint do Android | passou | sem erros |
-| Testes no Android 16 | passou | 9 de 9, repetidos 80 vezes |
+| Suíte do desktop | passou | 3.494 testes, em sessão gráfica isolada |
+| Testes locais e lint do Android | passou | 52 testes, lint sem erros |
+| Testes no Android 16 | passou | 13 de 13, repetidos |
+| APK de distribuição, com o código reduzido pelo R8 | passou | conversa, chamadas e transmissão |
 | Testes no Android 8.0 | passou | 8 de 8; sala de três e transmissão simulada pedem Android 10 |
 | Android 5.0 | passou | abre; Jogadores explica que pede Android 8 |
 | Falta de complementos do GStreamer | passou | o programa abre e as conversas funcionam |
 | Teclado, nomes e papéis no desktop | passou | auditoria AT-SPI sem erros |
 | Temas, 150% de texto, hebraico e japonês no desktop | passou | conferido em imagem |
-| TalkBack e Orca em uso por uma pessoa | não executado | |
-| Celular físico, fone Bluetooth, ligação telefônica | não executado | |
-| Chamada por Tailscale, Headscale ou ZeroTier reais | não executado | só os endereços dessas redes foram testados |
-| Flatpak e Nix | não executado | receitas atualizadas, não construídas |
+| TalkBack em todas as páginas; Orca do convite à chamada | passou | fala registrada; falta o uso por quem depende deles |
+| Ligação telefônica antes e durante a chamada | passou | rede simulada do emulador: o microfone fecha e volta |
+| Música iniciada durante a chamada | passou | toca mais baixo; a chamada segue |
+| Tela apagada e economia de energia do Android | passou | emulador: a chamada segue e o convite chega |
+| Celular físico e fone Bluetooth | não executado | |
+| Chamada por Headscale, direta e por retransmissor | passou | servidor próprio |
+| Chamada por ZeroTier | passou | controlador próprio |
+| Chamada pelo serviço da Tailscale | não executado | exige uma conta; o cliente é o mesmo do Headscale |
+| Flatpak | passou | construído; convite e chamada com o programa nativo |
+| Nix | passou | construído; a página abre |
+| Revisão por outro modelo ou pessoa | bloqueado | a ferramenta não estava disponível |
 
 ## Medidas
 
@@ -111,18 +127,52 @@ A tela usada é um padrão de teste gerado, com codificação por processador: u
 vídeo em movimento gasta mais rede, até os limites de
 [05](05-compartilhamento.md#qualidade).
 
+### Jogo transmitido, com e sem chamada
+
+Computador com 16 processadores lógicos. A coluna **Jogo** é a média de quadros por
+segundo desenhados no computador; **Android**, os recebidos e os mostrados.
+
+| Situação | Jogo (pior 5%) | Android | Perda | Programa: CPU e memória |
+|---|---|---|---|---|
+| Só o jogo | 60,7 (60,0) | 60,2 e 60,0 | 0% | 0%, — |
+| Voz de três pessoas | 60,8 | 60,0 e 59,6 | 0% | 15%, 52 MB |
+| Voz e o jogo mostrado a uma pessoa, 720p a 15 quadros | 60,7 (60,1) | 59,7 e 58,9 | 0,8% | 82%, 188 MB |
+| De novo só voz | 60,8 | 60,1 e 60,0 | 0% | — |
+| Depois da chamada | 60,5 | 60,1 e 60,2 | 0% | 0%, 81 MB |
+
+O jogo usou 24% de um núcleo; o Sunshine, 10% e 4,7% do codificador da placa. A chamada
+não usa a placa. No Android, com o decodificador por programa do emulador, a
+decodificação passou de 10 para 21 ms enquanto o jogo era mostrado. Não foi medida a
+latência do toque à imagem.
+
 ### Trinta minutos: voz de três pessoas e a tela de uma
 
 | | Quem mostra (Linux) | Quem assiste (Linux) | Android |
 |---|---|---|---|
-| CPU, mediana (menor a maior) | 60% (56 a 80) | 16,6% (15 a 24) | 22% (20 a 31) |
-| Memória | 342 a 343 MB | 77 a 79 MB | 111 a 112 MB |
-| Pacotes perdidos | 0 de 180.251 | 0 de 226.804 | — |
-| Depois de sair: CPU | 0% | 0% | — |
-| Depois de sair: memória | 187 MB | 55 MB | 91 MB |
+| CPU, mediana (menor a maior) | 58% (51 a 95) | 16% (15 a 31) | 20% (18 a 35) |
+| Memória, começo e fim | 144 e 154 MB | 64 e 65 MB | 71 e 72 MB |
+| Pacotes perdidos | 0 de 180.129 | 0 de 226.683 | — |
+| Depois de sair: CPU | 0% | 0% | 0,1% |
+| Depois de sair: memória | 97 MB | 42 MB | 51 MB |
 
-A memória não cresceu durante a chamada. Atraso de ida e volta de 1,5 ms e variação de
-6 ms, na rede interna do computador.
+A memória de quem mostra cresceu nos primeiros 18 minutos e parou. Atraso de ida e volta
+de 1 ms e variação de 6 ms, na rede interna do computador, que tinha outros programas em
+uso.
+
+### Tela numa rede que perde pacotes
+
+Dois programas de chamada numa rede isolada, com a perda feita pelo sistema durante 20 s.
+A imagem, um padrão de teste, começa em 1280×720 a 15 quadros por segundo.
+
+| Perda | O que acontece |
+|---|---|
+| 2% | nada muda: 15 quadros |
+| 5% | segue no mesmo degrau, com 13 quadros |
+| 10% | desce o primeiro degrau em 4 a 14 s; 5 a 10 quadros |
+| 20% | desce o primeiro degrau em 4 a 6 s e o último em 10 a 12 s; 4 quadros |
+
+Quando a perda acaba, o primeiro degrau volta em 18 s e os outros a cada 12 s. O som chegou
+o tempo todo, mas não foi medido se a fala segue compreensível.
 
 ### Antes e depois
 
@@ -133,10 +183,9 @@ arquiteturas; o de distribuição também cresce por isso.
 
 ## O que falta num aparelho real
 
-1. Transmitir um jogo pelo Sunshine e medir quadros por segundo, quadros perdidos e
-   latência das estatísticas do aplicativo por cinco minutos: sozinho, com voz e com
-   voz e tela.
-2. Repetir a chamada em Wi-Fi e em cada rede privada usada.
-3. Fone Bluetooth, ligação telefônica no meio da chamada e tela apagada.
-4. Uma volta completa com TalkBack e outra com Orca.
-5. No KDE Plasma, mostrar uma janela e um monitor pelo portal.
+1. Transmitir um jogo pelo Sunshine a um celular, falando pelo microfone dele, e comparar
+   os quadros por segundo e perdidos sozinho, com voz e com voz e tela.
+2. Repetir a chamada em Wi-Fi.
+3. Fone Bluetooth: ligar e desligar durante a chamada.
+4. Ligação telefônica real no meio da chamada e uma chamada com a tela apagada.
+5. Uma volta com TalkBack e outra com Orca por quem usa esses leitores.
