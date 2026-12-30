@@ -244,23 +244,20 @@ Open **Players** to write, call and show a window or a screen to the people you 
 If the page says that the firewall blocks other players, choose **Allow in firewall**. For people in other places, first put both devices on the same private network in **Connect your devices**.
 
 > [!IMPORTANT]
-> Players needs this version of Big Remote Play on each computer. On an Android phone it comes with the [test version of Big Remote Play Controller](#players-on-the-phone-test-version); the everyday version, 12.2-brpc3, has the controller and the stream menu, not Players.
+> Players needs this version of Big Remote Play on each computer. On an Android phone it comes with [Big Remote Play Controller](#players-on-the-phone) 12.2-brpc4 or newer.
 
 How to use it, step by step: [user guide](docs/user-guide.md#talk-with-the-people-you-play-with). How it works and what was tested: [docs/comunicacao](docs/comunicacao/00-plano.md) (Portuguese).
 
 <a id="players-on-the-phone-test-version"></a>
+<a id="players-on-the-phone"></a>
 
-### 🧪 Players on the phone (test version)
+### 📱 Players on the phone
 
-**[Download Big Remote Play Controller 12.2-brpc4, test 1 (APK)](https://github.com/ruscher/moonlight-android-touch/releases/download/controller-v12.2-brpc4-test1/big-remote-play-controller-12.2-brpc4-test1.apk)** · [release page, with what was tested](https://github.com/ruscher/moonlight-android-touch/releases/tag/controller-v12.2-brpc4-test1)
-
-Download it on the phone with the link above, then follow steps 2 to 4 of [From the phone](#2-install-it-on-the-phone). Open the app, tap the two people at the top and choose **Turn on**. Then [add someone](docs/user-guide.md#add-someone) as on the computer.
+Big Remote Play Controller 12.2-brpc4 has Players, the on-screen controller and the stream menu in one app: [download it](#1-download-the-app) and [install it on the phone](#2-install-it-on-the-phone). Open the app, tap the two people at the top and choose **Turn on**. Then [add someone](docs/user-guide.md#add-someone) as on the computer.
 
 - **Players needs Android 8 or newer**; the rest works from Android 5.
-- **It is a separate app**: it installs beside 12.2-brpc3 with the same name and icon; the test version is the one with the two people at the top. Each keeps its own pairing and settings, so pair this one with the computer again.
-- **It is only for trying Players**: this build has a test key. While **USB debugging** or **Wireless debugging** is on, a computer you allowed, or someone with your unlocked phone, can read this app's conversations and pairing, so keep both off. The final 12.2-brpc4 will not update it: uninstall it then, and its conversations and pairing go with it.
-
-SHA-256 of the APK: `dddabbaeb9ae36bf6c8137f61d7dc8259b66429b5a4c99ba238cd6e1f42d7e5c`
+- **You have 12.2-brpc3 or older**: install the new version over it. Pairing and settings are kept.
+- **You tried the test version**: it is a separate app with the same name and icon, and the final one does not update it. Uninstall it; its conversations and pairing go with it.
 
 ## 🪟 Game Window: share the game, not your desktop
 
@@ -303,18 +300,18 @@ The official Moonlight for Android turns every finger into the mouse, so it cann
 
 ### 1. Download the app
 
-**[Download Big Remote Play Controller 12.2-brpc3 (APK)](https://github.com/ruscher/big-remote-play/releases/download/controller-v12.2-brpc3/big-remote-play-controller-12.2-brpc3.apk)** · [release page](https://github.com/ruscher/big-remote-play/releases/tag/controller-v12.2-brpc3) · [source code](https://github.com/ruscher/moonlight-android-touch/tree/brp/native-touch) (GPL-3.0)
+**[Download Big Remote Play Controller 12.2-brpc4 (APK)](https://github.com/ruscher/moonlight-android-touch/releases/download/controller-v12.2-brpc4/big-remote-play-controller-12.2-brpc4.apk)** · [release page](https://github.com/ruscher/moonlight-android-touch/releases/tag/controller-v12.2-brpc4) · [source code](https://github.com/ruscher/moonlight-android-touch/tree/brp/native-touch) (GPL-3.0)
 
 Before installing, you can check the file:
 
 | | |
 |---|---|
-| SHA-256 of the APK | `861d568d9cd2ce242b013c093538b55294f962d76a3bf0073dc0e5b03912509e` |
+| SHA-256 of the APK | `4088cccf76d98d49188c2f4446803455c003090982efce47b3e93a7dd0d3a1db` |
 | Signing certificate (SHA-256) | `A2:8A:FA:C5:45:EC:5A:E3:5E:CC:87:F2:8E:BD:0A:69:90:F2:2F:C3:4B:3D:41:80:AD:3D:07:26:6C:71:C9:26` |
 
 ```bash
-sha256sum big-remote-play-controller-12.2-brpc3.apk
-apksigner verify --print-certs big-remote-play-controller-12.2-brpc3.apk   # from the Android SDK build-tools
+sha256sum big-remote-play-controller-12.2-brpc4.apk
+apksigner verify --print-certs big-remote-play-controller-12.2-brpc4.apk   # from the Android SDK build-tools
 ```
 
 ### 2. Install it on the phone
@@ -334,10 +331,10 @@ apksigner verify --print-certs big-remote-play-controller-12.2-brpc3.apk   # fro
 ```bash
 sudo pacman -S --needed android-tools
 adb devices
-adb install big-remote-play-controller-12.2-brpc3.apk
+adb install big-remote-play-controller-12.2-brpc4.apk
 ```
 
-To update, install the new APK over the old one (`adb install -r …`): pairing and settings are kept. 12.2-brpc3 is signed with the same key as 12.2-brpc2, so it installs over it.
+To update, install the new APK over the old one (`adb install -r …`): pairing and settings are kept. 12.2-brpc4 is signed with the same key as 12.2-brpc2 and 12.2-brpc3, so it installs over them.
 
 ### 3. Turn it on
 
@@ -403,9 +400,11 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 
 ### Version 26.12.30
 
-Writing in **Players** no longer stops halfway, and Players can be tried on an Android phone.
+**Players** is now also on Android phones, and its invitations follow you when you change network.
 
-- 📱 **Players on the phone**: the [test version of Big Remote Play Controller](#players-on-the-phone-test-version) has messages, calls and screen sharing with the people you invite, on computers and on other phones.
+- 📱 **Players on the phone**: [Big Remote Play Controller 12.2-brpc4](#players-on-the-phone) has messages, calls and screen sharing with the people you invite, on computers and on other phones.
+- 🌐 **Invitations that reach you**: after joining or changing a Tailscale, Headscale or ZeroTier network, an invitation carries the new address at once. Before, it could keep the old one, and people on that network could not answer it.
+- 🧩 **Icons and menu entry**: a package built from a clone that only its owner can read (`umask 077`) opened without icons and was missing from the application menu ([how to repair it](docs/troubleshooting.md#no-icon-in-the-application-menu-and-the-program-opens-without-icons)).
 - ⌨️ **Keep typing**: after the emoji panel, **Send** or a button of the call, what you type goes to the message again. Before, it was lost until you clicked the field.
 - 🪟 **Requests always appear**: on desktops that turn dialogs into windows, such as Big WindowMaker, a pairing request approved with Enter, or rejected on the **Share** page, kept the next one from being shown, and closing a window twice could end the program.
 - 🩺 **Crashes leave a trace**: most crashes now leave in the system journal the place where they happened, so a report can be acted on ([how to read it](docs/troubleshooting.md#the-program-closed-by-itself)).

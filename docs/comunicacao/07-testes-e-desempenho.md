@@ -102,6 +102,8 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 | Música iniciada durante a chamada | passou | toca mais baixo; a chamada segue |
 | Tela apagada e economia de energia do Android | passou | emulador: a chamada segue e o convite chega |
 | Celular físico (POCO X6 Pro), compilação um pouco anterior à versão de teste | passou | pareamento com o computador, mensagens, uma chamada e a tela do computador |
+| APK final 12.2-brpc4 instalado sobre o 12.2-brpc3 | passou | emuladores com Android 8 e 16: pareamento e configurações mantidos; convite, mensagens e chamadas com o computador |
+| Troca do endereço da VPN com Jogadores ligado | passou | rede isolada: o convite seguinte leva o endereço novo |
 | Fone Bluetooth | não executado | |
 | Chamada por Headscale, direta e por retransmissor | passou | servidor próprio |
 | Chamada por ZeroTier | passou | controlador próprio |
