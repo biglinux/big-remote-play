@@ -146,11 +146,20 @@ class Conversation(Gtk.Box):
         self._text.add_controller(keys)
         field = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True, max_content_height=120, child=self._text, valign=Gtk.Align.CENTER)
         field.add_css_class("card")
+
+        def back_to_text() -> bool:
+            alive = reference()
+            if alive is not None and alive.get_mapped():
+                alive.focus_entry()
+            return GLib.SOURCE_REMOVE
+
         emoji = Gtk.MenuButton(icon_name="brp-emoji-symbolic", valign=Gtk.Align.END, popover=Gtk.EmojiChooser())
         emoji.add_css_class("flat")
         emoji.set_tooltip_text(_("Emoji"))
         emoji.update_property([Gtk.AccessibleProperty.LABEL], [_("Emoji")])
         emoji.get_popover().connect("emoji-picked", lambda _popover, text: (alive := reference()) and alive._insert(text))
+        # GTK gives the keyboard to the button that opened the panel, and does so after this signal.
+        emoji.get_popover().connect("closed", lambda _popover: GLib.idle_add(back_to_text))
         self._send = Gtk.Button(icon_name="brp-send-symbolic", valign=Gtk.Align.END, sensitive=False)
         self._send.add_css_class("suggested-action")
         self._send.add_css_class("circular")
@@ -176,6 +185,19 @@ class Conversation(Gtk.Box):
 
     def focus_entry(self) -> None:
         self._text.grab_focus()
+
+    def take_typing(self, keys: Gtk.EventControllerKey, key: int, state: Gdk.ModifierType) -> bool:
+        """Write here what is typed while a button or a list has the keyboard. Space stays with them: it presses them."""
+        if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK) or not self._text.get_mapped():
+            return False
+        composes = key == Gdk.KEY_Multi_key or (Gdk.keyval_name(key) or "").startswith("dead_")
+        if not (composes or GLib.unichar_isgraph(chr(Gdk.keyval_to_unicode(key)))):
+            return False
+        focused = self.get_root().get_focus()
+        if isinstance(focused, (Gtk.Editable, Gtk.TextView)) or (focused is not None and focused.get_ancestor(Gtk.Popover)):
+            return False
+        self.focus_entry()
+        return keys.forward(self._text)
 
     # Reading
 
@@ -289,6 +311,7 @@ class Conversation(Gtk.Box):
         text = self._current()
         if not text.strip() or not self._send.get_sensitive():
             return
+        self.focus_entry()  # the button that was pressed turns insensitive and would leave the keyboard nowhere
         self._before_sending()
         self._stick = True
         self._sending = True

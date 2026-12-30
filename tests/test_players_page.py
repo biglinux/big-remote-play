@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from functools import partial
+from types import SimpleNamespace
 
 import gi
 import pytest
@@ -18,8 +19,8 @@ from big_remote_play.players import protocol
 from big_remote_play.players.calls import CallView
 from big_remote_play.players.session import Players
 from big_remote_play.ui import players_page, players_present
-from big_remote_play.ui.players_conversation import Conversation
 from big_remote_play.ui.components import close_now
+from big_remote_play.ui.players_conversation import Conversation
 from big_remote_play.ui.players_page import PlayersPage
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
@@ -337,6 +338,106 @@ def test_a_moved_conversation_keeps_the_focus(bench):
     # GTK gives the focus of a row that left to another widget only on a later turn of the loop.
     assert not wait(lambda: bench.window.get_focus() is not row, timeout=0.3)
     other.destroy()
+
+
+def test_a_dialog_is_closed_once_also_when_the_person_may_not_close_it(bench):
+    told: list = []
+    dialog = Adw.Dialog(child=Gtk.Label(label="Busy"), can_close=False)
+    dialog.connect("closed", lambda _dialog: told.append(True))
+    close_now(dialog)  # never shown
+    dialog.present(bench.page)
+    wait_for(dialog.get_mapped)
+    close_now(dialog)
+    wait_for(lambda: dialog.get_root() is None)
+    close_now(dialog)
+    assert told == [True]
+
+
+def test_the_emoji_panel_gives_the_keyboard_back_to_the_message(bench):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    bench.page.open_conversation(ana.id)
+    field = next(view for view in widgets(bench.page, Gtk.TextView) if view.get_mapped())
+    button = next(button for button in widgets(bench.page, Gtk.MenuButton) if isinstance(button.get_popover(), Gtk.EmojiChooser))
+    emoji = button.get_popover()
+    button.popup()
+    wait_for(lambda: emoji.get_mapped() and bench.window.get_focus() is not field)
+    emoji.emit("emoji-picked", "🎮")
+    emoji.popdown()
+    wait_for(lambda: not emoji.get_mapped() and bench.window.get_focus() is field)
+    assert not wait(lambda: bench.window.get_focus() is not field, timeout=0.3)
+    assert field.get_buffer().props.text == "🎮"
+
+
+def test_what_is_typed_on_a_button_goes_to_the_message(bench):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    page = bench.page
+    page.open_conversation(ana.id)
+    field = next(view for view in widgets(page, Gtk.TextView) if view.get_mapped())
+    call = next(button for button in widgets(page, Gtk.Button) if button.get_tooltip_text() == "Call")
+    wait_for(call.get_sensitive)
+    typed: list = []
+    keys = SimpleNamespace(forward=lambda widget: not typed.append(widget))
+    none, control = Gdk.ModifierType(0), Gdk.ModifierType.CONTROL_MASK
+    for key, state, taken in (
+        (Gdk.KEY_a, none, True),
+        (Gdk.KEY_A, Gdk.ModifierType.SHIFT_MASK, True),
+        (Gdk.KEY_ccedilla, none, True),
+        (Gdk.KEY_dead_acute, none, True),
+        (Gdk.KEY_Multi_key, none, True),
+        (Gdk.KEY_space, none, False),
+        (Gdk.KEY_Return, none, False),
+        (Gdk.KEY_Tab, none, False),
+        (Gdk.KEY_c, control, False),
+    ):
+        typed.clear()
+        assert call.grab_focus()
+        assert page._typed(keys, key, state) is taken, Gdk.keyval_name(key)
+        assert (typed == [field], bench.window.get_focus() is field) == (taken, taken), Gdk.keyval_name(key)
+    field.grab_focus()
+    assert not page._typed(keys, Gdk.KEY_a, none)  # GTK writes it there by itself
+
+
+@pytest.mark.parametrize("name", ["Call", "Call with camera", "Send"])
+def test_a_button_that_turns_off_does_not_lose_what_is_typed(bench, name):
+    bench.turn_on()
+    ana = bench.friend("Ana")
+    bench.page.open_conversation(ana.id)
+    field = next(view for view in widgets(bench.page, Gtk.TextView) if view.get_mapped())
+    field.get_buffer().set_text("hi")
+    wait_for(lambda: bench.button(name))
+    button = bench.button(name)
+    assert button.grab_focus()
+    button.emit("clicked")
+    wait_for(lambda: not button.get_sensitive())
+    if name != "Send":
+        assert bench.window.get_focus() is not field  # Enter held on the button would send the draft
+        none = Gdk.ModifierType(0)
+        keys = SimpleNamespace(forward=lambda _widget: True)
+        assert not bench.page._typed(keys, Gdk.KEY_Return, none)
+        dialog = Adw.Dialog(child=Gtk.Label(label="Settings"))
+        dialog.present(bench.page)
+        wait_for(dialog.get_mapped)
+        bench.window.set_focus(None)
+        assert not bench.page._typed(keys, Gdk.KEY_a, none)
+        dialog.force_close()
+        wait_for(lambda: bench.window.get_visible_dialog() is None)
+        bench.window.set_focus(None)
+        assert bench.page._typed(keys, Gdk.KEY_a, none)
+    assert not wait(lambda: bench.window.get_focus() is not field, timeout=0.3)
+
+
+def test_the_emoji_panel_leaves_the_keyboard_in_the_conversation_opened_next(bench):
+    bench.turn_on()
+    ana, bia = bench.friend("Ana"), bench.friend("Bia")
+    bench.page.open_conversation(ana.id)
+    button = next(button for button in widgets(bench.page, Gtk.MenuButton) if isinstance(button.get_popover(), Gtk.EmojiChooser))
+    button.popup()
+    wait_for(button.get_popover().get_mapped)
+    bench.page.open_conversation(bia.id)
+    wait_for(lambda: not button.get_popover().get_mapped())
+    assert not wait(lambda: (focus := bench.window.get_focus()) is None or not focus.get_mapped(), timeout=0.3)
 
 
 def test_a_game_is_not_interrupted_and_a_notice_hides_the_text(bench, monkeypatch):

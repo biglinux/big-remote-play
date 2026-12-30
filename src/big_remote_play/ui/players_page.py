@@ -13,7 +13,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from big_remote_play import paths
 from big_remote_play.host import firewall_check
@@ -106,6 +106,8 @@ class PlayersPage(Adw.Bin, session.Window):
         self._stack.add_named(failed, "failed")
         self._stack.add_named(self._main(), "on")
         self.set_child(self._stack)
+        self._stop_following_keys: Callable[[], object] = lambda: None
+        self.connect("notify::root", lambda page, _property: page._follow_keys())
         self._network_timer = 0
         network = Gio.NetworkMonitor.get_default()
         handler = network.connect("network-changed", weakly(self._network_changed))
@@ -618,6 +620,26 @@ class PlayersPage(Adw.Bin, session.Window):
         show_split_content(self._split)
         self._seen_now()
         widget.focus_entry()
+
+    def _follow_keys(self) -> None:
+        """Listen at the window: a button that turns insensitive when pressed leaves the keyboard to it."""
+        self._stop_following_keys()
+        self._stop_following_keys = lambda: None
+        window = self.get_root()
+        if window is None:
+            return
+        keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        reference = self.weak_ref()
+        keys.connect("key-pressed", lambda keys, key, _code, state: bool((alive := reference()) and alive._typed(keys, key, state)))
+        window.add_controller(keys)
+        held = window.weak_ref()
+        self._stop_following_keys = lambda: (alive := held()) and alive.remove_controller(keys)
+
+    def _typed(self, keys: Gtk.EventControllerKey, key: int, state: Gdk.ModifierType) -> bool:
+        window, widget = self.get_root(), self._conversations.get(self._current)
+        focused = window.get_focus()
+        here = window.get_visible_dialog() is None if focused is None else focused.is_ancestor(self)
+        return here and widget is not None and widget.take_typing(keys, key, state)
 
     def _show_head(self) -> None:
         overview, conversation = self._overview, self._current
