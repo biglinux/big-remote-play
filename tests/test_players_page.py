@@ -440,6 +440,19 @@ def test_the_emoji_panel_leaves_the_keyboard_in_the_conversation_opened_next(ben
     assert not wait(lambda: (focus := bench.window.get_focus()) is None or not focus.get_mapped(), timeout=0.3)
 
 
+def test_the_page_listens_for_typing_at_the_window_it_is_in(bench):
+    def listening() -> int:
+        controllers = bench.window.observe_controllers()
+        capture = Gtk.PropagationPhase.CAPTURE
+        return sum(isinstance(each, Gtk.EventControllerKey) and each.get_propagation_phase() == capture for each in controllers)
+
+    with_page = listening()
+    bench.window.set_content(None)
+    without_page = listening()
+    bench.window.set_content(bench.page)
+    assert (with_page, listening()) == (without_page + 1, without_page + 1)
+
+
 def test_a_game_is_not_interrupted_and_a_notice_hides_the_text(bench, monkeypatch):
     said: list[str] = []
     monkeypatch.setattr(Gio.Notification, "set_body", lambda _notice, text: said.append(text))
