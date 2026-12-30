@@ -244,7 +244,7 @@ Open **Players** to write, call and show a window or a screen to the people you 
 If the page says that the firewall blocks other players, choose **Allow in firewall**. For people in other places, first put both devices on the same private network in **Connect your devices**.
 
 > [!IMPORTANT]
-> Players needs this version of Big Remote Play on each computer. On the phone it comes with Big Remote Play Controller 12.2-brpc4, which is not published yet: the 12.2-brpc3 app below has the controller and the stream menu, not Players.
+> Players needs this version of Big Remote Play on each computer. On an Android phone it comes with the [test version of Big Remote Play Controller](#players-on-the-phone-test-version); the everyday version, 12.2-brpc3, has the controller and the stream menu, not Players.
 
 How to use it, step by step: [user guide](docs/user-guide.md#talk-with-the-people-you-play-with). How it works and what was tested: [docs/comunicacao](docs/comunicacao/00-plano.md) (Portuguese).
 
@@ -325,6 +325,20 @@ adb install big-remote-play-controller-12.2-brpc3.apk
 
 To update, install the new APK over the old one (`adb install -r …`): pairing and settings are kept. 12.2-brpc3 is signed with the same key as 12.2-brpc2, so it installs over it.
 
+<a id="players-on-the-phone-test-version"></a>
+
+#### 🧪 Players on the phone (test version)
+
+**[Download Big Remote Play Controller 12.2-brpc4, test 1 (APK)](https://github.com/ruscher/moonlight-android-touch/releases/download/controller-v12.2-brpc4-test1/big-remote-play-controller-12.2-brpc4-test1.apk)** · [release page, with what was tested](https://github.com/ruscher/moonlight-android-touch/releases/tag/controller-v12.2-brpc4-test1)
+
+Install it with the steps above, open it, tap the two people at the top and choose **Turn on**. Then [add someone](docs/user-guide.md#add-someone) as on the computer.
+
+- **Players needs Android 8 or newer**; the rest works from Android 5.
+- **It is a separate app**: it installs beside 12.2-brpc3 with the same name and icon, and each keeps its own pairing and settings. Pair it with the computer again.
+- **It is only for trying Players**: it is signed with a test key and is debuggable, so someone with the unlocked phone and USB debugging on can read its data. The final 12.2-brpc4 will not update it; uninstall it then, and its conversations and pairing go with it.
+
+SHA-256 of the APK: `dddabbaeb9ae36bf6c8137f61d7dc8259b66429b5a4c99ba238cd6e1f42d7e5c`
+
 ### 3. Turn it on
 
 1. **Game computer**: open **Share → Preferences → Mouse, keyboard and controllers → Touch controls** and set **What touch does** to **On-screen controller**. Keep **Open when a device starts playing** on, then press **Start sharing** with **Full Desktop**.
@@ -389,8 +403,9 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 
 ### Version 26.12.30
 
-Writing in **Players** no longer stops halfway.
+Writing in **Players** no longer stops halfway, and Players can be tried on an Android phone.
 
+- 📱 **Players on the phone**: the [test version of Big Remote Play Controller](#players-on-the-phone-test-version) has messages, calls and screen sharing with your computer and with other phones.
 - ⌨️ **Keep typing**: after the emoji panel, **Send** or a button of the call, what you type goes to the message again. Before, it was lost until you clicked the field.
 - 🪟 **Requests always appear**: on desktops that turn dialogs into windows, such as Big WindowMaker, a pairing request approved with Enter, or rejected on the **Share** page, kept the next one from being shown, and closing a window twice could end the program.
 - 🩺 **Crashes leave a trace**: most crashes now leave in the system journal the place where they happened, so a report can be acted on ([how to read it](docs/troubleshooting.md#the-program-closed-by-itself)).
@@ -410,8 +425,6 @@ Writing in **Players** no longer stops halfway.
 - 🧱 **Firewall**: when it blocks other players the page says so, and **Allow in firewall** opens only what Players needs.
 - 📦 **Package**: it now brings everything the calls need and names every optional program.
 - 🛠️ **Fixed in the second build**: an invitation to a group that you turned down while its owner was away no longer comes back, and a message that finds the queue full says why, each time you try.
-
-Players on the phone comes with the next version of Big Remote Play Controller.
 
 #### Version 26.12.27
 
