@@ -258,7 +258,7 @@ Download it on the phone with the link above, then follow steps 2 to 4 of [From 
 
 - **Players needs Android 8 or newer**; the rest works from Android 5.
 - **It is a separate app**: it installs beside 12.2-brpc3 with the same name and icon; the test version is the one with the two people at the top. Each keeps its own pairing and settings, so pair this one with the computer again.
-- **It is only for trying Players**: this build has a test key. While **USB debugging** is on, someone with your unlocked phone and a computer can read this app's conversations and pairing, so keep USB debugging off. The final 12.2-brpc4 will not update it: uninstall it then, and its conversations and pairing go with it.
+- **It is only for trying Players**: this build has a test key. While **USB debugging** or **Wireless debugging** is on, a computer you allowed, or someone with your unlocked phone, can read this app's conversations and pairing, so keep both off. The final 12.2-brpc4 will not update it: uninstall it then, and its conversations and pairing go with it.
 
 SHA-256 of the APK: `dddabbaeb9ae36bf6c8137f61d7dc8259b66429b5a4c99ba238cd6e1f42d7e5c`
 
