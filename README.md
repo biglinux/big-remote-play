@@ -393,7 +393,7 @@ Writing in **Players** no longer stops halfway.
 
 - ⌨️ **Keep typing**: after the emoji panel, **Send** or a button of the call, what you type goes to the message again. Before, it was lost until you clicked the field.
 - 🪟 **Requests always appear**: on desktops that turn dialogs into windows, such as Big WindowMaker, a pairing request approved with Enter, or rejected on the **Share** page, kept the next one from being shown, and closing a window twice could end the program.
-- 🩺 **A crash says where it happened**: if the program ends by itself, the system journal keeps the place, so a report can be acted on ([how to read it](docs/troubleshooting.md#the-program-closed-by-itself)).
+- 🩺 **Crashes leave a trace**: most crashes now leave in the system journal the place where they happened, so a report can be acted on ([how to read it](docs/troubleshooting.md#the-program-closed-by-itself)).
 
 <details>
 <summary><b>Earlier versions</b></summary>

@@ -282,10 +282,12 @@ Install the native hicolor icon theme and keep the supplied relative symbolic li
 Open a terminal and read what the program wrote as it ended:
 
 ```bash
-journalctl --user --since today --no-pager | sed -n '/Fatal Python error/,/Extension modules:/p'
+journalctl --user --since yesterday --no-pager | sed -n '/Fatal Python error/,/Extension modules:/p' | head -n 200
 ```
 
-It lists the functions that were running, not your messages, addresses or passwords. Read it, in case another program wrote a line in between, and add it to the [report](https://github.com/ruscher/big-remote-play/issues) together with what you were doing. On Big WindowMaker and other desktops that use `gtk-nocsd`, the window can open again by itself right after. With no output, the program did not crash this way: start it from a terminal with `big-remote-play` and look at the last lines.
+The program's own lines name the functions that were running, not your messages, addresses or passwords. Remove any line of another program, then add the rest to the [report](https://github.com/ruscher/big-remote-play/issues) together with what you were doing. On Big WindowMaker and other desktops that use `gtk-nocsd`, the window can open again by itself right after.
+
+No output means that nothing reached the journal: the system ended the program (for example, when memory ran out), it was started from a terminal, or it happened earlier. Start it from a terminal with `big-remote-play` (Flatpak: `flatpak run br.com.biglinux.remoteplay`), repeat what you were doing and look at the last lines.
 
 ## Settings are not saved
 
