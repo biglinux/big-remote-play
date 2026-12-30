@@ -254,9 +254,13 @@ class BigRemotePlayApp(Adw.Application):
 
 
 def main():
+    import faulthandler
     import signal
 
     signal.signal(signal.SIGINT, signal.SIG_DFL)
+    # A crash inside a C library otherwise leaves nothing that says where.
+    if sys.stderr is not None:
+        faulthandler.enable()
     # Without this the AT-SPI/process name is "__main__.py" (from `python -m`).
     GLib.set_prgname("big-remote-play")
     GLib.set_application_name("Big Remote Play")
