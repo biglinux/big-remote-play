@@ -44,10 +44,10 @@ makedepends=(
 	'gettext'
 )
 # gtk4 4.17 is what libadwaita 1.7 needs, and the stylesheets use its modern
-# colour syntax (rgb(r g b / a)). glib2, gdk-pixbuf2 and pango come with gtk4 but are imported directly; the
-# command-line tools (avahi, curl, iproute2, iputils, jq, polkit, procps-ng,
-# systemd) are run as programs, which namcap cannot see; util-linux's setsid
-# starts the games added to Sunshine's library.
+# color syntax (rgb(r g b / a)). glib2, gdk-pixbuf2 and pango come with gtk4 but
+# are imported directly; the command-line tools (avahi, curl, iproute2, iputils,
+# jq, polkit, procps-ng, systemd) are run as programs, which namcap cannot see;
+# util-linux's setsid starts the games added to Sunshine's library.
 # Players: openssl makes this computer's identity; the GStreamer packages and
 # libnice carry the calls. They are loaded at the first call, and without them
 # (another way of installing) messages and the rest of the program still work.
@@ -57,8 +57,8 @@ makedepends=(
 # carries it; on Arch it comes from the AUR or its upstream package): a computer
 # that only connects never needs it, and Share says what is missing.
 # Touch controls: big-keyboard 0.1.0-2 or newer reads the phone's fingers
-# (0.2.4 keeps the phone's mouse, as a touchpad, on wlmaker with the keyboard and controller hidden);
-# the phone needs the Big Remote Play Controller app (see README; 12.2-brpc3
+# (0.2.4 keeps the phone's mouse, as a touchpad, on wlmaker with the keyboard and
+# controller hidden); the phone needs the Big Remote Play Controller app (see README; 12.2-brpc3
 # adds its stream menu: extra keys, controller layouts, switching between the
 # "NN - Monitor" entries, bitrate and codec, reconnect), and
 # Sunshine's pre-releases from 2026.1113 on place the touch correctly when the
