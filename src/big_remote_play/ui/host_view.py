@@ -36,7 +36,7 @@ from big_remote_play.utils.uri import open_path, open_uri
 
 if TYPE_CHECKING:
     from big_remote_play.host.health_checks import Facts
-from .components import action_row, boxed_rows, content_dialog, intro, name_icon_button, physical_size, players_row, preferences_dialog, set_row_icon
+from .components import action_row, boxed_rows, close_now, content_dialog, intro, name_icon_button, physical_size, players_row, preferences_dialog, set_row_icon
 from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
 
 # Source row order. Saved as the key, so a new source never shifts old choices.
@@ -2910,7 +2910,7 @@ class HostView(Gtk.Box):
             self.show_toast(_("The connection request from {name} expired.").format(name=request.name))
         for request in (*events.gone, *events.expired):
             if self._pair_dialog is not None and self._pair_dialog.request.pairing_id == request.pairing_id:
-                self._pair_dialog.force_close()
+                close_now(self._pair_dialog)
                 self._pair_dialog = None
                 if request in events.gone:
                     self.show_toast(_("{name} stopped waiting.").format(name=request.name))
@@ -2972,7 +2972,7 @@ class HostView(Gtk.Box):
         if self._pair_dialog is not None:
             if self._pair_dialog.request.pairing_id == request.pairing_id:
                 return
-            self._pair_dialog.force_close()
+            close_now(self._pair_dialog)
         dialog = PairingRequestDialog(request, on_approve=lambda pin, item=request: self._approve_pair_request(item, pin), on_reject=lambda item=request: self._reject_pair_request(item))
         dialog.connect("closed", lambda closed: self._pair_dialog_closed(closed))
         self._pair_dialog = dialog
@@ -3024,7 +3024,7 @@ class HostView(Gtk.Box):
         self.pair_requests_group.show_requests(self._pair_tracker.requests.values())
         self._sync_pair_status()
         if self._pair_dialog is not None and self._pair_dialog.request.pairing_id == request.pairing_id:
-            self._pair_dialog.force_close()
+            close_now(self._pair_dialog)
 
         def done(ok) -> None:
             self.show_toast(_("Request rejected. {name} was not allowed to connect.").format(name=request.name) if ok else _("Sunshine did not answer. The request ends by itself when it expires."))
@@ -3036,7 +3036,7 @@ class HostView(Gtk.Box):
         self._pair_tracker.clear()
         self.pair_requests_group.clear()
         if self._pair_dialog is not None:
-            self._pair_dialog.force_close()
+            close_now(self._pair_dialog)
             self._pair_dialog = None
 
     def open_sunshine_credentials_dialog(self, then: Callable[[tuple[str, str]], object] | None = None, *, cancelled: Callable[[], None] | None = None, create: bool | None = None) -> None:

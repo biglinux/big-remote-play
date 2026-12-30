@@ -16,7 +16,7 @@ from big_remote_play.players import capture
 from big_remote_play.players.calls import CallView
 from big_remote_play.utils.i18n import _
 
-from .components import note, set_row_icon, wrapping_button
+from .components import close_now, note, set_row_icon, wrapping_button
 
 if TYPE_CHECKING:
     from .players_page import PlayersPage
@@ -225,7 +225,7 @@ class PresentDialog:
     def release(self) -> None:
         """Presenting or the call is over: let go of the window or of the desktop's permission."""
         if self._open:
-            self.dialog.force_close()
+            close_now(self.dialog)
         picture, self._picture = self._picture, None
         if picture is not None:
             picture.close()

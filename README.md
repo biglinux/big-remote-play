@@ -381,13 +381,24 @@ Technical details, the test plan and measured results: [touch controls](docs/tou
 | Security | Secret Service keyring (`libsecret`) for passwords and tokens, narrowly scoped PolicyKit helpers, ufw/firewalld checks, owner-only atomic writes |
 | Internationalization | gettext, 32 translated catalogs (distinct `pt`/`pt_BR` and `zh_CN`/`zh_TW`) |
 | Packaging | PEP 517 build on `uv_build`, private `/usr/lib/big-remote-play` layout that survives Python upgrades, PKGBUILD and Nix flake, reproducible `YY.MM.DD` versions |
-| Quality | pytest (over 3,400 tests, GTK task flows included), ruff, pyright, catalog and metadata validators |
+| Quality | pytest (over 3,500 tests, GTK task flows included), ruff, pyright, catalog and metadata validators |
 
 How the pieces fit together is described in [architecture](docs/architecture.md) and the [host and network policy](docs/host-network-policy.md).
 
 ## 🆕 What's new
 
-### Version 26.12.29
+### Version 26.12.30
+
+Writing in **Players** no longer stops halfway.
+
+- ⌨️ **Keep typing**: after the emoji panel, **Send** or a button of the call, what you type goes to the message again. Before, it was lost until you clicked the field.
+- 🪟 **Requests always appear**: on desktops that turn dialogs into windows, such as Big WindowMaker, a pairing request approved with Enter, or rejected on the **Share** page, kept the next one from being shown, and closing a window twice could end the program.
+- 🩺 **Crashes leave a trace**: most crashes now leave in the system journal the place where they happened, so a report can be acted on ([how to read it](docs/troubleshooting.md#the-program-closed-by-itself)).
+
+<details>
+<summary><b>Earlier versions</b></summary>
+
+#### Version 26.12.29
 
 **Players** is new: talk with the people you play with, without leaving Big Remote Play.
 
@@ -401,9 +412,6 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 - 🛠️ **Fixed in the second build**: an invitation to a group that you turned down while its owner was away no longer comes back, and a message that finds the queue full says why, each time you try.
 
 Players on the phone comes with the next version of Big Remote Play Controller.
-
-<details>
-<summary><b>Earlier versions</b></summary>
 
 #### Version 26.12.27
 

@@ -277,6 +277,18 @@ On a phone the only pointer is the one the game PC draws into the picture. In an
 
 Install the native hicolor icon theme and keep the supplied relative symbolic links intact. Do not replace its directory index with a stripped custom index. Test the default Adwaita theme before diagnosing a third-party theme override. Reload the application after replacing resource files.
 
+## The program closed by itself
+
+Open a terminal and read what the program wrote the last time it ended this way:
+
+```bash
+journalctl --user --since yesterday --no-pager -r | sed -n '/Extension modules:/,/Fatal Python error/p; /Fatal Python error/q' | tac
+```
+
+The report names the functions that were running, not your messages, addresses or passwords, but other log lines can fall in the middle of it. Read it, remove those lines and anything private, then add the rest to an [issue](https://github.com/ruscher/big-remote-play/issues) together with what you were doing. On Big WindowMaker and other desktops that use `gtk-nocsd`, the window can open again by itself right after.
+
+No output means that nothing reached the journal: the system ended the program (for example, when memory ran out), it was started from a terminal, or it happened earlier. Start it from a terminal with `big-remote-play` (Flatpak: `flatpak run br.com.biglinux.remoteplay`), repeat what you were doing and look at the last lines.
+
 ## Settings are not saved
 
 Check file ownership and permissions. An unreadable or malformed Moonlight/Sunshine file must be repaired or restored deliberately, not overwritten as though empty. Do not launch the app using sudo. If Moonlight is running, its own preferences may be written when it closes; configure between sessions where possible.

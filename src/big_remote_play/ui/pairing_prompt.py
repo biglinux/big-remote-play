@@ -22,7 +22,7 @@ from big_remote_play.host.pairing_requests import PairRequest, countdown_text, v
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import WrapRow, weakly, wrapping_button
+from .components import WrapRow, close_now, weakly, wrapping_button
 
 
 class PairingRequestDialog(Adw.AlertDialog):
@@ -93,7 +93,7 @@ class PairingRequestDialog(Adw.AlertDialog):
     def _approve_from_keyboard(self) -> None:
         if self._validate():
             self._on_response(self, "approve")
-            self.force_close()
+            close_now(self)
         else:
             self.error.set_visible(True)
             self.entry.add_css_class("error")
@@ -116,7 +116,7 @@ class PairingRequestDialog(Adw.AlertDialog):
         self.countdown.set_label(countdown_text(remaining))
         if remaining <= 0:
             self._timer = 0
-            self.force_close()
+            close_now(self)
             return False
         return True
 
