@@ -285,17 +285,13 @@ The entry is missing from the menu and, started with `big-remote-play` in a term
 ls -ld /usr/share/big-remote-play
 ```
 
-A line that starts with `drwx------` confirms it. **First** download the package from the [latest release](https://github.com/ruscher/big-remote-play/releases/latest). Then open a terminal in the download folder, remove the installed package and install the new one, with the name of the file you downloaded. Your settings stay:
+A line that starts with `drwx------` confirms it. Download the package from the [latest release](https://github.com/ruscher/big-remote-play/releases/latest), open a terminal in the download folder and run this line, with the name of the file you downloaded. Nothing is removed, and your settings stay:
 
 ```bash
-ls big-remote-play-*.pkg.tar        # the file is here
-sudo pacman -R big-remote-play
-sudo pacman -U ./big-remote-play-YY.MM.DD-HHMM-any.pkg.tar
+sudo pacman -U ./big-remote-play-YY.MM.DD-HHMM-any.pkg.tar && sudo chmod -R u=rwX,go=rX /usr/share/big-remote-play
 ```
 
-To build it instead, update your clone (`git pull`), remove the installed package and run `makepkg -si` in `pkgbuild/`.
-
-Do not skip the removal: pacman keeps the permissions of folders that already exist, so installing over the old package changes nothing.
+The second half is needed: pacman keeps the permissions of folders that already exist, so installing alone leaves the icons unreadable. If you build the package yourself, update your clone (`git pull`), run `makepkg -si` in `pkgbuild/` and then the `chmod` part.
 
 ## The program closed by itself
 
