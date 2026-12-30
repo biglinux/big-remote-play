@@ -4,6 +4,7 @@ import json
 import socket
 import sqlite3
 import ssl
+import threading
 import time
 
 import pytest
@@ -72,6 +73,48 @@ def test_an_old_invitation_is_refused(lab, monkeypatch):
     monkeypatch.setattr(session, "INVITE_SECONDS", 0)
     assert refusal(bia, invitation(ana)) == "expired"
     assert not ana.asked
+
+
+def test_an_invitation_carries_the_address_of_the_vpn_joined_meanwhile(lab, monkeypatch):
+    events, kernel = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+    monkeypatch.setattr(session, "address_events", lambda: events)
+    monkeypatch.setattr(session, "SETTLE_SECONDS", 0)
+    ana = lab("Ana")
+    ana.players._find_addresses = lambda: ("100.64.0.9",)
+    with kernel:
+        kernel.send(b"address")
+        until(lambda: ana.players.overview.addresses == ("100.64.0.9",))
+    assert protocol.Invite.from_uri(invitation(ana)).addresses == (f"100.64.0.9:{ana.players.overview.port}",)
+
+
+def test_a_slow_look_does_not_bring_an_old_address_back(lab):
+    ana = lab("Ana")
+    slow, answers = threading.Event(), iter(["100.64.0.1", "100.64.0.9"])
+
+    def look():
+        address = next(answers)
+        if address == "100.64.0.1":
+            slow.wait(5)
+        return (address,)
+
+    ana.players._find_addresses = look
+    ana.players.network_changed()
+    ana.players.network_changed()
+    time.sleep(0.2)
+    slow.set()
+    until(lambda: ana.players.overview.addresses == ("100.64.0.9",))
+    time.sleep(0.2)
+    assert ana.players.overview.addresses == ("100.64.0.9",)
+
+
+def test_a_failed_look_keeps_the_known_addresses(lab):
+    ana = lab("Ana")
+    looks = []
+    ana.players._find_addresses = lambda: looks.append(1)
+    for count in (1, 2):  # the second look starts once the first was applied
+        ana.players.network_changed()
+        until(lambda count=count: len(looks) == count)
+    assert protocol.Invite.from_uri(invitation(ana)).addresses == (f"127.0.0.1:{ana.players.overview.port}",)
 
 
 def test_a_revoked_or_altered_invitation_is_refused(lab):
