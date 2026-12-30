@@ -318,6 +318,7 @@ class Players:
         self._loop = asyncio.get_running_loop()
         self._stop = asyncio.Event()
         self._announcing = asyncio.Lock()  # guards _discovery while an earlier one still ends
+        self._reading = asyncio.Lock()  # guards call_addresses: a slow look must not end after a newer one
         self._publish(Overview(state=STARTING))
         try:
             self._events = address_events()  # before the first look, so that no change falls between them
@@ -479,12 +480,13 @@ class Players:
         self._do(lambda: self._spawn(self._read_addresses()))
 
     async def _read_addresses(self, *, only_new: bool = False) -> None:
-        addresses = await asyncio.to_thread(self._find_addresses)
-        if addresses is None:  # the known ones are a better guess than none
-            addresses = self.call_addresses
-        if only_new and addresses == self.call_addresses:
-            return
-        self.call_addresses = addresses
+        async with self._reading:
+            addresses = await asyncio.to_thread(self._find_addresses)
+            if addresses is None:  # the known ones are a better guess than none
+                addresses = self.call_addresses
+            if only_new and addresses == self.call_addresses:
+                return
+            self.call_addresses = addresses
         self._link.look_again()
         self._refresh()
 

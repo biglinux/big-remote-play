@@ -147,6 +147,7 @@ def test_package_holds_the_program_just_built(tmp_path: Path, wheels: int, relea
         "tools/release/install_private_wheel.py": "",
         "usr/bin/big-remote-play": "",
         "usr/share/big-remote-play/icons/big-remote-play.svg": "<svg/>",
+        "usr/share/big-remote-play/scripts/helper.sh": "",
         "usr/share/metainfo/br.com.biglinux.remoteplay.metainfo.xml": f"<component><releases>{release}</releases></component>",
         "locale/LINGUAS": "",
         **{f"dist/big_remote_play-{number}-py3-none-any.whl": "" for number in range(wheels)},
@@ -157,7 +158,7 @@ def test_package_holds_the_program_just_built(tmp_path: Path, wheels: int, relea
     (target / "usr/lib").mkdir()
     # A clone made with umask 077.
     for path in (tree / "usr").rglob("*"):
-        path.chmod(0o700 if path.is_dir() else 0o600)
+        path.chmod(0o700 if path.is_dir() or path.suffix == ".sh" else 0o600)
 
     script = 'source "$1"; srcdir=$2 pkgdir=$3 pkgver=26.12.25; package'
     result = subprocess.run(["bash", "-c", script, "bash", ROOT / "pkgbuild/PKGBUILD", tmp_path / "src", target], capture_output=True, text=True, timeout=30, check=False)
@@ -168,4 +169,4 @@ def test_package_holds_the_program_just_built(tmp_path: Path, wheels: int, relea
         assert 'version="26.12.25" date="2026-12-25"' in metainfo.read_text(encoding="utf-8")
         share = target / "usr/share"
         modes = {str(path.relative_to(target)): path.stat().st_mode & 0o777 for path in (share, *share.rglob("*"))}
-        assert modes == {name: 0o755 if (target / name).is_dir() else 0o644 for name in modes}
+        assert modes == {name: 0o755 if (target / name).is_dir() or name.endswith(".sh") else 0o644 for name in modes}
