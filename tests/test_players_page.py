@@ -19,6 +19,7 @@ from big_remote_play.players.calls import CallView
 from big_remote_play.players.session import Players
 from big_remote_play.ui import players_page, players_present
 from big_remote_play.ui.players_conversation import Conversation
+from big_remote_play.ui.components import close_now
 from big_remote_play.ui.players_page import PlayersPage
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore

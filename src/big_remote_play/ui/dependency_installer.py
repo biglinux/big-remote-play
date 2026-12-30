@@ -26,7 +26,7 @@ from big_remote_play.utils import dependencies
 from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
-from .components import on_removed, weakly
+from .components import close_now, on_removed, weakly
 from .network_common import Worker, take_lost_focus, turn_on_again
 
 # One package transaction at a time, whichever page started it.
@@ -455,7 +455,7 @@ class InstallDialog(Adw.Dialog):
 
     def _ready(self) -> None:
         callback, self._continue = self._continue, None
-        self.force_close()
+        close_now(self)
         if callback is not None:
             callback()
 

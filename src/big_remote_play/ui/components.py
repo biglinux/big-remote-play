@@ -104,6 +104,17 @@ def weakly(method: MethodType, *args: object, **options: object) -> Callable[...
     return call
 
 
+def close_now(dialog: Adw.Dialog) -> None:
+    """Close ``dialog``, also one the person may not close, unless it is closed already.
+
+    Where a library turns dialogs into windows (gtk-nocsd), ``force_close`` does not emit ``closed``
+    and closing twice reaches a window that is gone.
+    """
+    if dialog.get_root() is not None:
+        dialog.set_can_close(True)
+        dialog.close()
+
+
 def on_removed(widget: Gtk.Widget, action: Callable[[], object]) -> None:
     """Call ``action`` once ``widget`` has left its window, or the window is gone.
 

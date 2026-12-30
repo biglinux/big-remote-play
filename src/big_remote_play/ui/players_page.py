@@ -28,7 +28,7 @@ from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.secret_store import retry_keyring
 
 from . import players_dialogs as dialogs
-from .components import name_icon_button, preferences_dialog, show_split_content, weakly
+from .components import close_now, name_icon_button, preferences_dialog, show_split_content, weakly
 from .network_common import Worker, confirm
 from .players_call import CallBar, CallPanel
 from .players_conversation import Conversation
@@ -461,14 +461,14 @@ class PlayersPage(Adw.Bin, session.Window):
     def pair_gone(self, device: str) -> None:
         dialog = self._requests.pop(device, None)
         if dialog is not None:
-            dialog.force_close()
+            close_now(dialog)
 
     def call_changed(self, view: CallView) -> None:
         before, self._call = self._call, view
         if view.state == "ringing" and before.state != "ringing":
             self._ring(view)
         elif view.state != "ringing" and self._incoming is not None:
-            self._incoming.force_close()
+            close_now(self._incoming)
             self._incoming = None
         if view.state == "active" and view.video and before.state == "calling":
             self.toggle_camera()  # who called with the camera chose it; who answers turns on their own
