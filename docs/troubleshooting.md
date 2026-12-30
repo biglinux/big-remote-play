@@ -277,6 +277,23 @@ On a phone the only pointer is the one the game PC draws into the picture. In an
 
 Install the native hicolor icon theme and keep the supplied relative symbolic links intact. Do not replace its directory index with a stripped custom index. Test the default Adwaita theme before diagnosing a third-party theme override. Reload the application after replacing resource files.
 
+## No icon in the application menu, and the program opens without icons
+
+The entry is missing from the menu and, started with `big-remote-play` in a terminal, the window shows a crossed circle where each icon should be. The package was built from a clone that only its owner can read (`umask 077`), and the installed files kept those permissions. Check it:
+
+```bash
+ls -ld /usr/share/big-remote-play
+```
+
+A line that starts with `drwx------` confirms it. Remove the package and install it again from the [latest release](https://github.com/ruscher/big-remote-play/releases/latest) or from an up-to-date clone. Your settings stay:
+
+```bash
+sudo pacman -R big-remote-play
+sudo pacman -U ./big-remote-play-*-any.pkg.tar
+```
+
+Do not skip the first command: pacman keeps the permissions of folders that already exist, so installing over the old package changes nothing.
+
 ## The program closed by itself
 
 Open a terminal and read what the program wrote the last time it ended this way:

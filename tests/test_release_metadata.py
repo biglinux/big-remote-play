@@ -155,6 +155,9 @@ def test_package_holds_the_program_just_built(tmp_path: Path, wheels: int, relea
         (tree / name).write_text(text, encoding="utf-8")
     (target / "usr/share").mkdir(parents=True)
     (target / "usr/lib").mkdir()
+    # A clone made with umask 077.
+    for path in (tree / "usr").rglob("*"):
+        path.chmod(0o700 if path.is_dir() else 0o600)
 
     script = 'source "$1"; srcdir=$2 pkgdir=$3 pkgver=26.12.25; package'
     result = subprocess.run(["bash", "-c", script, "bash", ROOT / "pkgbuild/PKGBUILD", tmp_path / "src", target], capture_output=True, text=True, timeout=30, check=False)
@@ -163,3 +166,6 @@ def test_package_holds_the_program_just_built(tmp_path: Path, wheels: int, relea
     if not refusal:
         metainfo = target / "usr/share/metainfo/br.com.biglinux.remoteplay.metainfo.xml"
         assert 'version="26.12.25" date="2026-12-25"' in metainfo.read_text(encoding="utf-8")
+        share = target / "usr/share"
+        modes = {str(path.relative_to(target)): path.stat().st_mode & 0o777 for path in (share, *share.rglob("*"))}
+        assert modes == {name: 0o755 if (target / name).is_dir() else 0o644 for name in modes}
