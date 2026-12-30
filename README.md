@@ -257,7 +257,7 @@ Big Remote Play Controller 12.2-brpc4 has Players, the on-screen controller and 
 
 - **Players needs Android 8 or newer**; the rest works from Android 5.
 - **You have 12.2-brpc3 or older**: install the new version over it. Pairing and settings are kept.
-- **You tried the test version**: it is a separate app with the same name and icon, and the final one does not update it. Uninstall it; its conversations and pairing go with it.
+- **You tried the test version**: it is a separate app with the same name and icon, and the final one does not update it. Uninstall it, before you turn on **USB debugging** or **Wireless debugging**: with one of them on, a computer you allowed can read what the test version keeps. Its conversations and pairing go with it.
 
 ## 🪟 Game Window: share the game, not your desktop
 
@@ -403,7 +403,7 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 **Players** is now also on Android phones, and its invitations follow you when you change network.
 
 - 📱 **Players on the phone**: [Big Remote Play Controller 12.2-brpc4](#players-on-the-phone) has messages, calls and screen sharing with the people you invite, on computers and on other phones.
-- 🌐 **Invitations that reach you**: after joining or changing a Tailscale, Headscale or ZeroTier network, an invitation carries the new address at once. Before, it could keep the old one, and people on that network could not answer it.
+- 🌐 **Invitations that reach you**: after you join or change a Tailscale, Headscale or ZeroTier network, the next invitation carries the new address; before, it could still carry the old one. An invitation made before the change does not follow you: make a new one.
 - 🧩 **Icons and menu entry**: a package built from a clone that only its owner can read (`umask 077`) opened without icons and was missing from the application menu ([how to repair it](docs/troubleshooting.md#no-icon-in-the-application-menu-and-the-program-opens-without-icons)).
 - ⌨️ **Keep typing**: after the emoji panel, **Send** or a button of the call, what you type goes to the message again. Before, it was lost until you clicked the field.
 - 🪟 **Requests always appear**: on desktops that turn dialogs into windows, such as Big WindowMaker, a pairing request approved with Enter, or rejected on the **Share** page, kept the next one from being shown, and closing a window twice could end the program.
