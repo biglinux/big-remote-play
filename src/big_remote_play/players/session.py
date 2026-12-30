@@ -12,6 +12,7 @@ import asyncio
 import json
 import logging
 import secrets
+import socket
 import sqlite3
 import subprocess
 import threading
@@ -34,6 +35,8 @@ from big_remote_play.utils.secret_store import SecretStore, SecretStoreUnavailab
 _log = logging.getLogger("big-remoteplay")
 
 INVITE_SECONDS = 15 * 60
+SETTLE_SECONDS = 1  # one network change arrives as several address events
+_ADDRESS_GROUPS = 0x10 | 0x100  # RTMGRP_IPV4_IFADDR | RTMGRP_IPV6_IFADDR of linux/rtnetlink.h
 MAX_INVITES = 8
 DAY_MS = 24 * 60 * 60 * 1000
 ON, OFF, STARTING, FAILED = "on", "off", "starting", "failed"
@@ -117,12 +120,27 @@ def parse_addresses(payload: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(addresses))
 
 
-def local_addresses() -> tuple[str, ...]:
+def local_addresses() -> tuple[str, ...] | None:
+    """What :func:`parse_addresses` finds; ``None`` when it could not be read."""
     try:
         return parse_addresses(subprocess.run(["ip", "-j", "addr"], capture_output=True, text=True, encoding="utf-8", timeout=5, check=True).stdout)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         _log.warning("[PLAYERS] The network addresses could not be read: %s", type(error).__name__)
-        return ()
+        return None
+
+
+def address_events() -> socket.socket:
+    """Readable when an address of this computer comes or goes.
+
+    Gio.NetworkMonitor says nothing when only the address of a VPN changes.
+    """
+    events = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW | socket.SOCK_NONBLOCK, socket.NETLINK_ROUTE)
+    try:
+        events.bind((0, _ADDRESS_GROUPS))
+    except OSError:
+        events.close()
+        raise
+    return events
 
 
 @dataclass
@@ -209,7 +227,7 @@ class Players:
         profile: Callable[[], Profile],
         make_media: Callable[[Players], Media] | None = None,
         make_keyring: Callable[..., SecretStore] = SecretStore,
-        addresses: Callable[[], tuple[str, ...]] = local_addresses,
+        addresses: Callable[[], tuple[str, ...] | None] = local_addresses,
         missing: Callable[[], list[str]] = lambda: requirements.missing_packages(requirements.NEEDED),
         port: int = protocol.DEFAULT_PORT,
     ) -> None:
@@ -237,6 +255,8 @@ class Players:
         self._approvals: dict[str, asyncio.Future[bool]] = {}
         self._discovery: Discovery | None = None
         self._redeeming: asyncio.Task | None = None
+        self._events: socket.socket | None = None
+        self._settling: asyncio.TimerHandle | None = None
         self._tasks: set[asyncio.Task] = set()
 
     # Starting and stopping
@@ -300,15 +320,17 @@ class Players:
         self._announcing = asyncio.Lock()  # guards _discovery while an earlier one still ends
         self._publish(Overview(state=STARTING))
         try:
+            self._events = address_events()  # before the first look, so that no change falls between them
             identity, addresses, missing = await asyncio.gather(asyncio.to_thread(self._load_identity, self._folder), asyncio.to_thread(self._find_addresses), asyncio.to_thread(self._find_missing))
             self._store = Store(self._folder / "players.db")
         except (OSError, RuntimeError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
             _log.error("[PLAYERS] Not started: %s: %s", type(error).__name__, error)
             self._loop = None
+            self._stop_watching()
             reason = KEY_MISSING if isinstance(error, KeyMissing) else KEYRING if isinstance(error, SecretStoreUnavailable) else str(error)
             self._publish(Overview(state=FAILED, error=reason))
             return
-        self.call_addresses, self._missing = addresses, tuple(missing)
+        self.call_addresses, self._missing = addresses or (), tuple(missing)
         self._id = identity.id
         self._link = Link(identity, self)
         self._chat = Chat(
@@ -329,12 +351,14 @@ class Players:
             await self._link.start(self._wanted_port)
             await self._announce()
             self._refresh_now()
+            self._loop.add_reader(self._events, self._address_event)
             self._spawn(self._expire_daily())
             await self._stop.wait()
         finally:
             await self._close()
 
     async def _close(self) -> None:
+        self._stop_watching()
         self._client.leave()
         self._client.decline()
         self._host.stop()
@@ -452,12 +476,39 @@ class Players:
         self._do(apply)
 
     def network_changed(self) -> None:
-        async def look() -> None:
-            self.call_addresses = await asyncio.to_thread(self._find_addresses)
-            self._link.look_again()
-            self._refresh()
+        self._do(lambda: self._spawn(self._read_addresses()))
 
-        self._do(lambda: self._spawn(look()))
+    async def _read_addresses(self, *, only_new: bool = False) -> None:
+        addresses = await asyncio.to_thread(self._find_addresses)
+        if addresses is None:  # the known ones are a better guess than none
+            addresses = self.call_addresses
+        if only_new and addresses == self.call_addresses:
+            return
+        self.call_addresses = addresses
+        self._link.look_again()
+        self._refresh()
+
+    def _address_event(self) -> None:
+        assert self._events is not None and self._loop is not None
+        try:
+            self._events.recv(65536)
+        except OSError as error:  # ENOBUFS: events were lost, so there is something to look at
+            _log.debug("[PLAYERS] Address events: %s", error)
+        if self._settling is None:
+            self._settling = self._loop.call_later(SETTLE_SECONDS, self._settled)
+
+    def _settled(self) -> None:
+        self._settling = None
+        self._spawn(self._read_addresses(only_new=True))
+
+    def _stop_watching(self) -> None:
+        if self._settling is not None:
+            self._settling.cancel()
+            self._settling = None
+        if self._events is not None:
+            asyncio.get_running_loop().remove_reader(self._events)
+            self._events.close()
+            self._events = None
 
     # From the connections (link.Listener)
 

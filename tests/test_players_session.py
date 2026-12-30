@@ -74,6 +74,27 @@ def test_an_old_invitation_is_refused(lab, monkeypatch):
     assert not ana.asked
 
 
+def test_an_invitation_carries_the_address_of_the_vpn_joined_meanwhile(lab, monkeypatch):
+    events, kernel = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+    monkeypatch.setattr(session, "address_events", lambda: events)
+    monkeypatch.setattr(session, "SETTLE_SECONDS", 0)
+    ana = lab("Ana")
+    ana.players._find_addresses = lambda: ("100.64.0.9",)
+    with kernel:
+        kernel.send(b"address")
+        until(lambda: ana.players.overview.addresses == ("100.64.0.9",))
+    assert protocol.Invite.from_uri(invitation(ana)).addresses == (f"100.64.0.9:{ana.players.overview.port}",)
+
+
+def test_a_failed_look_keeps_the_known_addresses(lab):
+    ana = lab("Ana")
+    looks = []
+    ana.players._find_addresses = lambda: looks.append(1)
+    ana.players.network_changed()
+    until(lambda: looks)
+    assert protocol.Invite.from_uri(invitation(ana)).addresses == (f"127.0.0.1:{ana.players.overview.port}",)
+
+
 def test_a_revoked_or_altered_invitation_is_refused(lab):
     ana, bia = lab("Ana"), lab("Bia")
     invite = protocol.Invite.from_uri(invitation(ana))

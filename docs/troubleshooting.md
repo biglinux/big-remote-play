@@ -119,7 +119,7 @@ Moonlight ends a running stream by itself (its window says “Connection termina
 
 ## Players: the other device cannot be reached
 
-- **Not reachable from this network**: the two devices see no way to each other. They must be on the same local network or the same private network, and Big Remote Play must be open on both. Some Wi-Fi networks, mostly guest and public ones, keep their devices apart: use a private network there.
+- **Not reachable from this network**: the two devices see no way to each other. They must be on the same local network or the same private network, and Big Remote Play must be open on both. Some Wi-Fi networks, mostly guest and public ones, keep their devices apart: use a private network there. Two private networks do not meet: with one person on ZeroTier and the other on Tailscale, one of them has to join the network of the other. An invitation carries the addresses its computer had when it was made, so make a new one after joining a network.
 - **A firewall on the computer**: Players receives connections on TCP port 48210 (or one of the nine after it). When ufw or firewalld blocks it, the page says so and offers **Allow in firewall**, which opens that one port after you confirm and type your password; people you did not invite are still refused. Whoever sends the invitation needs the port open. Afterwards one open side is enough, and the UDP ports of a call need no rule. Big Remote Play never opens router ports for Players. In the Flatpak the firewall cannot be read: run `sudo ufw allow 48210/tcp`.
 - **No direct connection** (in a call): messages arrive but sound cannot. The two devices reach each other's port and no other: use the same local or private network, without a filter between them.
 - **Removed you from their players**: the person removed you. Ask for a new invitation.
@@ -285,14 +285,17 @@ The entry is missing from the menu and, started with `big-remote-play` in a term
 ls -ld /usr/share/big-remote-play
 ```
 
-A line that starts with `drwx------` confirms it. Remove the package and install it again from the [latest release](https://github.com/ruscher/big-remote-play/releases/latest) or from an up-to-date clone. Your settings stay:
+A line that starts with `drwx------` confirms it. **First** download the package from the [latest release](https://github.com/ruscher/big-remote-play/releases/latest). Then open a terminal in the download folder, remove the installed package and install the new one, with the name of the file you downloaded. Your settings stay:
 
 ```bash
+ls big-remote-play-*.pkg.tar        # the file is here
 sudo pacman -R big-remote-play
-sudo pacman -U ./big-remote-play-*-any.pkg.tar
+sudo pacman -U ./big-remote-play-YY.MM.DD-HHMM-any.pkg.tar
 ```
 
-Do not skip the first command: pacman keeps the permissions of folders that already exist, so installing over the old package changes nothing.
+To build it instead, update your clone (`git pull`), remove the installed package and run `makepkg -si` in `pkgbuild/`.
+
+Do not skip the removal: pacman keeps the permissions of folders that already exist, so installing over the old package changes nothing.
 
 ## The program closed by itself
 
