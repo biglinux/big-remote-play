@@ -101,7 +101,8 @@ mensagem que um aceita e o outro recusa reprova um dos dois.
 | Ligação telefônica antes e durante a chamada | passou | rede simulada do emulador: o microfone fecha e volta |
 | Música iniciada durante a chamada | passou | toca mais baixo; a chamada segue |
 | Tela apagada e economia de energia do Android | passou | emulador: a chamada segue e o convite chega |
-| Celular físico e fone Bluetooth | não executado | |
+| Celular físico (POCO X6 Pro), compilação um pouco anterior à versão de teste | passou | pareamento com o computador, mensagens, uma chamada e a tela do computador |
+| Fone Bluetooth | não executado | |
 | Chamada por Headscale, direta e por retransmissor | passou | servidor próprio |
 | Chamada por ZeroTier | passou | controlador próprio |
 | Chamada pelo serviço da Tailscale | não executado | exige uma conta; o cliente é o mesmo do Headscale |

@@ -52,7 +52,8 @@ makedepends=(
 # libnice carry the calls. They are loaded at the first call, and without them
 # (another way of installing) messages and the rest of the program still work.
 # The two -libs packages hold the GstVideo, GstSdp and GstWebRTC bindings and
-# the elements that scale the picture.
+# the elements that scale the picture. On an Android phone, Players needs Big
+# Remote Play Controller 12.2-brpc4 or newer (see README).
 # Every dependency above is in Arch's own repositories. Sunshine is not (BigLinux
 # carries it; on Arch it comes from the AUR or its upstream package): a computer
 # that only connects never needs it, and Share says what is missing.
@@ -60,8 +61,7 @@ makedepends=(
 # (0.2.4 keeps the phone's mouse, as a touchpad, on wlmaker with the keyboard and
 # controller hidden); the phone needs the Big Remote Play Controller app (see README; 12.2-brpc3
 # adds its stream menu: extra keys, controller layouts, switching between the
-# "NN - Monitor" entries, bitrate and codec, reconnect; Players on the phone is
-# in its 12.2-brpc4 test version only), and
+# "NN - Monitor" entries, bitrate and codec, reconnect), and
 # Sunshine's pre-releases from 2026.1113 on place the touch correctly when the
 # picture has black bars (LizardByte/Sunshine@4062cb7).
 # Controller type (Share preferences) writes Sunshine's "gamepad" option;
