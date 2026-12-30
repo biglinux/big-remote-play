@@ -52,7 +52,8 @@ makedepends=(
 # libnice carry the calls. They are loaded at the first call, and without them
 # (another way of installing) messages and the rest of the program still work.
 # The two -libs packages hold the GstVideo, GstSdp and GstWebRTC bindings and
-# the elements that scale the picture.
+# the elements that scale the picture. On an Android phone, Players needs Big
+# Remote Play Controller 12.2-brpc4 or newer (see README).
 # Every dependency above is in Arch's own repositories. Sunshine is not (BigLinux
 # carries it; on Arch it comes from the AUR or its upstream package): a computer
 # that only connects never needs it, and Share says what is missing.
