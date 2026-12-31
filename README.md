@@ -398,7 +398,17 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 
 ## 🆕 What's new
 
-### Version 26.12.30
+### Version 26.12.31
+
+Your camera in a **Players** call is really your camera.
+
+- 📷 **Virtual cameras work**: BigCam and other virtual cameras made with v4l2loopback can be used in a call. A screen being shared is never taken for a camera; before, the others could receive it, distorted, as your camera.
+- 🩹 **Safer repair**: an installation without icons is repaired with one line, without removing the program first ([how to repair it](docs/troubleshooting.md#no-icon-in-the-application-menu-and-the-program-opens-without-icons)).
+
+<details>
+<summary><b>Earlier versions</b></summary>
+
+#### Version 26.12.30
 
 **Players** is now also on Android phones, and its invitations follow you when you change network.
 
@@ -408,9 +418,6 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 - ⌨️ **Keep typing**: after the emoji panel, **Send** or a button of the call, what you type goes to the message again. Before, it was lost until you clicked the field.
 - 🪟 **Requests always appear**: on desktops that turn dialogs into windows, such as Big WindowMaker, a pairing request approved with Enter, or rejected on the **Share** page, kept the next one from being shown, and closing a window twice could end the program.
 - 🩺 **Crashes leave a trace**: most crashes now leave in the system journal the place where they happened, so a report can be acted on ([how to read it](docs/troubleshooting.md#the-program-closed-by-itself)).
-
-<details>
-<summary><b>Earlier versions</b></summary>
 
 #### Version 26.12.29
 
