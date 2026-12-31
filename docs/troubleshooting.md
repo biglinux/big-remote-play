@@ -137,6 +137,8 @@ Friends recognize a computer by a key kept in the desktop's keyring. KDE Plasma 
 - **Calls need programs that are not installed**: install the packages the page names and open Big Remote Play again. Messages work without them.
 - **Nobody hears you**: check **Mute**, then **Sound of the call → Microphone**. With **Push to talk** on, the microphone is open only while you hold the button.
 - **Your friend hears you twice**: turn off **Microphone** in **Share → Preferences → Sound** during the call.
+- **The camera shows stripes, or a distorted picture of your screen**: in 26.12.30-2032 and earlier, a screen you were sharing could be taken for a camera, and the others saw it. Update, close Big Remote Play and open it again, then turn the camera on.
+- **A virtual camera (BigCam, OBS) is not offered**: start it in its own program first, then turn the camera on in the call. Only one program at a time can use it: close the others, such as a browser tab, if the camera could not be used.
 - **No window or screen can be chosen**: on Wayland the desktop needs its own `xdg-desktop-portal` with ScreenCast.
 - **A window is not in the list**: some Wayland desktops, Window Maker for Wayland among them, let programs show whole screens but not one window. Then only windows that use X11 are listed, which includes most games. To show another program alone, start it under X11 when it allows that.
 - **On Android, calls do not arrive with the app closed**: turn on **Stay reachable behind other apps** in **Players settings**. Android can still delay them while the phone rests.
@@ -285,17 +287,13 @@ The entry is missing from the menu and, started with `big-remote-play` in a term
 ls -ld /usr/share/big-remote-play
 ```
 
-A line that starts with `drwx------` confirms it. **First** download the package from the [latest release](https://github.com/ruscher/big-remote-play/releases/latest). Then open a terminal in the download folder, remove the installed package and install the new one, with the name of the file you downloaded. Your settings stay:
+A line that starts with `drwx------` confirms it. Download the package from the [latest release](https://github.com/ruscher/big-remote-play/releases/latest), open a terminal in the download folder and run this line, with the name of the file you downloaded. Nothing is removed, and your settings stay:
 
 ```bash
-ls big-remote-play-*.pkg.tar        # the file is here
-sudo pacman -R big-remote-play
-sudo pacman -U ./big-remote-play-YY.MM.DD-HHMM-any.pkg.tar
+sudo pacman -U ./big-remote-play-YY.MM.DD-HHMM-any.pkg.tar && sudo chmod -R u=rwX,go=rX /usr/share/big-remote-play
 ```
 
-To build it instead, update your clone (`git pull`), remove the installed package and run `makepkg -si` in `pkgbuild/`.
-
-Do not skip the removal: pacman keeps the permissions of folders that already exist, so installing over the old package changes nothing.
+The second half is needed: pacman keeps the permissions of folders that already exist, so installing alone leaves the icons unreadable. If you build the package yourself, update your clone (`git pull`), run `makepkg -si` in `pkgbuild/` and then the `chmod` part.
 
 ## The program closed by itself
 

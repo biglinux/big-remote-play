@@ -23,6 +23,7 @@ import time
 from collections import defaultdict, deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Any
 
 import gi
@@ -875,16 +876,38 @@ class MediaEngine:
         return quality.steps[quality.step]
 
 
+def _virtual_camera(device: Gst.Device) -> Gst.Element:
+    source = device.create_element(None)
+    assert source is not None
+    # v4l2loopback can hand out a mapped buffer the reader still holds, and v4l2src stops on it.
+    Gst.util_set_object_arg(source, "io-mode", "rw")
+    return source
+
+
 def list_cameras() -> list[tuple[str, Callable[[], Gst.Element]]]:
     """The cameras of this computer, each once: (name, what makes its source)."""
     if not Gst.is_initialized():
         Gst.init(None)
     monitor = Gst.DeviceMonitor.new()
     monitor.add_filter("Video/Source", None)
-    found: dict[str, tuple[str, Callable[[], Gst.Element]]] = {}
-    # PipeWire and V4L2 both list a camera; the first keeps it free for other programs.
-    for device in sorted(monitor.get_devices() or (), key=lambda each: "pipewire" not in type(each).__name__.lower()):
+    # PipeWire and libcamera hide the V4L2 list, where a virtual camera may be alone.
+    monitor.set_show_all_devices(True)
+    virtual, pipewire, libcamera, v4l2 = {}, {}, {}, {}
+    for device in monitor.get_devices() or ():
         name = device.get_display_name()
-        path = (device.get_properties().get_value("api.v4l2.path") if device.get_properties() else None) or name
-        found.setdefault(str(path), (name, lambda device=device: device.create_element(None)))
-    return list(found.values())
+        about = device.get_properties() or Gst.Structure.new_empty("unknown")
+        path = about.get_value("api.v4l2.path") or about.get_value("device.path") or about.get_value("node.name") or name
+        provider = type(device).__name__.lower()
+        if about.get_value("v4l2.device.driver") == "v4l2 loopback":
+            virtual[path] = (name, partial(_virtual_camera, device))
+        elif "pipewire" in provider:
+            # A screen that a program shares is a video source too, without this role.
+            if about.get_value("media.role") == "Camera":
+                pipewire[path] = (name, partial(device.create_element, None))
+        else:
+            (libcamera if "libcamera" in provider else v4l2)[path] = (name, partial(device.create_element, None))
+    # PipeWire's source cannot open a virtual camera.
+    shared = {path: camera for path, camera in pipewire.items() if path not in virtual}
+    # One list only, since they name the same camera differently. PipeWire shares it with
+    # other programs, and V4L2 alone also lists sensors that give no usable picture.
+    return [*(shared or libcamera or v4l2).values(), *virtual.values()]

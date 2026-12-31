@@ -18,6 +18,7 @@ from big_remote_play.players import media
 from big_remote_play.players.media import CAMERA, SCREEN, VOICE, Gst, MediaEngine, Quality, Speech, candidate_host
 
 ADDRESSES = session.local_addresses()
+Gst.init(None)
 
 
 def test_quality_goes_down_at_once_and_up_only_after_a_while():
@@ -65,6 +66,76 @@ def test_only_udp_candidates_have_an_address():
     assert candidate_host("candidate:1 1 UDP 2015363327 192.168.0.2 5000 typ host") == "192.168.0.2"
     assert candidate_host("candidate:1 1 TCP 1015021823 192.168.0.2 9 typ host tcptype active") == ""
     assert candidate_host("candidate:1 1 UDP 2015363327 abc.local") == ""
+
+
+class _PipeWireDevice(Gst.Device):
+    pass
+
+
+class _LibcameraDevice(Gst.Device):
+    pass
+
+
+class _V4l2Device(Gst.Device):
+    def do_create_element(self, name):
+        return Gst.ElementFactory.make("v4l2src", name)
+
+
+def device(kind, name, **about):
+    properties = Gst.Structure.new_empty("properties")
+    for key, value in about.items():
+        properties.set_value(key.replace("_", "."), value)
+    return kind(display_name=name, device_class="Video/Source", properties=properties)
+
+
+class _Monitor:
+    """Like GStreamer's where PipeWire runs: unless everything is asked for, it hides the other lists."""
+
+    def __init__(self, *devices):
+        self.devices, self.everything = devices, False
+
+    def add_filter(self, classes, _caps):
+        assert classes == "Video/Source"
+
+    def set_show_all_devices(self, everything):
+        self.everything = everything
+
+    def get_devices(self):
+        return [each for each in self.devices if self.everything or isinstance(each, _PipeWireDevice)]
+
+
+SCREEN_SHARED = device(_PipeWireDevice, "unknown")
+VIRTUAL = device(_V4l2Device, "Virtual", device_path="/dev/video21", v4l2_device_driver="v4l2 loopback")
+VIRTUAL_IN_PIPEWIRE = device(_PipeWireDevice, "Unknown device", media_role="Camera", api_v4l2_path="/dev/video21")
+WEBCAM = device(_V4l2Device, "Webcam: Webcam", device_path="/dev/video0")
+WEBCAM_IN_PIPEWIRE = device(_PipeWireDevice, "Webcam", media_role="Camera", api_v4l2_path="/dev/video0")
+WEBCAM_IN_LIBCAMERA = device(_LibcameraDevice, "Webcam (libcamera)")
+SENSOR = device(_V4l2Device, "raw sensor", device_path="/dev/video1")
+
+
+@pytest.mark.parametrize(
+    ("devices", "names"),
+    [
+        pytest.param([], [], id="none"),
+        pytest.param([SCREEN_SHARED], [], id="shared screen"),
+        pytest.param([SCREEN_SHARED, VIRTUAL], ["Virtual"], id="shared screen and virtual camera"),
+        pytest.param([VIRTUAL_IN_PIPEWIRE, VIRTUAL], ["Virtual"], id="virtual camera listed twice"),
+        pytest.param([WEBCAM, WEBCAM_IN_PIPEWIRE], ["Webcam"], id="webcam listed twice"),
+        pytest.param([WEBCAM], ["Webcam: Webcam"], id="webcam without PipeWire"),
+        pytest.param([WEBCAM, WEBCAM_IN_LIBCAMERA, SENSOR], ["Webcam (libcamera)"], id="webcam through libcamera"),
+        pytest.param([VIRTUAL_IN_PIPEWIRE, VIRTUAL, WEBCAM], ["Webcam: Webcam", "Virtual"], id="webcam PipeWire leaves out"),
+        pytest.param([device(_PipeWireDevice, "Front", media_role="Camera"), SENSOR, VIRTUAL], ["Front", "Virtual"], id="raw sensor"),
+    ],
+)
+def test_only_cameras_are_offered_as_cameras(monkeypatch, devices, names):
+    monkeypatch.setattr(Gst.DeviceMonitor, "new", lambda: _Monitor(*devices))
+    assert [name for name, _make in media.list_cameras()] == names
+
+
+def test_virtual_camera_is_read_unmapped(monkeypatch):
+    monkeypatch.setattr(Gst.DeviceMonitor, "new", lambda: _Monitor(VIRTUAL))
+    ((_name, make),) = media.list_cameras()
+    assert make().get_property("io-mode").value_nick == "rw"
 
 
 class Room(media.Reports):
