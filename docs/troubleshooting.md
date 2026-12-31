@@ -137,7 +137,7 @@ Friends recognize a computer by a key kept in the desktop's keyring. KDE Plasma 
 - **Calls need programs that are not installed**: install the packages the page names and open Big Remote Play again. Messages work without them.
 - **Nobody hears you**: check **Mute**, then **Sound of the call → Microphone**. With **Push to talk** on, the microphone is open only while you hold the button.
 - **Your friend hears you twice**: turn off **Microphone** in **Share → Preferences → Sound** during the call.
-- **The camera shows stripes, or a distorted picture of your screen**: in 26.12.30-2032 and earlier, a screen you were sharing could be taken for a camera, and the others saw it. Update, then turn the camera on again.
+- **The camera shows stripes, or a distorted picture of your screen**: in 26.12.30-2032 and earlier, a screen you were sharing could be taken for a camera, and the others saw it. Update, close Big Remote Play and open it again, then turn the camera on.
 - **A virtual camera (BigCam, OBS) is not offered**: start it in its own program first, then turn the camera on in the call. Only one program at a time can use it: close the others, such as a browser tab, if the camera could not be used.
 - **No window or screen can be chosen**: on Wayland the desktop needs its own `xdg-desktop-portal` with ScreenCast.
 - **A window is not in the list**: some Wayland desktops, Window Maker for Wayland among them, let programs show whole screens but not one window. Then only windows that use X11 are listed, which includes most games. To show another program alone, start it under X11 when it allows that.
